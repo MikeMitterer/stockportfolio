@@ -155,7 +155,11 @@ describe('gleitende Sitzung (T-98)', () => {
     const { repository, cookie, post, send } = await signedIn()
     try {
       const before = cookie()
-      const changed = await post('/api/auth/change-password', { password: 'Changed-password-123' })
+      // Der Admin ohne offenen Pflichtwechsel ändert sein Passwort mit dem bisherigen (T-94).
+      const changed = await post('/api/auth/password', {
+        currentPassword: 'Test-password-123',
+        password: 'Changed-password-123',
+      })
       expect(changed.status).toBe(200)
       const sessionCookies = changed.headers
         .getSetCookie()
