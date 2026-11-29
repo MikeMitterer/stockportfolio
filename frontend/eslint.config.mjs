@@ -3,6 +3,27 @@ import vue from 'eslint-plugin-vue'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
 import tsParser from '@typescript-eslint/parser'
 import vueParser from 'vue-eslint-parser'
+import { noDirectGlobals, noDirectGlobalsInTemplates } from '@mmit/ux-foundation/eslint'
+
+/*
+ * Kein direkter Griff in den localStorage (T-36, Mechanik aus ux-foundation T-19).
+ *
+ * Im privaten Modus mancher Browser wirft schon der Zugriff. Ein ungeschütztes
+ * `localStorage.getItem` im Dashboard ließ deshalb einmal die ganze Ansicht
+ * leer. `safeStorage` aus dem Fundament fängt das ab; die Regel hält fest,
+ * dass jeder Speicherzugriff in `src/` darüber läuft. Sie erfasst den nackten
+ * Namen, `window.`/`globalThis.`/`self.` in Punkt- und Klammernotation, die
+ * Destrukturierung und `Reflect`-/`Object`-Zugriffe; im Vue-Template nur die
+ * Formen mit `window.`/`globalThis.`/`self.`, nicht den Weg über ein
+ * Ereignisobjekt wie `$event.view['localStorage']`.
+ * Tests bleiben außen vor: Sie bereiten Browserzustand absichtlich direkt vor.
+ */
+const storageRestrictions = [
+  {
+    name: 'localStorage',
+    message: 'Direkter Speicherzugriff: safeStorage aus @mmit/ux-foundation verwenden.',
+  },
+]
 
 /**
  * Browser- und Test-Globals.
@@ -98,6 +119,14 @@ export default [
       'vue/singleline-html-element-content-newline': 'off',
       'vue/attributes-order': 'off',
     },
+  },
+  {
+    files: ['src/**/*.{ts,vue}'],
+    rules: noDirectGlobals(storageRestrictions),
+  },
+  {
+    files: ['src/**/*.vue'],
+    rules: noDirectGlobalsInTemplates(storageRestrictions),
   },
   {
     /*
