@@ -262,7 +262,7 @@ const cashFlowClass = computed(() => {
   }
 
   &__band-price {
-    // Trenner zwischen unterer und oberer Grenze: „↓ 241,20 · ↑ 290,10“.
+    // Trenner zwischen unterer und oberer Grenze: „↓ 241,35 · ↑ 312,83“.
     & + &::before {
       content: '·';
       margin: 0 0.3em;
