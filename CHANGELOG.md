@@ -2,6 +2,34 @@
 
 Generated from release tags and Conventional Commits.
 
+## v0.11.0+261129.2234.577229 — 2026-11-29
+
+Admin ändert sein eigenes Kennwort in der Benutzerverwaltung; Rückblick im Dashboard bleibt nach dem Live-Abgleich stehen; Teststack startet StockInfos Testinstanz für Konsumenten, Demo-Detailwerte überstehen „Aktualisieren“; Speicher-Wächter aus ux-foundation 0.10.0; Vitest 5; Anleitungsbilder über ProjectTools screenshots
+
+### Features
+
+- Admin ändert sein eigenes Passwort in der Benutzerverwaltung (T-94) (`44d6c85`)
+- Anleitungsbilder mit ProjectTools screenshots v0.19.0 aufgenommen (T-95) (`441a2bf`)
+
+### Fixes
+
+- Demo-Detailwerte überstehen „Aktualisieren“ (T-84) (`9ecc01c`)
+- Rückblick bleibt nach Live-Abgleich der Tageswerte stehen (T-160) (`aa94d5d`)
+
+### Other changes
+
+- Vitest 5 in Frontend und Konto-API (T-157) (`a3cd337`)
+- Speicher-Wächter aus ux-foundation statt eigenem Regex-Test (T-36) (`10aee91`)
+- StockInfo über dessen Testinstanz für Konsumenten starten (T-158) (`1792693`)
+- ux-foundation 0.10.0 sperrt Speicherzugriff im Template über jedes Objekt (T-159) (`0202a9d`)
+- Anleitungsbilder über ProjectTools screenshots (T-95, Zwischenstand) (`47476f8`)
+
+### Documentation
+
+- Screenshot-Hinweise nach T-156 quittiert (`8276524`)
+- Screenshot-Hinweise nach T-94 quittiert (`eacbde7`)
+- Screenshot-Hinweise nach Merge von develop (T-156) quittiert (`6ea02c2`)
+
 ## v0.10.0+261128.1707.601ab — 2026-11-28
 
 make dev-up startet auch StockInfo, wahlweise gegen das StockInfo auf Unraid; Teststack mit eigenen Ports neben dem Dev-Stack; make setup baut eine tote .venv nach einem Python-Wechsel neu; help, info und hints über CLITheme, Version im Kopf von make help, version und tags entfallen
