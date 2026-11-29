@@ -13,8 +13,7 @@ Backup und werden beim Öffnen frisch geladen.
 
    ```bash
    scripts/test-stack.py --stack --run \
-     --stockinfo-root ../StockInfo --demo-accounts \
-     --detail-fixtures frontend/tests/fixtures/stockinfo --demo-details
+     --stockinfo-root ../StockInfo --demo-accounts --demo-details
    ```
 
 2. In einem frischen Browserkontext `http://127.0.0.1:5185/` öffnen und mit
@@ -35,8 +34,7 @@ unter der Detail-Button-Leiste; die anderen Positionen bleiben ohne Notiz.
 
 Mit `--demo-details` tragen alle Instrumente lesbare Namen und eigene
 Detailwerte (`scripts/fixtures/demo-details.json`); die Anleihe heißt dort
-„Bundesanleihe 2037“. `--detail-fixtures` liefert dann nur noch die
-Typkatalog-Szenarien unten.
+„Bundesanleihe 2037“.
 
 Den Teststack mit demselben Skript und `--stack --stop` beenden.
 
@@ -63,9 +61,9 @@ es nur im Teststack ohne `--demo-details`.
 
 ## Dynamische Typauswahl prüfen
 
-Der Testserver bietet den echten `/instrument-types`-Endpunkt aus dem
-StockInfo-Checkout. Für gezielte Katalogfälle lassen sich folgende Szenarien
-über `POST /__test/scenario` wählen: `types-future` (neuer Typ ohne Bestand),
+Der Teststack bietet den echten `/instrument-types`-Endpunkt aus dem
+StockInfo-Checkout. Für gezielte Katalogfälle lassen sich am Fehler-Proxy vor
+StockInfo folgende Szenarien über `POST /__test/scenario` wählen: `types-future` (neuer Typ ohne Bestand),
 `types-empty` (bekannter Leerstand), `types-incomplete` (unvollständig) und
 `types-down` (HTTP 503). Die ersten drei verwenden die versionierten
 `instrument-types-200*.json` unter `tests/fixtures/stockinfo/`.

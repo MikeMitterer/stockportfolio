@@ -54,7 +54,7 @@ def minimum_python(pyproject: Path) -> tuple[int, ...]:
     return tuple(int(part) for part in match[1].split("."))
 
 
-# Gilt auch für StockInfos .venv: Der StockInfo-Kindprozess lädt Skripte aus scripts/.
+# Gilt auch für StockInfos .venv: Dort läuft die Testinstanz samt der eigenen Testquelle.
 MINIMUM_PYTHON = minimum_python(PYPROJECT)
 translate = gettext.translation(
     "stockportfolio-test-stack",
@@ -119,18 +119,21 @@ def require_minimum_python(interpreter: Path) -> None:
         )
 
 
-def preflight(project_root: Path, stockinfo_root: Path, stockinfo_port: int) -> Path:
+def preflight(project_root: Path, stockinfo_root: Path, stockinfo_port: int) -> None:
+    """Prüft vor dem Start Ports, StockInfos Python-Umgebung und die npm-Werkzeuge."""
     if not process_identity(os.getpid()):
         raise RuntimeError(translate("ps cannot identify this process"))
     for port in (stockinfo_port, API_PORT, FRONTEND_PORT):
         require_free_port(port)
+    # StockInfos Testinstanz läuft mit StockInfos eigener Umgebung (T-158).
     stockinfo_python = stockinfo_root / ".venv/bin/python"
-    if not stockinfo_python.is_file():
-        raise RuntimeError(
-            translate("Missing StockInfo Python environment: {path}").format(
-                path=stockinfo_python,
+    for executable in (stockinfo_python, stockinfo_root / ".venv/bin/uvicorn"):
+        if not executable.is_file():
+            raise RuntimeError(
+                translate("Missing StockInfo Python environment: {path}").format(
+                    path=executable,
+                )
             )
-        )
     require_minimum_python(stockinfo_python)
     for executable in (
         project_root / "api/node_modules/.bin/tsx",
@@ -144,7 +147,6 @@ def preflight(project_root: Path, stockinfo_root: Path, stockinfo_port: int) -> 
             )
     if not shutil.which("node"):
         raise RuntimeError(translate("Missing Node.js in PATH"))
-    return stockinfo_python
 
 
 @dataclass(frozen=True)
@@ -154,17 +156,20 @@ class StackPlan:
     project_root: Path
     script_path: Path
     stockinfo_root: Path
-    stockinfo_python: Path
     data_dir: Path
     stockinfo_port: int
     demo_details: bool = False
-    detail_fixtures: Path | None = None
 
 
 def child_commands(plan: StackPlan) -> dict[str, list[str]]:
-    """Befehle der drei Kindprozesse; StockInfo läuft mit StockInfos Python."""
+    """Befehle der drei Kindprozesse.
+
+    Der StockInfo-Kindprozess ist dieses Skript mit StockPortfolios Python: Es
+    startet StockInfos Testinstanz als eigenen Prozess und davor den
+    Fehler-Proxy (T-158).
+    """
     stockinfo_command = [
-        str(plan.stockinfo_python),
+        sys.executable,
         "-B",
         str(plan.script_path),
         "--run",
@@ -177,8 +182,6 @@ def child_commands(plan: StackPlan) -> dict[str, list[str]]:
     ]
     if plan.demo_details:
         stockinfo_command.append("--demo-details")
-    if plan.detail_fixtures:
-        stockinfo_command.extend(("--detail-fixtures", str(plan.detail_fixtures.resolve())))
     node = shutil.which("node") or "node"
     return {
         "stockinfo": stockinfo_command,
@@ -326,9 +329,9 @@ def check_stack(stockinfo_port: int, demo_accounts: bool = False, expect_initial
     """Prüft StockInfo, Konto-API und die Weiterleitung über Vite.
 
     Beim Start (`expect_initial_data`) müssen Testkurs und Wechselkurs genau
-    die bekannten Werte haben. Der Status verlangt nur gültige Zahlen: Ein
-    „Aktualisieren“ in der App holt aus der Testquelle absichtlich Preis + 1
-    (T-151), der Stack läuft trotzdem.
+    die bekannten Werte haben. Der Status verlangt nur gültige Zahlen: Wer
+    während eines Laufs die Testdatei ändert und „Aktualisieren“ klickt,
+    bekommt andere Kurse (T-151), und der Stack läuft trotzdem.
     """
     stockinfo_url = f"http://127.0.0.1:{stockinfo_port}"
     for path in ("/health", QUOTE_PATH, FX_PATH):
@@ -550,7 +553,7 @@ def bring_up_stack(
 def start_stack(args: Namespace, script_path: Path, stockinfo_root: Path, state_path: Path) -> int:
     """Startet den Stack; bei Abbruch oder Fehler räumt er eigene Prozesse und Daten weg."""
     project_root = script_path.parent.parent
-    stockinfo_python = preflight(project_root, stockinfo_root, args.port)
+    preflight(project_root, stockinfo_root, args.port)
     data_dir: Path | None = None
     children: dict[str, dict[str, object]] = {}
     owned_state = OwnedStateFile(state_path)
@@ -564,11 +567,9 @@ def start_stack(args: Namespace, script_path: Path, stockinfo_root: Path, state_
             project_root,
             script_path,
             stockinfo_root,
-            stockinfo_python,
             data_dir,
             args.port,
             args.demo_details,
-            args.detail_fixtures,
         )
         bring_up_stack(plan, args, children, owned_state, cancellation.check)
         return 0

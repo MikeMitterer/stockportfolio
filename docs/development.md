@@ -251,6 +251,7 @@ api/                 Konto-API (Node, SQLite)
 docker/              Dockerfile, Build-, Smoke- und Browserprüfung, Docker-Hub-README
 scripts/             aufrufbare Skripte: test-stack.py (Teststack), dev-stack.sh (make dev-up)
   teststack/         Hilfsmodule des Teststacks, nur importiert; Übersetzungen in locale/
+    source_plugin/   Testquelle, die der Teststack in StockInfos Testinstanz lädt
   fixtures/          Testkurse und Demo-Details des Teststacks
   tests/             pytest-Tests der Teststack-Skripte
 unraid/              Unraid-Anleitung
@@ -283,8 +284,8 @@ Freigabeliste weiter, nur für angemeldete Konten, ohne Cookies und mit
 
 ## Teststack für Browserprüfungen
 
-Der Teststack `scripts/test-stack.py` startet StockInfos Routen mit
-temporären Testkursen, die eigene Konto-API und Vite gemeinsam. Er berührt
+Der Teststack `scripts/test-stack.py` startet StockInfo mit temporären
+Testkursen, die eigene Konto-API und Vite gemeinsam. Er berührt
 keine echten Daten und verwendet immer die lokalen Testkurse, auch wenn
 `make dev-up` auf `DEV_STOCKINFO=remote` steht; die Prüfskripte verlassen sich
 auf sie. Das Skript startet sich selbst mit `.venv/bin/python`, ein
@@ -316,9 +317,27 @@ Ohne weitere Option steht der Einrichtungscode im ausgegebenen API-Log.
 | `--port PORT` | ändert nur den StockInfo-Testport; Status und Stop lesen den registrierten Port |
 
 Mit `--demo-details` behält **Aktualisieren** die Demo-Detailwerte: Die
-ETF-Testquelle liefert beim Kursabruf dieselben Werte aus der Datei. Ohne die Option
-liefert der Testserver Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol,
-Pence-Listing und Listing ohne ISIN.
+eigene Testquelle liefert sie bei jedem Kursabruf aus der Datei. Ohne die Option
+liefert der Testserver Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol
+und Listing ohne ISIN.
+
+### StockInfo im Teststack
+
+StockInfo startet über den Weg, den sein REST-Core-Vertrag Konsumenten
+zusagt (dort der Abschnitt „Testinstanz für Konsumenten“). Der Teststack
+importiert nichts von StockInfo:
+
+| Baustein | Ort |
+|---|---|
+| Testkurse, Tagesreihen, Devisen | `assets.yaml` für StockInfos Dateiquelle `yaml-file`, erzeugt von `scripts/teststack/stockinfo_data.py` |
+| DUAL an zwei Börsen, Detailwerte | eigene Testquelle `scripts/teststack/source_plugin/stockportfolio_test.py`, nur gegen StockInfos Plugin-API geschrieben |
+| Quellen je Rolle | `sources.yaml` mit allen fünf Rollen und ohne `plugins.packages`, also ohne Netz |
+| Papiere | nach dem Start über `POST /instruments/intake`; die manuelle Fondsgröße über `PATCH /instruments/by-id/{listing_id}/details` |
+| Fehlerszenarien | Proxy `scripts/teststack/fault_proxy.py` auf dem StockInfo-Testport vor der Testinstanz |
+
+Die Testinstanz selbst hört auf einem freien Port; erreichbar ist sie nur über
+den Proxy. `POST /__test/scenario` mit `{"mode": "…"}` wählt dort ein
+Szenario, `{"mode": "normal"}` stellt den Ausgangszustand her.
 
 Stop entfernt Testkonten und temporäre Datenbanken. `.env`, `.local-data`,
 Makefiles und StockInfo-Dateien bleiben unverändert. Ein Portkonflikt bricht
@@ -332,15 +351,13 @@ Testdaten beenden oder entfernen, unlesbare Zustandsdatei, nur http(s) in
 `request()`. Sie laufen in `make test`, ohne Netz und ohne StockInfo, API oder
 Vite; einzeln mit `.venv/bin/python -m pytest scripts/tests`.
 
-Der StockInfo-Kindprozess nutzt `../StockInfo/.venv/bin/python`. Diese
-`.venv` braucht dieselbe Mindestversion wie die eigene, weil der Kindprozess
-Skripte aus `scripts/` lädt. Der Stackstart weist eine ältere ab und nennt
-`make setup` in StockInfo; der direkte Start ohne Stack setzt sie ebenso
-voraus, bricht aber ohne Vorprüfung mit einem SyntaxError ab. Nur den
-StockInfo-Testserver ohne Stack startest du direkt mit StockInfos Python:
+StockInfos Testinstanz läuft mit `../StockInfo/.venv`. Diese `.venv` braucht
+dieselbe Mindestversion wie die eigene, weil dort die eigene Testquelle läuft.
+Der Stackstart weist eine ältere ab und nennt `make setup` in StockInfo. Nur
+den StockInfo-Testserver samt Fehler-Proxy ohne Stack startest du so:
 
 ```bash
-../StockInfo/.venv/bin/python scripts/test-stack.py --run --stockinfo-root ../StockInfo
+scripts/test-stack.py --run --stockinfo-root ../StockInfo
 ```
 
 ## Browserprüfungen

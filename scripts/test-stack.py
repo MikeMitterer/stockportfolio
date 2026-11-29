@@ -5,9 +5,8 @@
 #
 # Nicht der Dev-Stack: Der läuft mit `make dev-up` (scripts/dev-stack.sh) auf
 # den Arbeitsdaten. Direkt aufgerufen läuft das Skript mit StockPortfolios
-# .venv (siehe unten); sein StockInfo-Kindprozess verwendet StockInfos
-# Python-Umgebung. Ohne --stack benötigt der Einzelserver direkt StockInfos
-# Python-Umgebung.
+# .venv (siehe unten). StockInfo selbst startet es als eigenen Prozess mit
+# StockInfos Python-Umgebung; importiert wird von StockInfo nichts (T-158).
 #
 # Verwendung:
 #   scripts/test-stack.py --stack --run
@@ -23,18 +22,18 @@
 #   -d | --demo-accounts    Synthetische Konten im Stack anlegen
 #   -p | --port             StockInfo-Testport angeben
 #   -o | --origin           Erlaubte Browser-Herkunft angeben
-#   -f | --detail-fixtures  Detail-Fixtures angeben
 #   -D | --demo-details     Lesbare Instrumente und Detailwerte verwenden
 #   -h | --help             Diese Hilfe anzeigen; auch ohne Argumente
 #
-# Echter StockInfo-Server mit temporärer Datenbank und lokaler Testquelle: Die
-# App-Routen, QuoteService, CachedQuoteService und SQLite-Persistenz bleiben
-# unverändert. Nur externe Quellen und der produktive Start-Scheduler werden
-# für die reproduzierbare Browserprüfung ersetzt. Fehlantworten werden getrennt
-# über eine ausdrücklich bezeichnete Test-Middleware eingespeist.
+# StockInfo startet über den Weg, den sein Vertrag Konsumenten zusagt
+# (StockInfos docs/rest-core-contract.md, „Testinstanz für Konsumenten“):
+# echte App, Testdaten für die Dateiquelle yaml-file und eine eigene Testquelle
+# unter plugins/, Wegwerf-Datenbank, kein Netz. Die Papiere legt das Skript über
+# POST /instruments/intake an. Vor der Testinstanz steht auf --port ein
+# Fehler-Proxy, der auf Wunsch (POST /__test/scenario) Fehlantworten erzeugt.
 #
-# StockInfo-only: direkt StockInfos Python, --stockinfo-root PFAD und optional
-# --port. Ganzer Stack: zusätzlich --stack; --demo-accounts legt auf Wunsch zwei
+# StockInfo-only: --run --stockinfo-root PFAD und optional --port. Ganzer
+# Stack: zusätzlich --stack; --demo-accounts legt auf Wunsch zwei
 # synthetische Konten an. --stack --status prüft Prozesse, Endpunkte, Kurs und
 # die StockInfo-Weiterleitung der Konto-API; StockInfo läuft dort ohne CORS für
 # den Browser. --stack --stop entfernt eigene Prozesse und temporäre
@@ -56,6 +55,7 @@ import json
 import os
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -127,7 +127,6 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, argparse.ArgumentPa
         help=translate("StockInfo test port (default: {port}).").format(port=STOCKINFO_PORT),
     )
     options.add_argument("-o", "--origin", help=translate("Allowed browser origin for CORS."))
-    options.add_argument("-f", "--detail-fixtures", type=Path, help=translate("Directory with detail fixtures."))
     options.add_argument(
         "-D",
         "--demo-details",
@@ -208,11 +207,10 @@ def stop_server(
 
 
 def start_server(args: argparse.Namespace, script_path: Path, state_path: Path) -> int:
-    """Startet StockInfo mit temporärer Datenbank und bleibt bis zum Ende im Vordergrund."""
+    """Startet StockInfos Testinstanz samt Fehler-Proxy und bleibt bis zum Ende im Vordergrund."""
     stockinfo_root = args.stockinfo_root.resolve()
-    detail_fixtures = args.detail_fixtures.resolve() if args.detail_fixtures else None
 
-    # Der Stack kann das Kind bereits während des Imports beenden. Dann ist
+    # Der Stack kann das Kind bereits während des Starts beenden. Dann ist
     # noch keine Zustandsdatei vorhanden, die das normale finally erreicht.
     def exit_on_termination(_signal_number: int, _frame: FrameType | None) -> None:
         raise SystemExit(0)
@@ -230,32 +228,36 @@ def start_server(args: argparse.Namespace, script_path: Path, state_path: Path) 
     if termination_requested:
         raise SystemExit(0)
     origin = args.origin or "http://127.0.0.1:5189"
-    os.environ["DATABASE_PATH"] = str(data_dir / "stockinfo.db")
-    os.environ["CORS_ORIGINS"] = json.dumps([origin])
-    os.chdir(data_dir)
-    sys.path.insert(0, str(stockinfo_root))
 
-    # Erst jetzt: Beide Importe laden StockInfos App samt Einstellungen.
-    import uvicorn
+    from teststack.fault_proxy import create_server
+    from teststack.stockinfo_instance import free_port, prepare_test_dir, seed_instance, start_instance, wait_ready
 
-    from teststack.fixture_app import FixtureConfig, create_fixture_app
-
-    app = create_fixture_app(FixtureConfig(data_dir, origin, args.demo_details, detail_fixtures))
-
-    # Exklusiv anlegen: ein zweiter Start darf die erste Prozesskennung nicht ersetzen.
-    process_state = {
-        "script": str(script_path),
-        "port": args.port,
-        "pid": os.getpid(),
-        "identity": process_identity(os.getpid()),
-    }
+    data = prepare_test_dir(data_dir, args.demo_details)
+    upstream = f"http://127.0.0.1:{free_port()}"
+    instance = start_instance(stockinfo_root, data_dir, int(upstream.rsplit(":", 1)[1]), origin)
     owned_state = OwnedStateFile(state_path)
     try:
-        owned_state.publish(process_state)
-        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="info")
+        wait_ready(upstream, instance)
+        seed_instance(upstream, data)
+        server = create_server(args.port, upstream, origin)
+        print(json.dumps({"test_dir": str(data_dir), "symbols": data.symbols}), flush=True)
+        # Exklusiv anlegen: ein zweiter Start darf die erste Prozesskennung nicht ersetzen.
+        owned_state.publish(
+            {
+                "script": str(script_path),
+                "port": args.port,
+                "pid": os.getpid(),
+                "identity": process_identity(os.getpid()),
+            }
+        )
+        try:
+            server.serve_forever()
+        finally:
+            server.server_close()
+            owned_state.remove()
     finally:
         try:
-            owned_state.remove()
+            stop_instance(instance)
         finally:
             try:
                 shutil.rmtree(data_dir)
@@ -263,6 +265,17 @@ def start_server(args: argparse.Namespace, script_path: Path, state_path: Path) 
                 signal.signal(signal.SIGTERM, previous_sigterm)
 
     return 0
+
+
+def stop_instance(instance: subprocess.Popen[bytes]) -> None:
+    """Beendet die eigene Testinstanz; sie ist ein Kind dieses Prozesses."""
+    if instance.poll() is None:
+        instance.terminate()
+        try:
+            instance.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            instance.kill()
+            instance.wait()
 
 
 def run_single_server(args: argparse.Namespace, script_path: Path, parser: argparse.ArgumentParser) -> int:
