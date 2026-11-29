@@ -13,9 +13,9 @@ import { noDirectGlobals, noDirectGlobalsInTemplates } from '@mmit/ux-foundation
  * leer. `safeStorage` aus dem Fundament fängt das ab; die Regel hält fest,
  * dass jeder Speicherzugriff in `src/` darüber läuft. Sie erfasst den nackten
  * Namen, `window.`/`globalThis.`/`self.` in Punkt- und Klammernotation, die
- * Destrukturierung und `Reflect`-/`Object`-Zugriffe; im Vue-Template nur die
- * Formen mit `window.`/`globalThis.`/`self.`, nicht den Weg über ein
- * Ereignisobjekt wie `$event.view['localStorage']`.
+ * Destrukturierung und `Reflect`-/`Object`-Zugriffe; im Vue-Template jeden
+ * Zugriff auf eine Eigenschaft `localStorage`, gleich über welches Objekt, auch
+ * über ein Ereignisobjekt wie `$event.view['localStorage']` (ab 0.10.0, T-159).
  * Tests bleiben außen vor: Sie bereiten Browserzustand absichtlich direkt vor.
  */
 const storageRestrictions = [

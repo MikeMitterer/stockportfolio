@@ -231,8 +231,9 @@ Fünf Tests unter `frontend/tests/` durchsuchen den gesamten `frontend/src/`-Bau
 Den Speicherzugriff hält ESLint fest (T-36): `frontend/eslint.config.mjs`
 verbietet in `src/` den direkten `localStorage`-Zugriff mit der Mechanik aus
 `@mmit/ux-foundation/eslint`; `safeStorage` aus dem Fundament ist der Weg. Im
-Template erkennt die Mechanik nur `window.`, `globalThis.` und `self.`; der Weg
-über ein Ereignisobjekt (`$event.view['localStorage']`) fällt durch. Tests bleiben ausgenommen, weil sie Browserzustand
+Template sperrt sie jeden Zugriff auf eine Eigenschaft `localStorage`, gleich über
+welches Objekt, also auch über ein Ereignisobjekt (`$event.view['localStorage']`,
+ab ux-foundation 0.10.0, T-159). Tests bleiben ausgenommen, weil sie Browserzustand
 absichtlich direkt vorbereiten. `make lint` prüft das.
 
 Sie fangen die Sorte Fehler, die nichts wirft: eine tote Klasse, eine Regel, die
