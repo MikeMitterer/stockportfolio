@@ -355,8 +355,7 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
 - **Umgebung:** der Teststack aus [Bauen und prüfen](#bauen-und-prüfen)
   (`scripts/test-stack.py --stack`), nie die Arbeitsdaten.
 - **Vorhandene Abläufe:** Playwright-Skripte unter `frontend/scripts/`,
-  derzeit `live-sync-smoke.mjs` (Live-Abgleich zwischen zwei Browsern),
-  `capture-screenshots.mjs` (Bilder für die Anleitungen) und
+  derzeit `live-sync-smoke.mjs` (Live-Abgleich zwischen zwei Browsern) und
   `notice-texts-check.mjs` (Hinweistexte auf Methodenseite und Rebalancing
   in DE und EN, dazu die Handelstabelle mit Bandkursen, gekürztem Kopf und
   ohne waagrechtes Scrollen) und `demo-data-check.mjs` (lesbare Demodaten aus
@@ -376,6 +375,11 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   eigenen Wechsel). Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
+- **Bilder für die Anleitungen** (`docs/images/`) entstehen ausschließlich
+  mit dem ProjectTools-Werkzeug `screenshots` und der Projekt-Config
+  `.screenshots.conf.json` (T-95). Ein neues Bild kommt als Aufnahme in
+  diese Config, nicht als eigenes Skript. Aufruf und Ablauf stehen in der
+  [Entwicklerdoku](docs/development.md#anleitungsbilder).
 - **Container:** `docker/browser-check.sh` startet zwei Wegwerf-Container
   gegen den laufenden Teststack (erreichbar über `host.docker.internal` und
   nicht auflösbar) und ruft dafür `stockinfo-proxy-check.mjs` auf.

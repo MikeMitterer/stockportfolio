@@ -14,6 +14,7 @@ beschreibt der [Docker-Guide](../docker/README.md).
 - [StockInfo-Adresse](#stockinfo-adresse)
 - [Teststack für Browserprüfungen](#teststack-für-browserprüfungen)
 - [Browserprüfungen](#browserprüfungen)
+- [Anleitungsbilder](#anleitungsbilder)
 - [Sprache und Texte](#sprache-und-texte)
 - [Docker-Image bauen und veröffentlichen](#docker-image-bauen-und-veröffentlichen)
 - [Release und Changelog](#release-und-changelog)
@@ -369,7 +370,6 @@ im Kopfkommentar. Prüfskripte enden mit Exit-Code 1 bei Abweichung.
 | npm-Skript | Prüft |
 |---|---|
 | `smoke:live-sync` | Live-Abgleich zwischen zwei Browsern desselben Kontos (braucht `--demo-accounts`) |
-| `screenshots` | erzeugt die Bilder unter `docs/images/` |
 | `check:notice-texts` | Hinweistexte auf Methodenseite und Rebalancing, Handelstabelle mit Bandkursen, DE und EN |
 | `check:demo-data` | lesbare Demodaten aus `--demo-details` |
 | `check:stockinfo-proxy` | Weiterleitung an StockInfo: jede freigegebene Route, 401 ohne Sitzung, 404 außerhalb der Liste |
@@ -395,9 +395,35 @@ Backup-Wiederherstellung, Wiederverbindung, den 15-Sekunden-Keep-Alive über
 den Vite-Proxy, Konflikte und Abmeldung. Die Fenster bleiben bis Enter offen.
 Google Chrome muss installiert sein; `CHROME_PATH` überschreibt den Pfad.
 
-`screenshots` meldet sich als synthetischer Admin an, lädt das Beispiel-Depot
-und speichert `login.png`, `dashboard.png`, `drilldown.png`, `rebalancing.png`,
-`settings-calculation.png` und `user-admin.png` auf Englisch im Theme MangoLila.
+## Anleitungsbilder
+
+Die Bilder unter `docs/images/` nimmt das ProjectTools-Werkzeug `screenshots`
+auf, nicht ein eigenes Skript. Was auf die Bilder kommt, beschreibt
+`.screenshots.conf.json` im Projekt-Root: Adresse des Teststacks, Fenstergröße
+1440 × 1000, englische Oberfläche, Theme MangoLila, Anmeldung und die Schritte
+je Aufnahme. Ein neues Bild kommt als weitere Aufnahme in diese Datei. Ein
+Beispiel des Formats gibt `.tools/bin/screenshots --example` aus; vollständig
+beschreibt es die Anleitung screenshots.md unter docs/tools im
+ProjectTools-Repository.
+
+Die Aufnahme braucht einen frischen Teststack mit `--demo-accounts`, denn sie
+lädt das Beispiel-Depot in ein leeres Konto:
+
+```bash
+scripts/test-stack.py --stack --run --demo-accounts --stockinfo-root ../StockInfo
+.tools/bin/screenshots --doctor --credentials <testverzeichnis>/demo-accounts.json
+.tools/bin/screenshots --run --credentials <testverzeichnis>/demo-accounts.json
+scripts/test-stack.py --stack --stop
+```
+
+`--doctor` prüft Config, Chrome, Fensterlage und Adresse, ohne aufzunehmen.
+`--run` meldet sich als synthetischer Admin an und speichert `login.png`,
+`dashboard.png`, `drilldown.png`, `rebalancing.png`,
+`settings-calculation.png` und `user-admin.png`. Verlangt die App dabei einen
+Passwortwechsel, schreibt das Werkzeug das neue Passwort in die Zugangsdatei
+zurück. Die Bilder kommen nur nach `docs/images/`, wenn alle sechs gelingen;
+sonst bleibt der Ordner unverändert, und die Meldung nennt Aufnahme und
+Schritt. Chrome läuft dabei sichtbar auf dem Hauptmonitor, links 100 px frei.
 
 ## Sprache und Texte
 
