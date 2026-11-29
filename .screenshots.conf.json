@@ -7,6 +7,12 @@
   "localStorage": { "stockportfolio.locale": "en", "stockportfolio.theme": "mangolila" },
   "settle": { "delayMs": 1500 },
   "timeoutMs": 20000,
+  "expectedErrors": [
+    { "status": 401, "url": "/api/auth/session" },
+    { "status": 404, "url": "/api/data/allowlist/*" },
+    { "status": 404, "url": "/api/data/snapshots/*" },
+    { "status": 404, "url": "/api/data/settings/current" }
+  ],
   "login": {
     "steps": [
       { "fill": "input[type=text]", "value": "{username}" },
@@ -47,8 +53,7 @@
     {
       "name": "rebalancing.png",
       "steps": [
-        { "click": ".n-data-table-tr:has-text(\"VGWL.DE\") td" },
-        { "click": "role=link[name=\"Rebalancing\"]" },
+        { "goto": "/#/rebalancing" },
         { "waitFor": ".reb__status-head" },
         { "click": "tr:has-text(\"VGWL.DE\") .reb__delta" },
         { "click": "tr:has-text(\"IUSN.DE\") .reb__delta" }

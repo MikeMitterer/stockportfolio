@@ -20,7 +20,7 @@ DEVTOOLS_SOURCE=git+https://github.com/MikeMitterer/python-devtools.git
 # dockerhub-readme).
 PROJECTTOOLS_PACKAGE=mmit-projecttools
 PROJECTTOOLS_LABEL=ProjectTools
-PROJECTTOOLS_TAG=v0.18.0+261129.1944.1c4ee
+PROJECTTOOLS_TAG=v0.19.0+261129.2205.8b376
 PROJECTTOOLS_SOURCE=git+https://github.com/MikeMitterer/bash-ProjectTools.git
 
 # BashLib (Version im Kopf von make help, tag-*, docker/build.sh). Ab v0.20.0 ohne eigene
