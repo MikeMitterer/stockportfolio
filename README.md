@@ -119,7 +119,9 @@ in the browser.
 You can sign in from any browser or device and find the same portfolios.
 
 Admins create and manage accounts under **Users**, but they cannot open another
-account's portfolios.
+account's portfolios. There, admins also change their own password with the
+current one. Other accounts do not change their password themselves: an admin
+resets it, and the person sets a new one at the next sign-in.
 
 ## Sister app StockInfo
 

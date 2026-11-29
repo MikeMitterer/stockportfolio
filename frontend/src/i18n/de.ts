@@ -99,6 +99,11 @@ export const de = {
     resetPassword: 'Passwort zurücksetzen',
     saveTemporaryPassword: 'Neues Passwort setzen',
     yourAccount: 'Dein Konto',
+    changeOwnPassword: 'Passwort ändern',
+    currentPassword: 'Bisheriges Passwort',
+    repeatPassword: 'Neues Passwort wiederholen',
+    saveOwnPassword: 'Passwort ändern',
+    ownPasswordChanged: 'Dein Passwort ist geändert. Andere Browser sind abgemeldet.',
     deactivate: 'Deaktivieren',
     reactivate: 'Reaktivieren',
     deactivateConfirm: 'Konto {username} deaktivieren?',
@@ -117,6 +122,9 @@ export const de = {
       last_admin: 'Das letzte aktive Admin-Konto kann nicht deaktiviert werden.',
       forbidden: 'Für diese Aktion fehlen Admin-Rechte.',
       unauthorized: 'Die Sitzung ist abgelaufen. Bitte melde dich erneut an.',
+      invalid_current_password: 'Das bisherige Passwort stimmt nicht. Es wurde nichts geändert.',
+      password_mismatch:
+        'Neues Passwort und Wiederholung stimmen nicht überein. Es wurde nichts geändert.',
     },
   },
   nav: {

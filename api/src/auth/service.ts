@@ -105,7 +105,14 @@ export class AccountService {
     }
   }
 
-  private failAttempt(key: string): never {
+  /**
+   * Zählt einen Fehlversuch; ab der Sperre antwortet jeder Versuch mit 429.
+   *
+   * @param failure Antwort für einen Fehlversuch vor der Sperre. Der
+   *   Kennwortwechsel meldet ein falsches bisheriges Kennwort nicht als 401,
+   *   weil die Sitzung dabei gültig bleibt.
+   */
+  private failAttempt(key: string, failure = new ServiceError(401, 'invalid_credentials')): never {
     const attempt = this.repository.recordFailure(key, this.now())
     if (attempt.blockedUntil) {
       throw new ServiceError(
@@ -114,7 +121,7 @@ export class AccountService {
         Math.ceil((attempt.blockedUntil - this.now()) / 1000),
       )
     }
-    throw new ServiceError(401, 'invalid_credentials')
+    throw failure
   }
 
   async setup(
@@ -260,7 +267,46 @@ export class AccountService {
     this.repository.deleteSessionChain(digest(token))
   }
 
+  /**
+   * Pflichtwechsel nach Einrichtung oder Zurücksetzen durch den Admin. Er
+   * verlangt kein bisheriges Kennwort, weil die Person es vergessen haben
+   * kann (Mike, 2026-10-06, T-94); deshalb steht er nur Konten mit
+   * offenem Pflichtwechsel offen.
+   *
+   * @returns Token der neuen Sitzung; alle bisherigen sind widerrufen.
+   */
   async changePassword(userId: string, password: string): Promise<string> {
+    if (!this.repository.findUserById(userId)?.mustChangePassword)
+      throw new ServiceError(403, 'forbidden')
+    return this.replaceOwnPassword(userId, password)
+  }
+
+  /**
+   * Freiwilliger Wechsel des eigenen Kennworts, nur für Admins (T-94).
+   * Normale Konten ändern ihr Kennwort nicht selbst; der Admin setzt sie
+   * zurück. Das bisherige Kennwort ist Pflicht, und Fehlversuche zählen wie
+   * beim Login, damit eine offene Sitzung nicht zum Durchprobieren reicht.
+   *
+   * @returns Token der neuen Sitzung; alle bisherigen sind widerrufen.
+   */
+  async changeOwnPassword(
+    userId: string,
+    currentPassword: string,
+    password: string,
+    address: string,
+  ): Promise<string> {
+    const user = this.repository.findUserById(userId)
+    if (!user?.active) throw new ServiceError(404, 'user_not_found')
+    if (user.role !== 'admin') throw new ServiceError(403, 'forbidden')
+    const key = this.rateKey('password', user.id, address)
+    this.checkLimit(key)
+    if (!(await argon2.verify(user.passwordHash, currentPassword)))
+      this.failAttempt(key, new ServiceError(403, 'invalid_current_password'))
+    this.repository.clearFailures(key)
+    return this.replaceOwnPassword(user.id, password)
+  }
+
+  private async replaceOwnPassword(userId: string, password: string): Promise<string> {
     validatePassword(password)
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
     if (!this.repository.replacePassword(userId, passwordHash, false))

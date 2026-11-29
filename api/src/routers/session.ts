@@ -64,10 +64,11 @@ export function currentUser(
   return authenticated(context, service, cookie, allowPasswordChange).user
 }
 
+/** `cookie` wie bei `authenticated`: `null`, wenn die Route selbst ein neues Cookie setzt. */
 export function requireAdmin(
   context: ServerContext,
   service: AccountService,
-  cookie: SessionCookie,
+  cookie: SessionCookie | null,
 ): PublicUser {
   const user = currentUser(context, service, cookie)
   if (user.role !== 'admin') throw new ServiceError(403, 'forbidden')

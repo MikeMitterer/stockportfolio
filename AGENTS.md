@@ -360,8 +360,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   `setup-dialog-check.mjs` (T-91: Info-Fenster am Einrichtungscode in DE
   und EN; braucht einen frischen Stack ohne `--demo-accounts`) und
   `reference-index-check.mjs` (T-143: Referenzindex im Gesamtwert-Diagramm;
-  Abweisung, Fremdwährungshinweis, normierte Linie je Zeitraum, Entfernen).
-  Die fünf Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
+  Abweisung, Fremdwährungshinweis, normierte Linie je Zeitraum, Entfernen) und
+  `own-password-check.mjs` (T-94: eigener Kennwortwechsel des Admins in der
+  Benutzerverwaltung samt Abweisungen in DE und EN; normale Konten ohne
+  eigenen Wechsel). Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
 - **Container:** `docker/browser-check.sh` startet zwei Wegwerf-Container

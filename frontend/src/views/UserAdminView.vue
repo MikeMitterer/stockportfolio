@@ -26,6 +26,14 @@ const newPassword = ref('')
 const newRole = ref<'admin' | 'user'>('user')
 const resetPasswords = reactive<Record<string, string>>({})
 const resetAccountId = ref<string | null>(null)
+/*
+ * Eigener Kennwortwechsel des Admins (T-94): bisheriges Kennwort, neues und
+ * dessen Wiederholung. Normale Konten sehen diese Ansicht nicht; der Server
+ * lässt den Wechsel nur für Admins zu.
+ */
+const ownPasswordOpen = ref(false)
+const ownPassword = reactive({ current: '', next: '', repeat: '' })
+const ownPasswordChanged = ref(false)
 const roleOptions = computed(() => [
   { label: t('auth.userRole'), value: 'user' },
   { label: t('auth.adminRole'), value: 'admin' },
@@ -75,6 +83,42 @@ async function resetPassword(user: PortfolioUser): Promise<void> {
     resetPasswords[user.id] = ''
     resetAccountId.value = null
     await loadUsers()
+  } catch (error) {
+    reportError(error)
+  } finally {
+    busy.value = false
+  }
+}
+
+function toggleOwnPassword(): void {
+  ownPasswordOpen.value = !ownPasswordOpen.value
+  ownPasswordChanged.value = false
+}
+
+function clearOwnPassword(): void {
+  ownPassword.current = ''
+  ownPassword.next = ''
+  ownPassword.repeat = ''
+}
+
+function cancelOwnPassword(): void {
+  clearOwnPassword()
+  ownPasswordOpen.value = false
+}
+
+async function changeOwnPassword(): Promise<void> {
+  errorCode.value = ''
+  ownPasswordChanged.value = false
+  if (ownPassword.next !== ownPassword.repeat) {
+    errorCode.value = 'password_mismatch'
+    return
+  }
+  busy.value = true
+  try {
+    await client.changeOwnPassword(ownPassword.current, ownPassword.next)
+    clearOwnPassword()
+    ownPasswordOpen.value = false
+    ownPasswordChanged.value = true
   } catch (error) {
     reportError(error)
   } finally {
@@ -169,6 +213,9 @@ onMounted(() => {
     </section>
 
     <p v-if="errorMessage" role="alert" class="user-admin__error">{{ errorMessage }}</p>
+    <p v-if="ownPasswordChanged" role="status" class="user-admin__success">
+      {{ t('auth.ownPasswordChanged') }}
+    </p>
     <p v-if="loading" role="status">{{ t('auth.loadingUsers') }}</p>
     <section v-else class="user-admin__accounts">
       <h2 class="user-admin__section-title">{{ t('auth.accountsTitle') }}</h2>
@@ -211,6 +258,16 @@ onMounted(() => {
               </NPopconfirm>
             </NSpace>
             <NButton
+              v-else-if="account.id === currentUserId"
+              size="small"
+              secondary
+              :disabled="busy"
+              :aria-expanded="ownPasswordOpen"
+              aria-controls="own-password-form"
+              @click="toggleOwnPassword"
+              >{{ t('auth.changeOwnPassword') }}</NButton
+            >
+            <NButton
               v-else-if="!account.active"
               size="small"
               secondary
@@ -219,6 +276,58 @@ onMounted(() => {
               >{{ t('auth.reactivate') }}</NButton
             >
           </div>
+          <form
+            v-if="account.id === currentUserId && ownPasswordOpen"
+            id="own-password-form"
+            class="user-admin__reset-form"
+            @submit.prevent="changeOwnPassword"
+          >
+            <NFormItem :label="t('auth.currentPassword')" :show-feedback="false">
+              <NInput
+                v-model:value="ownPassword.current"
+                :input-props="{ 'aria-label': t('auth.currentPassword') }"
+                type="password"
+                show-password-on="click"
+                autocomplete="current-password"
+              />
+            </NFormItem>
+            <NFormItem :label="t('auth.newPassword')" :show-feedback="false">
+              <NInput
+                v-model:value="ownPassword.next"
+                :input-props="{
+                  'aria-label': t('auth.newPassword'),
+                  'aria-describedby': 'own-password-requirements',
+                }"
+                type="password"
+                show-password-on="click"
+                autocomplete="new-password"
+              />
+            </NFormItem>
+            <p id="own-password-requirements" class="user-admin__field-hint">
+              {{ t('auth.passwordRequirements') }}
+            </p>
+            <NFormItem :label="t('auth.repeatPassword')" :show-feedback="false">
+              <NInput
+                v-model:value="ownPassword.repeat"
+                :input-props="{ 'aria-label': t('auth.repeatPassword') }"
+                type="password"
+                show-password-on="click"
+                autocomplete="new-password"
+              />
+            </NFormItem>
+            <NSpace>
+              <NButton
+                type="primary"
+                attr-type="submit"
+                :loading="busy"
+                :disabled="busy || !ownPassword.current || !ownPassword.next || !ownPassword.repeat"
+                >{{ t('auth.saveOwnPassword') }}</NButton
+              >
+              <NButton :disabled="busy" @click="cancelOwnPassword">{{
+                t('actions.cancel')
+              }}</NButton>
+            </NSpace>
+          </form>
           <form
             v-if="resetAccountId === account.id"
             :id="`reset-account-${account.id}`"
@@ -370,6 +479,9 @@ onMounted(() => {
   }
   &__error {
     color: rgb(var(--status-out));
+  }
+  &__success {
+    color: rgb(var(--status-ok));
   }
 }
 </style>
