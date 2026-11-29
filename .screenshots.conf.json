@@ -1,0 +1,71 @@
+{
+  "baseUrl": "http://127.0.0.1:5185",
+  "outputDir": "docs/images",
+  "viewport": { "width": 1440, "height": 1000 },
+  "locale": "en-US",
+  "colorScheme": "dark",
+  "localStorage": { "stockportfolio.locale": "en", "stockportfolio.theme": "mangolila" },
+  "settle": { "delayMs": 1500 },
+  "timeoutMs": 20000,
+  "expectedErrors": [
+    { "status": 401, "url": "/api/auth/session" },
+    { "status": 404, "url": "/api/data/allowlist/*" },
+    { "status": 404, "url": "/api/data/snapshots/*" },
+    { "status": 404, "url": "/api/data/settings/current" }
+  ],
+  "login": {
+    "steps": [
+      { "fill": "input[type=text]", "value": "{username}" },
+      { "fill": "input[type=password]", "value": "{password}" },
+      { "click": "form [role=checkbox]" },
+      { "submit": "form" }
+    ],
+    "done": ".dashboard__kpis, .dashboard__empty",
+    "passwordChange": {
+      "detect": "role=button[name=\"Save password\"]",
+      "steps": [
+        { "fill": "input[type=password]", "value": "{newPassword}" },
+        { "click": "role=button[name=\"Save password\"]" }
+      ]
+    }
+  },
+  "shots": [
+    {
+      "name": "login.png",
+      "steps": [{ "goto": "/" }, { "waitFor": "form [role=checkbox]" }]
+    },
+    {
+      "name": "dashboard.png",
+      "steps": [
+        { "login": "admin" },
+        { "click": "role=button[name=\"Load sample portfolio\"]" },
+        { "waitFor": "td .badge__pill" }
+      ]
+    },
+    {
+      "name": "drilldown.png",
+      "steps": [
+        { "click": ".n-data-table-tr:has-text(\"VGWL.DE\") td" },
+        { "waitFor": ".drill" }
+      ],
+      "element": ".drill"
+    },
+    {
+      "name": "rebalancing.png",
+      "steps": [
+        { "goto": "/#/rebalancing" },
+        { "waitFor": ".reb__status-head" },
+        { "click": "tr:has-text(\"VGWL.DE\") .reb__delta" },
+        { "click": "tr:has-text(\"IUSN.DE\") .reb__delta" }
+      ]
+    },
+    {
+      "name": "settings-calculation.png",
+      "steps": [{ "goto": "/#/settings?tab=calc" }, { "waitFor": "text=Tolerance bands" }]
+    },
+    {
+      "name": "user-admin.png",
+      "steps": [{ "goto": "/#/admin/users" }, { "waitFor": "text=test-user" }]
+    }
+  ]
+}
