@@ -48,7 +48,7 @@ mit Detailwerten als Position: die fünf Papiere des Beispiel-Depots,
 iShares Core MSCI World, Vanguard Total Stock Market (manuelle Fondsgröße in
 USD), Apple und den DWS Vermögensbildungsfonds I, dazu 1.000 EUR Cash.
 `frontend/scripts/demo-data-check.mjs` spielt es selbst ein und prüft danach
-Assets-Übersicht und Zusatzinformationen; ein Vitest-Wächter hält Backup und
+Assets-Übersicht und Zusatzinformationen, vor und nach „Aktualisieren“; ein Vitest-Wächter hält Backup und
 `scripts/fixtures/demo-details.json` deckungsgleich.
 
 

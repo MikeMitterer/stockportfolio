@@ -325,8 +325,8 @@ lesbare Instrumente mit echten Namen, darunter ein Fonds und ein ETC. Gattung
 und Detailwerte stammen aus `scripts/fixtures/demo-details.json` und folgen
 StockInfos Deklarationen (TER, Fondsgröße in Mio., Anbieter, Ausschüttung für
 ETF und ETC; Volatilität für alle Listings; eine manuelle Fondsgröße in USD).
-„Aktualisieren“ leert die Demo-Detailwerte, weil die Testquelle keine
-liefert; ein Neustart des Stacks stellt sie wieder her. Ohne die Option
+„Aktualisieren“ behält die Demo-Detailwerte: Die ETF-Testquelle liefert
+dieselben Werte aus der Datei (T-84). Ohne die Option
 bleiben die Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol,
 Pence-Listing und Listing ohne ISIN. Stop entfernt eigene Prozesse und Testdaten; `.env`, `.local-data`,
 Makefiles und StockInfo-Dateien bleiben unverändert. Die Portbelegung wird vor
@@ -357,8 +357,8 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   in DE und EN, dazu die Handelstabelle mit Bandkursen, gekürztem Kopf und
   ohne waagrechtes Scrollen) und `demo-data-check.mjs` (lesbare Demodaten aus
   `--demo-details`: spielt das Backup-Testdepot ein, prüft Assets-Übersicht
-  und Zusatzinformationen aller Positionen und dass ein offener Reiter
-  den Live-Abgleich übersteht) und `stockinfo-proxy-check.mjs` (T-82:
+  und Zusatzinformationen aller Positionen, auch nach „Aktualisieren“, und
+  dass ein offener Reiter den Live-Abgleich übersteht) und `stockinfo-proxy-check.mjs` (T-82:
   StockInfo über den eigenen Server; Kursverlauf, Aktualisieren,
   Statusseite, jedes Muster der Freigabeliste aus
   `api/src/stockinfo/proxy.ts` mit 200, 401 ohne Sitzung, 404 außerhalb der

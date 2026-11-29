@@ -10,15 +10,15 @@
 //   3. Jede Position zeigt ihre Zusatzinformationen: ETF mit justETF-Fondsgröße,
 //      ETF mit manueller Fondsgröße in USD, ETC, Aktie und Fonds (Volatilität
 //      laut StockInfo T-89, Fondsgröße in Mio. laut T-88).
-//   4. Der Reiter „Informationen“ einer offenen Position bleibt offen, wenn
+//   4. „Aktualisieren“ ruft jede Position bei StockInfo neu ab; danach zeigt
+//      jede Position dieselben Zusatzinformationen wie in Schritt 3 (T-84).
+//   5. Der Reiter „Informationen“ einer offenen Position bleibt offen, wenn
 //      der Live-Abgleich nach 30 Sekunden das Depot neu liefert (T-83). Dieser
-//      Schritt wartet deshalb gut eine halbe Minute. „Aktualisieren“ klickt er
-//      bewusst nicht: Ein echter Kursabruf ersetzt im Teststack die
-//      Demo-Detailwerte durch leere Werte.
-//   5. Die Statusseite nennt die StockInfo-Adresse, die der Server nutzt
+//      Schritt wartet deshalb gut eine halbe Minute.
+//   6. Die Statusseite nennt die StockInfo-Adresse, die der Server nutzt
 //      (Umgebungsvariable STOCKINFO_URL, Vorgabe: StockInfo des Teststacks), und meldet den
 //      Dienst als erreichbar.
-//   6. Der Browser fragt während des ganzen Laufs nur StockPortfolio an, nie
+//   7. Der Browser fragt während des ganzen Laufs nur StockPortfolio an, nie
 //      StockInfo direkt (T-82: Weiterleitung über den eigenen Server).
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
@@ -83,7 +83,7 @@ function parseGerman(text) {
   return Number((text.match(/[\d.]+,\d+/)?.[0] ?? '').replaceAll('.', '').replace(',', '.'))
 }
 
-/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 6). */
+/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 7). */
 const foreignRequests = new Set()
 
 const browser = await chromium.launch({
@@ -95,7 +95,7 @@ try {
   const context = await browser.newContext({ viewport, locale: 'de-AT' })
   await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
   const page = await context.newPage()
-  // Jede Anfrage des Browsers, die nicht an StockPortfolio geht (Schritt 6).
+  // Jede Anfrage des Browsers, die nicht an StockPortfolio geht (Schritt 7).
   page.on('request', (request) => {
     const url = new URL(request.url())
     if ((url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== origin) {
@@ -115,8 +115,8 @@ try {
    * Klappt eine Position auf, liest den Reiter „Informationen“ und vergleicht
    * ihn mit `demo-details.json`.
    */
-  async function checkPositionDetails(symbol, screenshotName) {
-    const label = `Details ${symbol}`
+  async function checkPositionDetails(symbol, screenshotName, labelPrefix = 'Details') {
+    const label = `${labelPrefix} ${symbol}`
     const expected = demoDetails.instruments[symbol]
     if (!expected) {
       fail(label, 'nicht in demo-details.json')
@@ -291,7 +291,28 @@ try {
     await checkPositionDetails(position.symbol, screenshot[position.symbol])
   }
 
-  // 4 · Der gewählte Reiter übersteht Kursabruf und Live-Abgleich.
+  // 4 · „Aktualisieren“ holt echte Kurse; die Demo-Detailwerte bleiben (T-84).
+  const refreshLabel = 'Aktualisieren'
+  try {
+    const refreshed = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/data/quote-refresh/current') &&
+        response.request().method() === 'PUT',
+      { timeout: 30000 },
+    )
+    await page.getByRole('button', { name: 'Aktualisieren' }).first().click()
+    const answer = await refreshed
+    if (!answer.ok()) fail(refreshLabel, `Kursabruf meldet ${answer.status()}`)
+    await page.waitForLoadState('networkidle')
+    if (passed(refreshLabel)) console.log(`OK  ${refreshLabel}: Kurse neu abgerufen`)
+  } catch (error) {
+    fail(refreshLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+  for (const position of backup.portfolio.positions.filter((entry) => entry.group !== 'cash')) {
+    await checkPositionDetails(position.symbol, undefined, 'Nach Aktualisieren')
+  }
+
+  // 5 · Der gewählte Reiter übersteht den Live-Abgleich.
   const tabLabel = 'Reiter nach Aktualisierung'
   try {
     const symbol = backup.portfolio.positions.find((entry) => entry.group !== 'cash').symbol
@@ -316,7 +337,7 @@ try {
     fail(tabLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // 5 · Statusseite: Adresse des Servers, Dienst erreichbar.
+  // 6 · Statusseite: Adresse des Servers, Dienst erreichbar.
   const statusLabel = 'Statusseite'
   try {
     await page.goto(`${origin}/#/status`)
@@ -341,7 +362,7 @@ try {
   await browser.close()
 }
 
-// 6 · Nur Anfragen an StockPortfolio — auch nach einem Abbruch ausgewertet,
+// 7 · Nur Anfragen an StockPortfolio — auch nach einem Abbruch ausgewertet,
 // denn gerade eine direkte StockInfo-Anfrage lässt die Seite scheitern.
 const requestLabel = 'Anfragen des Browsers'
 for (const entry of foreignRequests) fail(requestLabel, `nicht an StockPortfolio: ${entry}`)
