@@ -46,14 +46,21 @@ export const useValueHistoryStore = defineStore('valueHistory', () => {
 
   const snapshotLine = computed(() => snapshotPoints(snapshots.value))
 
-  /** Lädt die Tageswerte eines Depots. */
+  /**
+   * Lädt die Tageswerte eines Depots.
+   *
+   * Der Rückblick bleibt stehen, solange Depot und Währung gleich bleiben: Er
+   * hängt an den Kursverläufen, nicht an den Tageswerten. Leerte ihn auch der
+   * Live-Abgleich derselben Tageswerte, fehlte die Depotlinie, bis jemand die
+   * Seite neu lud (T-160).
+   */
   async function load(portfolioId: string, currency: string): Promise<void> {
     if (!portfolioId) return
     const sequence = ++loadSequence
+    if (activePortfolio !== portfolioId || activeCurrency !== currency) backtest.value = []
     activePortfolio = portfolioId
     activeCurrency = currency
     snapshots.value = []
-    backtest.value = []
     loaded.value = false
     const entries = await repository.findByPortfolio(portfolioId)
     if (sequence !== loadSequence) return

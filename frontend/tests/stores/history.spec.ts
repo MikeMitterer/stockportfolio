@@ -172,6 +172,37 @@ describe('useHistoryStore', () => {
     expect(series.loading).toBe(false)
   })
 
+  it('wartet auf einen laufenden Abruf, statt leer zurückzukehren (T-160)', async () => {
+    // Der Rückblick im Dashboard rechnet nach `await ensure()`. Kam ensure bei
+    // einem schon laufenden Abruf sofort zurück, rechnete er mit leeren Reihen
+    // und blieb leer, bis jemand die Seite neu lud.
+    const store = useHistoryStore()
+    let answer: (points: { date: string; close: number; currency: string }[]) => void = () => {}
+    const byIsin = vi.fn(
+      () =>
+        new Promise<{ date: string; close: number; currency: string }[]>((resolve) => {
+          answer = resolve
+        }),
+    )
+    const client = { getDailyHistory: byIsin } as unknown as StockInfoClient
+
+    const first = store.ensure(client, makePosition(), 'max')
+    await vi.waitFor(() => expect(byIsin).toHaveBeenCalledTimes(1))
+    let secondDone = false
+    const second = store.ensure(client, makePosition(), 'max').then(() => {
+      secondDone = true
+    })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(secondDone).toBe(false)
+
+    answer([{ date: '2026-08-01', close: 100, currency: 'EUR' }])
+    await second
+
+    expect(store.get(makePosition(), 'max').points).toHaveLength(1)
+    expect(byIsin).toHaveBeenCalledTimes(1)
+    await first
+  })
+
   it('kommt ohne Client zurecht', async () => {
     const store = useHistoryStore()
 

@@ -61,6 +61,12 @@ export const useHistoryStore = defineStore('history', () => {
   const repository = new HistoryRepository()
 
   const series = ref<Map<string, HistorySeries>>(new Map())
+  /**
+   * Laufende Abrufe je Schlüssel. Ein zweiter `ensure` für denselben Verlauf
+   * wartet auf den ersten, statt leer zurückzukehren (T-160): Wer nach
+   * `await ensure()` rechnet, braucht die Punkte.
+   */
+  const pending = new Map<string, Promise<void>>()
 
   /** Verlauf zu einer Position und einem Zeitraum; nie `undefined`. */
   function get(position: HistorySubject, period: Period): HistorySeries {
@@ -92,8 +98,22 @@ export const useHistoryStore = defineStore('history', () => {
     if (position.group === 'cash') return
 
     const key = historyKey(position, period)
+    const running = pending.get(key)
+    if (running) return running
     if (isUpToDateInMemory(key)) return
 
+    const task = load(client, position, period).finally(() => pending.delete(key))
+    pending.set(key, task)
+    return task
+  }
+
+  /** Zwischenspeicher aus IndexedDB, sonst die API. */
+  async function load(
+    client: StockInfoClient | null,
+    position: HistorySubject,
+    period: Period,
+  ): Promise<void> {
+    const key = historyKey(position, period)
     const stored = await repository.load(key)
     if (stored && isFromToday(stored.fetchedAt, new Date())) {
       set(key, {
@@ -109,10 +129,9 @@ export const useHistoryStore = defineStore('history', () => {
     await fetchSeries(client, position, period, stored)
   }
 
-  /** Lädt der Verlauf gerade, oder liegt er von heute schon im Speicher? */
+  /** Liegt der Verlauf von heute schon im Speicher? */
   function isUpToDateInMemory(key: string): boolean {
     const current = series.value.get(key)
-    if (current?.loading) return true
     return Boolean(
       current &&
       current.points.length > 0 &&
