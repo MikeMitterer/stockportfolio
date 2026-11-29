@@ -111,8 +111,9 @@ hier zur Schranke oder ihr Grund steht unter [Bewusste Ausnahmen](#bewusste-ausn
   - Konvention.
 - **Oberfläche aus dem Fundament:** Token, Themes und Bausteine kommen aus
   `@mmit/ux-foundation` ([AGENTS.md](../AGENTS.md#oberfläche-und-theme-kommen-aus-ux-foundation));
-  durchgesetzt von den Wächtern für Token, Utility-Klassen, Komponentenstile,
-  Pfeile und Speicherzugriff.
+  durchgesetzt von den Wächtern für Token, Utility-Klassen, Komponentenstile
+  und Pfeile sowie der ESLint-Regel aus dem Fundament gegen direkten
+  Speicherzugriff.
 - **Bezeichner englisch, Erklärung deutsch** ([AGENTS.md](../AGENTS.md#bezeichner-sind-englisch-ausnahmslos)).
   Konvention.
 - **Logik in Skripte, nicht ins Makefile:** Das Makefile ruft auf und
@@ -151,7 +152,8 @@ hier zur Schranke oder ihr Grund steht unter [Bewusste Ausnahmen](#bewusste-ausn
   ([AGENTS.md](../AGENTS.md#wächter-tests-prüfen-das-muster-nicht-die-fundstelle)).
 - **Wächter-Tests prüfen das Muster** über den ganzen `src/`-Baum; eine
   Fundstelle wird korrigiert, der Riegel nicht gelockert. Durchgesetzt von den
-  sechs Wächtern unter `frontend/tests/`.
+  fünf Wächtern unter `frontend/tests/` und für den Speicherzugriff von
+  `make lint`.
 - **Neue oder geänderte Prüfungen laufen einmal rot** (Guard
   `failing-check-first`); der rote Lauf steht mit `record_run` im Ticket.
 - **Ein Test baut die getestete Logik nicht nach;** er ruft sie auf. Konvention.

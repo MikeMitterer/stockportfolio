@@ -218,16 +218,22 @@ Vollständige Konventionen samt Namensschema je Sprache: Skill `code-conventions
 
 ## Wächter-Tests prüfen das Muster, nicht die Fundstelle
 
-Sechs Tests unter `frontend/tests/` durchsuchen den gesamten `frontend/src/`-Baum statisch:
+Fünf Tests unter `frontend/tests/` durchsuchen den gesamten `frontend/src/`-Baum statisch:
 
 | Test | Riegel |
 |---|---|
-| `storageAccess.spec.ts` | Kein direkter `localStorage`-Zugriff; `safeStorage` aus dem Fundament verwenden |
 | `componentStyles.spec.ts` | Kein eigenes CSS auf Naive-Komponenten — Größe über `size`, Bedeutung über `type` |
 | `utilityClasses.spec.ts` | Keine Utility-Klassen im Markup und keine Utility-Selektoren im Stil; Tailwind ist ausgebaut |
 | `caretUsage.spec.ts` | Kein handgezeichneter Pfeil; die gemeinsame Komponente verwenden |
 | `designTokens.spec.ts` | Jede verwendete CSS-Variable ist im Fundament oder in `src/` definiert |
 | `networkAccess.spec.ts` | Kein `fetch`, `sendBeacon`, `EventSource`, `XMLHttpRequest`, `WebSocket` und kein `/api/`-Pfad außerhalb von `src/api/`; Suche über die TS-Compiler-API |
+
+Den Speicherzugriff hält ESLint fest (T-36): `frontend/eslint.config.mjs`
+verbietet in `src/` den direkten `localStorage`-Zugriff mit der Mechanik aus
+`@mmit/ux-foundation/eslint`; `safeStorage` aus dem Fundament ist der Weg. Im
+Template erkennt die Mechanik nur `window.`, `globalThis.` und `self.`; der Weg
+über ein Ereignisobjekt (`$event.view['localStorage']`) fällt durch. Tests bleiben ausgenommen, weil sie Browserzustand
+absichtlich direkt vorbereiten. `make lint` prüft das.
 
 Sie fangen die Sorte Fehler, die nichts wirft: eine tote Klasse, eine Regel, die
 still ausfällt, die vierte Kopie desselben SVG-Pfads. Einen Riegel für eine
@@ -392,8 +398,8 @@ Stand um.
 
 **Arbeit an Themes, Token und Kontrast gehört ins Fundament, nicht hierher.**
 Hier entstünden sonst lokale Kopien, die beim nächsten Update auseinanderlaufen.
-T-36 wartet aus
-demselben Grund auf eine installierbare Fundament-Fassung.
+Aus demselben Grund kommt die ESLint-Mechanik gegen direkten Speicherzugriff
+aus dem Fundament (T-36).
 
 UX-Konventionen: Skill `ux-conventions`.
 
