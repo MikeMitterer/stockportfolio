@@ -281,8 +281,11 @@ ein gutes Ergebnis zu erkennen ist, auch wo kein Werkzeug misst, steht im
 prüft den Code dagegen.
 
 Für reproduzierbare Browserprüfungen startet der Teststack
-`scripts/test-stack.py --stack` StockInfos vorhandene Routen mit
-temporären Kursen, die eigene Konto-API und Vite gemeinsam. Er ist nicht der
+`scripts/test-stack.py --stack` StockInfos Testinstanz für Konsumenten mit
+temporären Kursen, die eigene Konto-API und Vite gemeinsam (T-158). StockInfo
+läuft dabei über den Startweg, den sein Vertrag zusagt (StockInfos
+`docs/rest-core-contract.md`, Abschnitt „Testinstanz für Konsumenten“); der
+Teststack importiert nichts von StockInfo. Er ist nicht der
 Dev-Stack von `make dev-up` und verwendet immer die lokalen Testkurse, auf die
 sich die Prüfskripte verlassen. `make setup`
 erstellt dafür StockPortfolios eigene `.venv` mit der Python-Mindestversion aus
@@ -302,9 +305,9 @@ scripts/test-stack.py --stack --status
 scripts/test-stack.py --stack --stop
 ```
 
-Der StockInfo-Kindprozess verwendet weiterhin `<stockinfo-root>/.venv/bin/python`; `make setup` verändert
-diese Umgebung nicht. Auch sie braucht dieselbe Mindestversion, weil der
-Kindprozess Skripte aus `scripts/` lädt; der Stackstart weist eine ältere ab
+StockInfos Testinstanz läuft mit `<stockinfo-root>/.venv`; `make setup` verändert
+diese Umgebung nicht. Auch sie braucht dieselbe Mindestversion, weil dort die
+eigene Testquelle aus `scripts/teststack/source_plugin/` läuft; der Stackstart weist eine ältere ab
 und nennt `make setup` in StockInfo. `make clean` entfernt StockPortfolios `.venv`; danach
 legt `make setup` sie neu an.
 
@@ -325,10 +328,11 @@ lesbare Instrumente mit echten Namen, darunter ein Fonds und ein ETC. Gattung
 und Detailwerte stammen aus `scripts/fixtures/demo-details.json` und folgen
 StockInfos Deklarationen (TER, Fondsgröße in Mio., Anbieter, Ausschüttung für
 ETF und ETC; Volatilität für alle Listings; eine manuelle Fondsgröße in USD).
-„Aktualisieren“ behält die Demo-Detailwerte: Die ETF-Testquelle liefert
-dieselben Werte aus der Datei (T-84). Ohne die Option
-bleiben die Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol,
-Pence-Listing und Listing ohne ISIN. Stop entfernt eigene Prozesse und Testdaten; `.env`, `.local-data`,
+„Aktualisieren“ behält die Demo-Detailwerte: Die eigene Testquelle liefert
+sie bei jedem Kursabruf aus der Datei (T-84). Ohne die Option
+bleiben die Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol und
+Listing ohne ISIN. Fehlerszenarien erzeugt ein Proxy des Teststacks vor
+StockInfo (`POST /__test/scenario`), nicht StockInfo selbst. Stop entfernt eigene Prozesse und Testdaten; `.env`, `.local-data`,
 Makefiles und StockInfo-Dateien bleiben unverändert. Die Portbelegung wird vor
 dem Start geprüft, fremde Prozesse werden nicht beendet. `ps` dient zur
 Identitätsprüfung und benötigt in eingeschränkten Agentenlaufzeiten die
@@ -336,8 +340,7 @@ entsprechende Freigabe; sie wird nicht umgangen. `--port PORT` ändert beim Star
 nur den StockInfo-Testport; Status und Stop lesen den registrierten Port. Für
 Worktrees außerhalb des gemeinsamen Elternverzeichnisses benötigen einen
 absoluten Pfad für `--stockinfo-root`. Ohne `--stack` startet `--run` nur
-StockInfo und muss direkt mit StockInfos `.venv/bin/python` aufgerufen werden,
-weil es dessen `app` im selben Prozess importiert. Details stehen in der
+StockInfo samt Fehler-Proxy. Details stehen in der
 [Entwicklerdoku](docs/development.md#einrichten-und-starten).
 
 [↑ Übersicht](#übersicht)

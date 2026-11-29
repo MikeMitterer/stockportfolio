@@ -39,9 +39,6 @@ msgstr "StockInfo-Testport (Vorgabe: {port})."
 msgid "Allowed browser origin for CORS."
 msgstr "Erlaubte Browser-Herkunft für CORS."
 
-msgid "Directory with detail fixtures."
-msgstr "Verzeichnis mit Detail-Fixtures."
-
 msgid "Use readable instruments and detail values for browser checks."
 msgstr "Lesbare Instrumente und Detailwerte für Browserprüfungen verwenden."
 

@@ -7,8 +7,6 @@ Tests lesen nur diese lokalen Kopien und verwenden injiziertes Fetch.
 `detail-catalog.json` und `detail-values.json` sind synthetische T-40-Fälle
 nach `DetailDefinition`, `DetailValue` und dem Unit-Vertrag desselben
 StockInfo-Produktstands. Sie sind keine aufgezeichneteten HTTP-Antworten.
-Die optionale Detailvorbereitung im T-39-Testserver verwendet diese Daten
-für echte REST-Antworten aus einer separaten SQLite-Datenbank.
 Die Textprobe enthält absichtlich HTML-Zeichen; sie darf nur als Text erscheinen.
 
 
