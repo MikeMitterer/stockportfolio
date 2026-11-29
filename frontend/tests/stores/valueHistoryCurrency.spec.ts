@@ -53,6 +53,30 @@ describe('Währung in Tageswerten und Backups', () => {
     expect(reads).toHaveBeenCalledTimes(4)
   })
 
+  it('behält den Rückblick, wenn der Live-Abgleich die Tageswerte desselben Depots neu lädt (T-160)', async () => {
+    // Der Rückblick hängt an den Kursverläufen, nicht an den Tageswerten. Ein
+    // Neuladen der Tageswerte leerte ihn, und niemand rechnete ihn neu: Das
+    // Diagramm blieb ohne Depotlinie, bis jemand die Seite neu lud.
+    const store = useValueHistoryStore()
+    await store.load('depot', 'EUR')
+    store.computeBacktest([
+      {
+        units: 2,
+        points: [
+          { date: '2026-09-09', close: 10 },
+          { date: '2026-09-10', close: 11 },
+        ],
+      },
+    ])
+    expect(store.backtest).toHaveLength(2)
+
+    await store.load('depot', 'EUR')
+    expect(store.backtest).toHaveLength(2)
+
+    await store.load('anderes', 'EUR')
+    expect(store.backtest).toEqual([])
+  })
+
   it('erhält Depotwährung und Geldschwellen und verwirft nicht zuordenbare Tageswerte', () => {
     const portfolio = emptyPortfolio('USA', 'USD')
     portfolio.amountSettings!.securityBuffer = { mode: 'absolute', value: 100 }
