@@ -734,6 +734,11 @@ describe('bandPrice — Kurs an der Bandgrenze', () => {
     expect(bandPrice(248.2, 10.49, 100, 11 * 0.93)).toBeCloseTo(241.2, 0)
   })
 
+  it('rechnet die obere Grenze desselben Beispiels nach: Band +17 %', () => {
+    // Obere Grenze 11 % × 1,17 = 12,87 %; der Kurs müsste dafür um gut ein Viertel steigen.
+    expect(bandPrice(248.2, 10.49, 100, 11 * 1.17)).toBeCloseTo(312.8, 0)
+  })
+
   it('trifft bei diesem Kurs genau den Grenzanteil, wenn alle anderen Kurse bleiben', () => {
     const price = 248.2
     const value = 10.49
