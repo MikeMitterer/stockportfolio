@@ -27,7 +27,7 @@ from app.main import app
 from app.models import QuoteResponse
 from app.persistence.db import init_db
 from app.persistence.repository import QuoteRepository
-from app.providers.base import FxQuote, RawQuote, SourceAnswer
+from app.providers.base import EtfDetails, EtfEnricher, FxQuote, RawQuote, SourceAnswer
 from app.routers.migration import get_gate
 from app.services.daily_history import DailyHistoryService
 from app.services.daily_sync import DailyCloseSync
@@ -403,6 +403,70 @@ class LocalFx:
         return SourceAnswer(FxQuote(rate=rates[quote] / rates[base], quote_time=datetime.now(UTC).isoformat()))
 
 
+def applicable_details(seed: dict[str, Any], definitions: list[DetailDefinition]) -> set[str]:
+    """Namen der Detailwerte, die für Gattung und Identitätsart des Testkurses deklariert sind."""
+    return {definition.name for definition in definitions if definition.applies(seed["type"], seed["identity"]["kind"])}
+
+
+def provider_readings(
+    seed: dict[str, Any], definitions: list[DetailDefinition], details: dict[str, Any]
+) -> dict[str, dict[str, Any]]:
+    """Quellenwerte je Quelle, wie StockInfo sie in `detail_readings` erwartet."""
+    applicable = applicable_details(seed, definitions)
+    readings: dict[str, dict[str, Any]] = {}
+    for name, entry in details.items():
+        if name in applicable and entry.get("origin") == "provider":
+            readings.setdefault(entry["source"], {})[name] = entry
+    return readings
+
+
+class DemoDetailSource:
+    """ETF-Quelle für `--demo-details`: liefert beim Kursabruf die Demo-Detailwerte (T-84).
+
+    Erfüllt StockInfos `EtfEnricher` wie `EmptyEtfEnricher`, antwortet aber
+    für jedes Demo-Instrument mit den Werten aus demo-details.json. Ohne sie
+    ersetzte ein echter Kursabruf die vorbelegten Werte durch leere, und
+    StockInfo rechnete die Volatilität aus der künstlichen Tagesreihe neu.
+    Weil die Antwort die Volatilität mitbringt, bleibt diese Neuberechnung
+    aus (`CachedQuoteService._save_fresh_with_volatility`). Manuelle Werte
+    wie die Fondsgröße von VTI liegen als Überschreibung im Repository und
+    brauchen die Quelle nicht.
+    """
+
+    def __init__(self, readings: dict[str, dict[str, dict[str, Any]]]) -> None:
+        self.readings = readings
+
+    def is_responsible(self, isin: str | None, *, exchange: str | None = None, currency: str | None = None) -> bool:
+        # Im Demomodus gibt es nur Demo-Instrumente; die Antwort hängt am Symbol.
+        return True
+
+    def fetch_etf(
+        self,
+        isin: str | None,
+        symbol: str | None = None,
+        *,
+        exchange: str | None = None,
+        currency: str | None = None,
+        identity: object | None = None,
+        instrument_type: str | None = None,
+    ) -> EtfDetails | None:
+        readings = self.readings.get(symbol or "")
+        if readings is None:
+            return None
+        values = {name: entry["value"] for entries in readings.values() for name, entry in entries.items()}
+        fund_size = next((entries["fund_size"] for entries in readings.values() if "fund_size" in entries), None)
+        return EtfDetails(
+            detail_readings=readings,
+            ter=values.get("ter"),
+            provider=values.get("provider"),
+            fund_size=values.get("fund_size"),
+            fund_currency=fund_size.get("currency") if fund_size else None,
+            volatility=values.get("volatility"),
+            accumulating=values.get("accumulating"),
+            source=next(iter(readings), None),
+        )
+
+
 def save_seed(
     repository: QuoteRepository,
     seed: dict[str, Any],
@@ -411,13 +475,8 @@ def save_seed(
     now: str,
 ) -> None:
     """Speichert einen Testkurs mit den Detailwerten, die für ihn deklariert sind."""
-    applicable = {
-        definition.name for definition in definitions if definition.applies(seed["type"], seed["identity"]["kind"])
-    }
-    readings: dict[str, dict[str, Any]] = {}
-    for name, entry in details.items():
-        if name in applicable and entry.get("origin") == "provider":
-            readings.setdefault(entry["source"], {})[name] = entry
+    applicable = applicable_details(seed, definitions)
+    readings = provider_readings(seed, definitions, details)
     saved = repository.save_quote(QuoteResponse(**seed, quote_time=now, fetched_at=now, detail_readings=readings))
     manual = {
         name: DetailInput(value=entry["manual_value"], currency=entry.get("manual_currency"))
@@ -428,11 +487,13 @@ def save_seed(
         repository.set_detail_overrides(saved.instrument_id, manual, now)
 
 
-def install_local_sources(application: FastAPI, repository: QuoteRepository, seeds: list[dict[str, Any]]) -> None:
+def install_local_sources(
+    application: FastAPI, repository: QuoteRepository, seeds: list[dict[str, Any]], etf_source: EtfEnricher
+) -> None:
     """Ersetzt die externen Quellen hinter StockInfos echten Services."""
     daily = LocalDaily(seeds)
     service = CachedQuoteService(
-        QuoteService(LocalQuotes(seeds), EmptyEtfEnricher(), LocalResolver()),
+        QuoteService(LocalQuotes(seeds), etf_source, LocalResolver()),
         repository,
         6,
         DailyCloseSync(repository, daily),
@@ -466,7 +527,14 @@ def make_lifespan(config: FixtureConfig, seeds: list[dict[str, Any]], demo: dict
         now = datetime.now(UTC).isoformat()
         for seed in seeds:
             save_seed(repository, seed, definitions, details_for(seed["symbol"]), now)
-        install_local_sources(application, repository, seeds)
+        etf_source: EtfEnricher = (
+            DemoDetailSource(
+                {seed["symbol"]: provider_readings(seed, definitions, details_for(seed["symbol"])) for seed in seeds}
+            )
+            if config.demo_details
+            else EmptyEtfEnricher()
+        )
+        install_local_sources(application, repository, seeds, etf_source)
         get_gate().start()
         print(json.dumps({"test_database": database, "symbols": [item["symbol"] for item in seeds]}), flush=True)
         yield

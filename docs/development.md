@@ -315,8 +315,8 @@ Ohne weitere Option steht der Einrichtungscode im ausgegebenen API-Log.
 | `--demo-details` | zehn lesbare Instrumente mit echten Namen für Screenshots, Detailwerte aus `scripts/fixtures/demo-details.json` |
 | `--port PORT` | ändert nur den StockInfo-Testport; Status und Stop lesen den registrierten Port |
 
-Mit `--demo-details` leert **Aktualisieren** die Demo-Detailwerte, weil die
-Testquelle keine liefert; ein Neustart stellt sie wieder her. Ohne die Option
+Mit `--demo-details` behält **Aktualisieren** die Demo-Detailwerte: Die
+ETF-Testquelle liefert beim Kursabruf dieselben Werte aus der Datei. Ohne die Option
 liefert der Testserver Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol,
 Pence-Listing und Listing ohne ISIN.
 
