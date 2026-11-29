@@ -121,7 +121,10 @@ Du kannst dich von jedem Browser und Gerät aus anmelden und findest dieselben
 Depots.
 
 Admins legen Konten unter **Benutzerverwaltung** an und verwalten sie, können
-aber die Depots anderer Konten nicht öffnen.
+aber die Depots anderer Konten nicht öffnen. Dort ändern Admins auch ihr
+eigenes Passwort, mit dem bisherigen. Andere Konten ändern ihr Passwort nicht
+selbst: Ein Admin setzt es zurück, und die Person legt bei der nächsten
+Anmeldung ein neues fest.
 
 ## Schwester-App StockInfo
 

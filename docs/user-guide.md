@@ -269,6 +269,13 @@ liefert nur Kurse und Stammdaten und erfährt nichts über Bestände.
 Neue Passwörter brauchen 12 bis 1024 Zeichen mit Großbuchstabe, Ziffer und
 Sonderzeichen. Ein neues Konto startet mit einem leeren Depot.
 
+**Passwort ändern:** Admins ändern ihr eigenes Passwort in der
+Benutzerverwaltung beim eigenen Konto mit **Passwort ändern**: bisheriges
+Passwort, neues Passwort und dessen Wiederholung. Andere Browser desselben
+Kontos sind danach abgemeldet. Normale Konten ändern ihr Passwort nicht
+selbst; ein Admin setzt es mit **Passwort zurücksetzen** zurück, und die
+Person legt bei der nächsten Anmeldung ein neues fest.
+
 Was daraus folgt:
 
 - Dasselbe Konto findet seine Depots nach der Anmeldung in jedem Browser

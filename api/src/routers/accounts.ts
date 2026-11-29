@@ -63,6 +63,20 @@ export function registerAccountRoutes(
     return context.json({ user: service.session(newToken) })
   })
 
+  // Freiwilliger Wechsel des eigenen Kennworts, nur für Admins (T-94).
+  app.post('/api/auth/password', async (context) => {
+    const user = requireAdmin(context, service, null)
+    const request = await body(context)
+    const newToken = await service.changeOwnPassword(
+      user.id,
+      readString(request.currentPassword),
+      readString(request.password),
+      remoteAddress(context),
+    )
+    setSessionCookie(context, newToken, cookie)
+    return context.json({ user: service.session(newToken) })
+  })
+
   app.get('/api/admin/users', (context) => {
     requireAdmin(context, service, cookie)
     return context.json({ users: service.listUsers() })

@@ -75,10 +75,9 @@ describe('eigene Konto-API', () => {
         status: 400,
         code: 'invalid_password',
       })
-      await expect(service.changePassword(admin.id, 'lowercase!12345')).rejects.toMatchObject({
-        status: 400,
-        code: 'invalid_password',
-      })
+      await expect(
+        service.changeOwnPassword(admin.id, 'Äbcdefghij1!', 'lowercase!12345', '10.0.0.1'),
+      ).rejects.toMatchObject({ status: 400, code: 'invalid_password' })
     } finally {
       repository.close()
     }
@@ -251,6 +250,100 @@ describe('eigene Konto-API', () => {
       (await app.request(`${origin}/api/auth/session`, { headers: { Cookie: adminCookie } }))
         .status,
     ).toBe(401)
+    repository.close()
+  })
+
+  it('lässt nur den Admin sein Kennwort mit dem bisherigen ändern (T-94)', async () => {
+    const { app, repository } = createFixture()
+    await app.request(
+      `${origin}/api/setup`,
+      jsonRequest({ code: 'setup-code', username: 'mike', password: 'Test-password-123' }),
+    )
+    const login = (password: string, username = 'mike') =>
+      app.request(`${origin}/api/auth/login`, jsonRequest({ username, password }))
+    const sessionStatus = async (cookie: string) =>
+      (await app.request(`${origin}/api/auth/session`, { headers: { Cookie: cookie } })).status
+    const adminCookie = (await login('Test-password-123')).headers.get('set-cookie') ?? ''
+    const otherBrowser = (await login('Test-password-123')).headers.get('set-cookie') ?? ''
+    const changeOwn = (cookie: string, currentPassword: string, password: string) =>
+      app.request(`${origin}/api/auth/password`, jsonRequest({ currentPassword, password }, cookie))
+
+    const wrong = await changeOwn(adminCookie, 'Wrong-password-123', 'Admin-password-456')
+    expect(wrong.status).toBe(403)
+    expect((await wrong.json()).error).toBe('invalid_current_password')
+    expect(await sessionStatus(adminCookie)).toBe(200)
+    expect((await changeOwn(adminCookie, 'Test-password-123', 'schwach')).status).toBe(400)
+    expect((await login('Test-password-123')).status).toBe(200)
+
+    const changed = await changeOwn(adminCookie, 'Test-password-123', 'Admin-password-456')
+    expect(changed.status).toBe(200)
+    const changedCookie = changed.headers.get('set-cookie') ?? ''
+    expect(await sessionStatus(changedCookie)).toBe(200)
+    expect(await sessionStatus(otherBrowser)).toBe(401)
+    expect((await login('Test-password-123')).status).toBe(401)
+    expect((await login('Admin-password-456')).status).toBe(200)
+    // Ohne offenen Pflichtwechsel bleibt der Weg ohne bisheriges Kennwort zu.
+    expect(
+      (
+        await app.request(
+          `${origin}/api/auth/change-password`,
+          jsonRequest({ password: 'Other-password-789' }, changedCookie),
+        )
+      ).status,
+    ).toBe(403)
+
+    await app.request(
+      `${origin}/api/admin/users`,
+      jsonRequest(
+        { username: 'guest', password: 'Guest-password-123', role: 'user' },
+        changedCookie,
+      ),
+    )
+    // Ein neues Konto steht im Pflichtwechsel; der gelingt ohne bisheriges Kennwort.
+    const temporaryCookie =
+      (await login('Guest-password-123', 'guest')).headers.get('set-cookie') ?? ''
+    const required = await app.request(
+      `${origin}/api/auth/change-password`,
+      jsonRequest({ password: 'Guest-password-456' }, temporaryCookie),
+    )
+    expect(required.status).toBe(200)
+    const guestCookie = required.headers.get('set-cookie') ?? ''
+    // Danach hat der normale Benutzer keinen Weg mehr, sein Kennwort selbst zu ändern.
+    expect((await changeOwn(guestCookie, 'Guest-password-456', 'Guest-password-789')).status).toBe(
+      403,
+    )
+    expect(
+      (
+        await app.request(
+          `${origin}/api/auth/change-password`,
+          jsonRequest({ password: 'Guest-password-789' }, guestCookie),
+        )
+      ).status,
+    ).toBe(403)
+    expect((await login('Guest-password-456', 'guest')).status).toBe(200)
+    repository.close()
+  })
+
+  it('sperrt den Kennwortwechsel nach wiederholt falschem bisherigem Kennwort (T-94)', async () => {
+    const { app, repository } = createFixture()
+    await app.request(
+      `${origin}/api/setup`,
+      jsonRequest({ code: 'setup-code', username: 'mike', password: 'Test-password-123' }),
+    )
+    const login = await app.request(
+      `${origin}/api/auth/login`,
+      jsonRequest({ username: 'mike', password: 'Test-password-123' }),
+    )
+    const cookie = login.headers.get('set-cookie') ?? ''
+    const attempt = (currentPassword: string) =>
+      app.request(
+        `${origin}/api/auth/password`,
+        jsonRequest({ currentPassword, password: 'Admin-password-456' }, cookie),
+      )
+    for (let count = 0; count < 4; count += 1)
+      expect((await attempt('Wrong-password-123')).status).toBe(403)
+    expect((await attempt('Wrong-password-123')).status).toBe(429)
+    expect((await attempt('Test-password-123')).status).toBe(429)
     repository.close()
   })
 

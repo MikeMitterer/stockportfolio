@@ -99,7 +99,8 @@ StockInfo. Without a StockInfo address, setup and login still work, while the
 portfolio view shows a configuration error. The active StockInfo address and
 connection status are visible on the separate **Status** page, opened from the
 API entry in the bottom status bar. Admins reach **User management** directly
-from the people icon in the top bar. The account button at the top right shows
+from the people icon in the top bar; there they also change their own password
+with the current one, while other accounts are reset by an admin. The account button at the top right shows
 the username and opens the sign-out action.
 On narrow screens it shows only the account icon; its accessible name retains
 the username. The logo opens the dashboard, and the other navigation targets

@@ -20,6 +20,7 @@
     "check:stockinfo-proxy": "node scripts/stockinfo-proxy-check.mjs",
     "check:setup-dialog": "node scripts/setup-dialog-check.mjs",
     "check:reference-index": "node scripts/reference-index-check.mjs",
+    "check:own-password": "node scripts/own-password-check.mjs",
     "lint": "eslint . --cache",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{vue,ts,tsx,css,json}\"",

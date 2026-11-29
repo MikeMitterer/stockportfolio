@@ -25,6 +25,16 @@ Routen unter `api/src/routers/`: Sitzungscookie und Token-Tausch in
 - **Fehlversuche:** Nach fünf Fehlversuchen je Konto und Adresse ist die
   Anmeldung 15 Minuten gesperrt. Unbekannte und inaktive Konten durchlaufen
   dieselbe Argon2id-Prüfung.
+- **Passwortwechsel (Mike, 2026-10-06, T-94):** Zwei getrennte Wege.
+  - **Pflichtwechsel** (`POST /api/auth/change-password`): nur für ein Konto
+    mit offenem Pflichtwechsel nach Einrichtung oder Zurücksetzen durch einen
+    Admin; ohne bisheriges Passwort, weil die Person es vergessen haben kann.
+  - **Freiwilliger Wechsel** (`POST /api/auth/password`): nur für Admins und
+    nur mit dem bisherigen Passwort. Falsche bisherige Passwörter zählen als
+    Fehlversuche je Konto und Adresse wie beim Login; nach fünf ist der
+    Wechsel 15 Minuten gesperrt, die Sitzung bleibt gültig.
+  - Normale Konten ändern ihr Passwort nicht selbst; der Admin setzt sie
+    zurück.
 - **Sitzung:** 32 zufällige Bytes als Token im Cookie
   `stockportfolio_session` (`HttpOnly`, `SameSite=Lax`, `Secure` bei
   `STOCKPORTFOLIO_SECURE_COOKIES=true`). Die Datenbank speichert nur den

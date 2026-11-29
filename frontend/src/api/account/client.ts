@@ -67,6 +67,11 @@ export class PortfolioAuthClient {
     return this.request('/api/auth/change-password', 'POST', { password })
   }
 
+  /** Freiwilliger Wechsel des eigenen Kennworts; nur für Admins (T-94). */
+  changeOwnPassword(currentPassword: string, password: string): Promise<{ user: PortfolioUser }> {
+    return this.request('/api/auth/password', 'POST', { currentPassword, password })
+  }
+
   listUsers(): Promise<{ users: PortfolioUser[] }> {
     return this.request('/api/admin/users')
   }
