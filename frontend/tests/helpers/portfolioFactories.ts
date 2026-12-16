@@ -54,7 +54,11 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     refresh: { autoOnLoad: true, staleAfterMinutes: 60 },
     links: [],
     referenceIndex: null,
-    ui: { notificationSeconds: 0, historyPeriod: 'month' },
+    ui: {
+      notificationSeconds: 0,
+      historyPeriod: 'month',
+      statusLabels: { buy: '', sell: '', hold: '' },
+    },
     ...overrides,
   }
 }

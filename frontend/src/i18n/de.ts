@@ -540,6 +540,15 @@ export const de = {
     notificationSeconds: 'Meldungen ausblenden nach (s)',
     notificationKeep: 'Bleiben stehen, bis die Ursache behoben ist oder du sie wegklickst.',
     notificationAuto: 'Blenden sich selbst aus — früher, wenn die Ursache vorher wegfällt.',
+    statusLabelsHeading: 'Text im Status',
+    statusLabel: {
+      buy: 'Kaufen (↓)',
+      sell: 'Verkaufen (↑)',
+      hold: 'Halten (✓ und →)',
+    },
+    statusLabelPlaceholder: 'z. B. {example}',
+    statusLabelHint:
+      'Ersetzt den Punkt im Status-Badge, das Symbol bleibt dahinter. Leer lassen, um den Punkt zu behalten.',
     themeHeading: 'Theme',
     themeNames: {
       classic: 'Classic',

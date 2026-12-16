@@ -52,7 +52,8 @@ Aufträge. Der Hinweis dazu steht unter den Tabellen, auf der Anmeldeseite und
 unter _About_. Bei jeder Anmeldung bestätigst du ihn mit „Ich habe den Hinweis
 gelesen“; die Bestätigung gilt nur für diese Anmeldung.
 
-_Über StockPortfolio_ in der Statusleiste öffnet _Einstellungen → About_.
+_Über StockPortfolio_ in der Statusleiste öffnet _Einstellungen → About_;
+in der Mobilansicht fehlt der Link, dort führt _Einstellungen → About_ hin.
 Dort stehen die Anbieterin MangoLila GmbH mit Adresse und Website, die Grenzen
 der Daten und Links auf die EUPL 1.2 in der gewählten Sprache, die Lizenz- und
 Verbrauchererklärung, die Lizenzseite mit Quellarchiv und MangoLilas Hinweise
@@ -67,6 +68,12 @@ Oben stehen die Depotgruppen, darunter die Positionen. Bestand und Ziel
 lassen sich direkt in der Tabelle oder im Positionsdialog ändern. Pfeile
 markieren Positionen unter (↓) oder über (↑) ihrem Band. Neben dem Gesamtwert
 steht die Basiswährung des Depots.
+
+Vor dem Symbol im **Status** steht ein farbiger Punkt. Unter
+_Einstellungen → Meldungen_ ersetzt ein eigenes Wort den Punkt, je eines für
+Kaufen (↓), Verkaufen (↑) und Halten (✓ und →), etwa _Buy_, _Sell_ und _Hold_.
+Die Wörter gelten für dein Konto in jedem Browser. Ein leeres Feld behält den
+Punkt.
 
 Die Spalte **Position** zeigt Ticker und ISIN, getrennt durch einen senkrechten
 Strich, wenn StockInfo beide liefert. Bei Instrumenten nur mit ISIN erscheint
@@ -335,7 +342,8 @@ Die Schriften sind eingebaut; es geht keine Anfrage an Google.
 **Mobil:** Das Dashboard ist eine **Leseansicht** mit Grundzahlen, Delta und
 Status. Positionen erscheinen als Karten unter ihrer Gruppe; ein Tippen öffnet
 Kursverlauf, Bewertung und Informationen. Bearbeiten ist auf der Karte nicht
-möglich. Rebalancing behält die Tabelle und scrollt waagrecht; zum Eintragen
+möglich. Die Statusleiste bleibt einzeilig: Depot, Kursalter und
+Verbindungspunkt; ein langer Depotname wird gekürzt. Rebalancing behält die Tabelle und scrollt waagrecht; zum Eintragen
 von Trades ist ein breiteres Fenster praktischer. Die Einstellungen nutzen
 unter 768 px eine Bereichsauswahl.
 

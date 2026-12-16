@@ -187,7 +187,11 @@ describe('withDefaults — Meldungs-Zähler', () => {
     // ihn stillschweigend überschrieben.
     const stored: Partial<Settings> = {
       activePortfolioId: 'p1',
-      ui: { notificationSeconds: 0, historyPeriod: 'month' },
+      ui: {
+        notificationSeconds: 0,
+        historyPeriod: 'month',
+        statusLabels: { buy: '', sell: '', hold: '' },
+      },
     }
     expect(withDefaults(stored).ui.notificationSeconds).toBe(0)
   })
@@ -223,6 +227,35 @@ describe('withDefaults — Zeitraum der Verlaufslinie', () => {
     } as unknown as Partial<Settings>
 
     expect(withDefaults(stored).ui.historyPeriod).toBe('month')
+  })
+})
+
+describe('withDefaults — eigene Texte im Statusbadge (T-161)', () => {
+  it('lässt sie bei älteren Datensätzen leer, damit der Punkt bleibt', () => {
+    const stored = {
+      activePortfolioId: 'p1',
+      ui: { notificationSeconds: 8, historyPeriod: 'month' },
+    } as unknown as Partial<Settings>
+
+    expect(withDefaults(stored).ui.statusLabels).toEqual({ buy: '', sell: '', hold: '' })
+  })
+
+  it('behält gespeicherte Texte und verwirft, was kein Text ist', () => {
+    // Einstellungen sind freies JSON — auch aus einem Backup von Hand.
+    const stored = {
+      activePortfolioId: 'p1',
+      ui: {
+        notificationSeconds: 8,
+        historyPeriod: 'month',
+        statusLabels: { buy: 'Buy', sell: 42, hold: 'Hold it right there' },
+      },
+    } as unknown as Partial<Settings>
+
+    expect(withDefaults(stored).ui.statusLabels).toEqual({
+      buy: 'Buy',
+      sell: '',
+      hold: 'Hold it ri',
+    })
   })
 })
 
