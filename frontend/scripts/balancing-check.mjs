@@ -11,7 +11,9 @@
 //      Gruppenkopf Cash und die Depotgruppe Cash. IS3M.DE (Anleihen) zeigt ↓.
 //   3. Ziel von Cash auf 10 % (deutlich außerhalb des Bandes): weiter ↔.
 //   4. Schalter bei Cash aus: ↓ mit roter Füllung, Gruppenkopf ↓. Wieder an: ↔.
-//   5. Schalter bei IS3M.DE an: ↔, Gruppenkopf Anleihen ↔. Wieder aus: ↓.
+//   5. Schalter bei IS3M.DE an: ↔, Gruppenkopf Anleihen ↔. Die Bewertung im
+//      aufgeklappten Detail zeigt das Delta ohne Farbe, der Rebalancing-Plan
+//      ↔ und die Bandkurse ohne rote Grenze (R1-F1, R1-F2). Wieder aus: ↓.
 //   6. Die Legende am Status-Fragezeichen erklärt ↔.
 //   7. Rebalancing-Plan und Positionskarte (390 px) zeigen bei Cash ↔.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
@@ -201,6 +203,42 @@ try {
   await setBalancing(bondOnLabel, bond, true)
   expectState(bondOnLabel, await readState(bond), true)
   report(bondOnLabel)
+
+  // Bewertung im Detail: Delta weder grün noch rot (R1-F1).
+  const detailsLabel = 'IS3M.DE Bewertung'
+  await rowOf(bond).locator('.n-data-table-expand-trigger').click()
+  const details = page.locator('.position-details').first()
+  await details.getByRole('button', { name: 'Bewertung' }).click()
+  const deltaValue = details
+    .locator('.position-details__facts--valuation > div', { hasText: 'Delta' })
+    .locator('dd')
+  const deltaClass = (await deltaValue.getAttribute('class')) ?? ''
+  if (/position-details__(ok|out)/.test(deltaClass)) {
+    fail(detailsLabel, `Delta gefärbt (${deltaClass})`)
+  }
+  await rowOf(bond).locator('.n-data-table-expand-trigger').click()
+  report(detailsLabel)
+
+  // Plan: ↔ und Bandkurse ohne rote Grenze (R1-F2).
+  const bondPlanLabel = 'IS3M.DE im Plan'
+  await page.goto(`${origin}/#/rebalancing`)
+  // Nur ein Hash-Wechsel: Die Übersicht steht noch kurz da, deshalb auf den Plan warten.
+  await page.locator('.reb__band-prices').first().waitFor({ timeout: 20000 })
+  const bondPlanRow = page
+    .locator('tr', { hasText: bond.name })
+    .filter({ has: page.locator('.reb__td') })
+    .first()
+  await bondPlanRow.locator('.badge__arrow').waitFor({ timeout: 20000 })
+  const bondPlanArrow = (await bondPlanRow.locator('.badge__arrow').innerText()).trim()
+  if (bondPlanArrow !== '↔') fail(bondPlanLabel, `zeigt „${bondPlanArrow}“ statt ↔`)
+  if (await bondPlanRow.locator('.reb__band-price--out').count()) {
+    fail(bondPlanLabel, 'Bandkurs rot hervorgehoben')
+  }
+  if ((await bondPlanRow.locator('.reb__band-price').count()) !== 2) {
+    fail(bondPlanLabel, 'Bandkurse fehlen')
+  }
+  report(bondPlanLabel)
+  await page.goto(`${origin}/#/`)
   const bondOffLabel = 'IS3M.DE wieder ausgeschaltet'
   await setBalancing(bondOffLabel, bond, false)
   expectState(bondOffLabel, await readState(bond), false, '↓')
@@ -219,7 +257,12 @@ try {
   // 7 · Rebalancing-Plan und Positionskarte.
   const planLabel = 'Rebalancing-Plan'
   await page.goto(`${origin}/#/rebalancing`)
-  const planRow = page.locator('tr', { hasText: cash.name }).first()
+  // Nur ein Hash-Wechsel: Die Übersicht steht noch kurz da, deshalb auf den Plan warten.
+  await page.locator('.reb__band-prices').first().waitFor({ timeout: 20000 })
+  const planRow = page
+    .locator('tr', { hasText: cash.name })
+    .filter({ has: page.locator('.reb__td') })
+    .first()
   await planRow.locator('.badge__arrow').waitFor({ timeout: 20000 })
   const planArrow = (await planRow.locator('.badge__arrow').innerText()).trim()
   if (planArrow !== '↔') fail(planLabel, `Cash zeigt „${planArrow}“ statt ↔`)

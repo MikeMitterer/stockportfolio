@@ -68,17 +68,23 @@ const cashFlowClass = computed(() => {
       Bandkurse unter dem Kurs: Wo stehe ich im Korridor, ohne
       Blicksprung. Rot ist nur eine Grenze, die der Anteil nach dem
       Plan tatsächlich verlassen hat; die Erklärung steht im Spaltenkopf.
+      Bei einer Ausgleichsposition (T-163) bleiben die Kurse, das Rot
+      entfällt: Ihre Abweichung ist gewollt.
       -->
       <div v-if="price !== null" class="reb__band-prices">
         <span
           class="reb__band-price"
-          :class="{ 'reb__band-price--out': row.bandBreachAfter === 'lower' }"
+          :class="{
+            'reb__band-price--out': !row.current.isBalancing && row.bandBreachAfter === 'lower',
+          }"
         >
           {{ t('rebalancing.bandPriceLower', { price: bandPriceLabel(row.lowerBandPrice) }) }}
         </span>
         <span
           class="reb__band-price"
-          :class="{ 'reb__band-price--out': row.bandBreachAfter === 'upper' }"
+          :class="{
+            'reb__band-price--out': !row.current.isBalancing && row.bandBreachAfter === 'upper',
+          }"
         >
           {{ t('rebalancing.bandPriceUpper', { price: bandPriceLabel(row.upperBandPrice) }) }}
         </span>
