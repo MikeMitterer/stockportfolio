@@ -30,10 +30,13 @@ export const useApiStatusStore = defineStore('apiStatus', () => {
   const checkedAt = ref<string | null>(null)
   /** StockInfo-Adresse des Servers; `null`, solange sie unbekannt ist. */
   const target = ref<string | null>(null)
+  /** Adresse des StockInfo-Dashboards (T-166); `null`, solange sie unbekannt ist. */
+  const dashboardTarget = ref<string | null>(null)
 
-  /** Legt die vom Server gemeldete StockInfo-Adresse für die Anzeige ab. */
-  function setTarget(value: string | null): void {
+  /** Legt die vom Server gemeldeten StockInfo-Adressen für die Anzeige ab. */
+  function setTarget(value: string | null, dashboard: string | null = null): void {
     target.value = value
+    dashboardTarget.value = dashboard
   }
 
   /*
@@ -172,6 +175,7 @@ export const useApiStatusStore = defineStore('apiStatus', () => {
     ensureChecked,
     errorUrl,
     target,
+    dashboardTarget,
     setTarget,
   }
 })

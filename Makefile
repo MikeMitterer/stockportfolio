@@ -127,9 +127,11 @@ NO_STOCKINFO   := ? (Grund: scripts/dev-stack.sh --address)
 # Angezeigt mit localhost wie App und Konto-API; die Konto-API selbst bekommt 127.0.0.1.
 stockinfo_url   = $(or $(subst //127.0.0.1:,//localhost:,$(shell $(TOOL_ENV); \
 	scripts/dev-stack.sh --address $(1) 2>/dev/null)),$(NO_STOCKINFO))
-override STOCKINFO_BACKEND_URL   = $(eval override STOCKINFO_BACKEND_URL := $$(call stockinfo_url,backend))$(STOCKINFO_BACKEND_URL)
-override STOCKINFO_DASHBOARD_URL = $(eval override STOCKINFO_DASHBOARD_URL := $$(call stockinfo_url,dashboard))$(STOCKINFO_DASHBOARD_URL)
-unexport STOCKINFO_BACKEND_URL STOCKINFO_DASHBOARD_URL
+# Eigene Namen: STOCKINFO_DASHBOARD_URL ist eine Einstellung der Konto-API (T-166) und
+# muss aus .env und Umgebung unverändert bei dev-stack.sh ankommen.
+override HINT_STOCKINFO_BACKEND   = $(eval override HINT_STOCKINFO_BACKEND := $$(call stockinfo_url,backend))$(HINT_STOCKINFO_BACKEND)
+override HINT_STOCKINFO_DASHBOARD = $(eval override HINT_STOCKINFO_DASHBOARD := $$(call stockinfo_url,dashboard))$(HINT_STOCKINFO_DASHBOARD)
+unexport HINT_STOCKINFO_BACKEND HINT_STOCKINFO_DASHBOARD
 
 # ─── Hilfe ───────────────────────────────────────────────────────────────────
 
@@ -183,9 +185,9 @@ hints: require-tools ## Links, URLs und Tipps für die tägliche Arbeit
 	@printThemeHeading "URLs (nach make dev-up, StockInfo $${DEV_STOCKINFO:-local})"
 	@printThemeValue   "App"               '$(call dev_url,FRONTEND_PORT)'
 	@printThemeValue   "Konto-API"         '$(call dev_url,API_PORT)'
-	@printThemeValue   "StockInfo-API"     '$(STOCKINFO_BACKEND_URL)'
-	@printThemeValue   "StockInfo-API-Doku" '$(if $(filter http%,$(STOCKINFO_BACKEND_URL)),$(STOCKINFO_BACKEND_URL)/docs,$(NO_STOCKINFO))'
-	@printThemeValue   "StockInfo-Dashboard" '$(STOCKINFO_DASHBOARD_URL)'
+	@printThemeValue   "StockInfo-API"     '$(HINT_STOCKINFO_BACKEND)'
+	@printThemeValue   "StockInfo-API-Doku" '$(if $(filter http%,$(HINT_STOCKINFO_BACKEND)),$(HINT_STOCKINFO_BACKEND)/docs,$(NO_STOCKINFO))'
+	@printThemeValue   "StockInfo-Dashboard" '$(HINT_STOCKINFO_DASHBOARD)'
 	@printThemeHeading "Im Alltag"
 	@printThemeValue   "Vor dem Commit"    "make test"
 	@printThemeValue   "Stack hängt"       "make dev-down; danach make dev-up"
@@ -321,6 +323,8 @@ export STOCKPORTFOLIO_DATA_DIR
 # scripts/dev-stack.sh über StockInfos eigenes dev-up/dev-down; ein schon laufendes bleibt
 # unberührt. Die Konto-API bekommt dessen Adresse, die Vorrang vor der Datei-Vorgabe hat (T-147).
 # Mit DEV_STOCKINFO=remote startet kein StockInfo; dann gilt STOCKINFO_API_URL (T-148).
+# Die Statusseite verlinkt das StockInfo-Dashboard (T-166): lokal dessen eigener Port, remote
+# STOCKINFO_DASHBOARD_URL oder ohne sie die API-Adresse (scripts/dev-stack.sh --address dashboard).
 .PHONY: dev-up dev-down
 dev-up: require-tools ## App, Konto-API und StockInfo laufen im Hintergrund (Overmind)
 	@command -v overmind >/dev/null || { echo "  ✗ overmind fehlt; overmind und tmux installieren." >&2; exit 1; }
@@ -328,7 +332,9 @@ dev-up: require-tools ## App, Konto-API und StockInfo laufen im Hintergrund (Ove
 	@dev-ports --check
 	@scripts/dev-stack.sh --up
 	@ADDRESS=$$(scripts/dev-stack.sh --address) && \
-		STOCKINFO_API_URL="$$ADDRESS" OVERMIND_SKIP_ENV=1 overmind start -D -N -f Procfile.dev
+		DASHBOARD=$$(scripts/dev-stack.sh --address dashboard) && \
+		STOCKINFO_API_URL="$$ADDRESS" STOCKINFO_DASHBOARD_URL="$$DASHBOARD" \
+		OVERMIND_SKIP_ENV=1 overmind start -D -N -f Procfile.dev
 
 dev-down: require-tools ## Dev-Stack samt von dev-up gestartetem StockInfo gestoppt, Ports frei
 	-@overmind quit 2>/dev/null || true

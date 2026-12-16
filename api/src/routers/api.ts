@@ -27,6 +27,12 @@ export interface ApiOptions {
   heartbeatMs?: number
   /** StockInfo-Adresse aus `STOCKINFO_API_URL`, ohne Schrägstrich am Ende. */
   stockInfoUrl?: string | null
+  /**
+   * Adresse des StockInfo-Dashboards aus `STOCKINFO_DASHBOARD_URL` (T-166).
+   * Fehlt sie, gilt `stockInfoUrl`: Im Container liefert StockInfo Dashboard
+   * und API unter derselben Adresse.
+   */
+  stockInfoDashboardUrl?: string | null
   /** fetch für die Weiterleitung; Tests ersetzen ihn. */
   stockInfoFetch?: ProxyFetch
   stockInfoTimeoutMs?: number
@@ -81,7 +87,8 @@ export function createApiRouter(
 
   app.get('/api/stockinfo-target', (context) => {
     currentUser(context, service, cookie)
-    return context.json({ url: options.stockInfoUrl ?? null })
+    const url = options.stockInfoUrl ?? null
+    return context.json({ url, dashboardUrl: options.stockInfoDashboardUrl ?? url })
   })
 
   // Weiterleitung der StockInfo-Abfragen (T-82): nur angemeldet, nur die

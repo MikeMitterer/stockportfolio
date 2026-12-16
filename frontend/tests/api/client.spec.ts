@@ -161,12 +161,18 @@ describe('Weiterleitung über den eigenen Server (T-82)', () => {
     })
   })
 
-  it('nennt die vom Server genutzte StockInfo-Adresse oder null', async () => {
-    const answers = [{ url: 'http://stockinfo:8000' }, { url: null }]
+  it('nennt die vom Server genutzten StockInfo-Adressen von API und Dashboard oder null', async () => {
+    const answers = [
+      { url: 'http://stockinfo:8000', dashboardUrl: 'http://stockinfo:5173' },
+      { url: null, dashboardUrl: 7 },
+    ]
     const fetcher = vi.fn(async () => Response.json(answers.shift()))
     const client = new StockInfoClient(undefined, fetcher as unknown as FetchFn)
-    await expect(client.target()).resolves.toBe('http://stockinfo:8000')
-    await expect(client.target()).resolves.toBeNull()
+    await expect(client.target()).resolves.toEqual({
+      url: 'http://stockinfo:8000',
+      dashboardUrl: 'http://stockinfo:5173',
+    })
+    await expect(client.target()).resolves.toEqual({ url: null, dashboardUrl: null })
     expect(fetcher).toHaveBeenCalledWith(
       '/api/stockinfo-target',
       expect.objectContaining({ method: 'GET' }),

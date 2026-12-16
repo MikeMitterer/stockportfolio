@@ -110,7 +110,11 @@ Hauptcheckout, also `../StockInfo`, auch wenn du in einem Worktree unter
 StockInfo schon unter seiner Adresse, etwa weil du dort gerade arbeitest, wird
 es mitbenutzt. Die Konto-API spricht im Dev-Stack dieses lokale StockInfo
 an; `STOCKINFO_API_URL` aus `.env` gilt dann nur für Starts ohne
-`make dev-up`.
+`make dev-up`. Das lokale Dashboard läuft auf eigenem Port; `make dev-up`
+gibt dessen Adresse als `STOCKINFO_DASHBOARD_URL` an die Konto-API, die
+Statusseite verlinkt es (T-166). Mit `DEV_STOCKINFO=remote` gilt dafür
+`STOCKINFO_DASHBOARD_URL`, ohne sie die API-Adresse.
+`scripts/dev-stack.sh --address dashboard` zeigt die verwendete Adresse.
 
 Welches StockInfo `make dev-up` verwendet, legt `DEV_STOCKINFO` in `.env`
 fest (Vorlage: `.env.example`):
@@ -120,11 +124,10 @@ fest (Vorlage: `.env.example`):
 | `local` (Vorgabe, auch ohne Eintrag) | startet StockInfo aus `../StockInfo` oder benutzt ein laufendes mit |
 | `remote` | startet kein StockInfo; die Konto-API spricht das installierte unter `STOCKINFO_API_URL` an, etwa auf Unraid |
 
-Mit `remote` prüft `make dev-up` vorher dessen `/health` und bricht ab, wenn
-es nicht antwortet; `make dev-down` lässt es unberührt. `make hints` nennt dann
-dieselbe Adresse für StockInfo-API und Dashboard, weil der Container beides
-ausliefert. `make hints` nennt die Adressen aller Dienste des Stacks: App,
-Konto-API, StockInfo-API samt API-Doku und StockInfo-Dashboard.
+Mit `remote` prüft `make dev-up` vorher den Endpunkt `/health` von StockInfo
+und bricht ab, wenn er nicht antwortet. `make dev-down` lässt StockInfo in
+diesem Modus weiterlaufen. `make hints` zeigt die Adressen der App, der
+Konto-API, der StockInfo-API samt API-Doku und des StockInfo-Dashboards.
 
 Antwortet StockInfo nach 60 Sekunden nicht, bricht `make dev-up` ab und nennt
 die Befehle für StockInfos Logs und Einrichtung. Den Ablauf übernimmt

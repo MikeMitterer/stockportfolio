@@ -112,8 +112,8 @@ async function acceptUser(nextUser: PortfolioUser): Promise<void> {
 async function loadStockInfoTarget(): Promise<boolean> {
   try {
     const target = await stockInfoClient.target()
-    apiStatus.setTarget(target)
-    return target !== null
+    apiStatus.setTarget(target.url, target.dashboardUrl)
+    return target.url !== null
   } catch (error) {
     console.warn('StockInfo-Adresse nicht abfragbar', error)
     return true

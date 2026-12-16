@@ -577,6 +577,7 @@ export const en: MessageSchema = {
     recheck: 'Check again',
     address: 'Address',
     noAddress: 'No address configured',
+    dashboard: 'Dashboard',
     state: 'State',
     version: 'Version',
     latency: 'Response time',

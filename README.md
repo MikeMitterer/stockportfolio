@@ -182,6 +182,7 @@ For Unraid, see the [Unraid guide](unraid/README.md).
 | Setting | Default | Meaning |
 |---|---|---|
 | `STOCKINFO_API_URL` | none (required) | Address of your StockInfo instance, reachable from the container. Without it, login works but prices stay empty. |
+| `STOCKINFO_DASHBOARD_URL` | `STOCKINFO_API_URL` | Address of the StockInfo dashboard as the browser opens it, linked on the status page. Only needed when it differs from `STOCKINFO_API_URL`. |
 | `/data` volume | – | Accounts, sessions, portfolios and daily values. Keep it when updating the container. |
 | Port `8080/tcp` | `8080` | Web interface; map it to any host port. |
 | `STOCKPORTFOLIO_PUBLIC_ORIGIN` | – | Exact address in the browser's address bar when a reverse proxy serves StockPortfolio (e.g. over HTTPS): scheme, host and port, e.g. `https://portfolio.example.com`. Setup and login check it. |

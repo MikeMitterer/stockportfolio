@@ -36,6 +36,12 @@ export const STOCKINFO_PROXY_PATH = '/api/stockinfo'
 /** Nennt die vom Server genutzte StockInfo-Adresse. */
 const STOCKINFO_TARGET_PATH = '/api/stockinfo-target'
 
+/** Vom Server gemeldete StockInfo-Adressen, nur für die Anzeige. */
+export interface StockInfoTarget {
+  url: string | null
+  dashboardUrl: string | null
+}
+
 export class StockInfoClient {
   private readonly baseUrl: string
   private readonly fetchFn: FetchFn
@@ -59,13 +65,19 @@ export class StockInfoClient {
   }
 
   /**
-   * StockInfo-Adresse, die der Server aus `STOCKINFO_API_URL` nutzt.
+   * StockInfo-Adressen, die der Server nutzt: API aus `STOCKINFO_API_URL`,
+   * Dashboard aus `STOCKINFO_DASHBOARD_URL` (T-166).
    *
-   * @returns Die Adresse oder `null`, wenn der Server keine kennt.
+   * @returns Je Adresse `null`, wenn der Server keine kennt.
    */
-  async target(): Promise<string | null> {
-    const body = await this.request<{ url?: unknown }>(STOCKINFO_TARGET_PATH, 'GET', false)
-    return typeof body.url === 'string' && body.url ? body.url : null
+  async target(): Promise<StockInfoTarget> {
+    const body = await this.request<{ url?: unknown; dashboardUrl?: unknown }>(
+      STOCKINFO_TARGET_PATH,
+      'GET',
+      false,
+    )
+    const address = (value: unknown) => (typeof value === 'string' && value ? value : null)
+    return { url: address(body.url), dashboardUrl: address(body.dashboardUrl) }
   }
 
   /** Katalog aller bekannten Instrumente. */

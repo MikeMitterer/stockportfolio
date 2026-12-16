@@ -98,8 +98,9 @@ the address bar.
 
 The container also serves its own account API at `/api/*`. It is separate from
 StockInfo. Without a StockInfo address, setup and login still work, while the
-portfolio view shows a configuration error. The active StockInfo address and
-connection status are visible on the separate **Status** page, opened from the
+portfolio view shows a configuration error. The active StockInfo address, a
+link to the StockInfo dashboard and the connection status are visible on the
+separate **Status** page, opened from the
 API entry in the bottom status bar. Admins reach **User management** directly
 from the people icon in the top bar; there they also change their own password
 with the current one, while other accounts are reset by an admin. The account button at the top right shows
@@ -135,6 +136,7 @@ Start with `docker compose up -d`.
 |---|---|
 | Container port `8080/tcp` | Web interface; map it to your preferred host port. |
 | `STOCKINFO_API_URL` | Your StockInfo API URL, reachable from the container. Set it when starting the container. |
+| `STOCKINFO_DASHBOARD_URL` | Optional. StockInfo dashboard address as the browser opens it, linked on the status page. Defaults to `STOCKINFO_API_URL`; set it when the container reaches StockInfo under an internal name. |
 | `/data` volume | Persistent SQLite accounts and sessions. Reuse it when recreating the container. |
 | `STOCKPORTFOLIO_PUBLIC_ORIGIN` | Exact browser origin, including scheme and port, without a path (for example `https://portfolio.example.com`). A trailing slash is ignored. Required behind a reverse proxy. |
 | `STOCKPORTFOLIO_SECURE_COOKIES` | Set to `true` when the browser uses HTTPS. Local HTTP testing uses `false`. |
