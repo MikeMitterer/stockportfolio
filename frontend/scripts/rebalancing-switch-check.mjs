@@ -12,7 +12,9 @@
 //   2. Ohne Zutun: „Verrechnungskonto“ (Cash) zeigt ↔ mit neutralem Delta, auch der
 //      Gruppenkopf Cash und die Depotgruppe Cash. IS3M.DE (Anleihen) zeigt ↓.
 //      Im Dialog heißt der Schalter „Rebalancing“; er steht bei Cash auf aus,
-//      bei IS3M.DE auf an.
+//      bei IS3M.DE auf an. Bei „Aktiv“ und „Rebalancing“ steht der Schalter
+//      links vom Text; der Hilfstext erklärt die jeweilige Stellung und
+//      wechselt beim Umschalten (T-167).
 //   3. Ziel von Cash auf 10 % (deutlich außerhalb des Bandes): weiter ↔.
 //   4. Rebalancing bei Cash an: ↓ mit roter Füllung, Gruppenkopf ↓. Wieder aus: ↔.
 //   5. Rebalancing bei IS3M.DE aus: ↔, Gruppenkopf Anleihen ↔. Die Bewertung im
@@ -135,12 +137,44 @@ try {
     return toggle
   }
 
+  /**
+   * Hilfstext unter „Rebalancing“ passt zur Stellung (T-167): an erklärt er
+   * ↓/↑, aus ↔; ohne „Aus:“ und ohne Satz zur Vorgabe von Cash und Geldmarkt.
+   */
+  async function expectHint(label, on) {
+    const hint = (await page.locator('.n-modal .drill__hint').innerText()).trim()
+    const expected = on ? '↓' : '↔'
+    if (!hint.includes(expected)) fail(label, `Hilfstext ohne ${expected}: „${hint}“`)
+    if (on && hint.includes('↔')) fail(label, `Hilfstext bei an nennt ↔: „${hint}“`)
+    if (/^Aus:|von selbst aus/.test(hint)) fail(label, `Hilfstext alt: „${hint}“`)
+  }
+
+  /** Bei „Aktiv“ und „Rebalancing“ steht der Schalter links vom Text (T-167). */
+  async function expectSwitchFirst(label) {
+    for (const name of ['Aktiv', 'Rebalancing']) {
+      const row = page.locator('.n-modal label.drill__enabled', {
+        hasText: new RegExp(`^\\s*${name}\\s*$`),
+      })
+      const switchBox = await row.locator('.n-switch').boundingBox()
+      const textBox = await row.getByText(name, { exact: true }).boundingBox()
+      if (!switchBox || !textBox || switchBox.x >= textBox.x) {
+        fail(label, `„${name}“: Schalter steht nicht links vom Text`)
+      }
+    }
+  }
+
   /** Stellung des Schalters im Dialog, ohne etwas zu ändern. */
   async function expectSwitch(label, entry, on) {
     const toggle = await openSwitch(entry)
     const checked = (await toggle.getAttribute('aria-checked')) === 'true'
     if (checked !== on) {
       fail(label, `Schalter bei ${entry.name} steht auf ${checked ? 'an' : 'aus'}`)
+    }
+    await expectSwitchFirst(label)
+    await expectHint(label, on)
+    if (imageDir) {
+      const name = `rebalancing-dialog-${on ? 'on' : 'off'}.png`
+      await page.locator('[data-position-editor]').screenshot({ path: resolve(imageDir, name) })
     }
     await page.locator('.n-modal').getByRole('button', { name: 'Abbrechen' }).click()
     await page.locator('.n-modal').waitFor({ state: 'detached', timeout: 10000 })
@@ -153,6 +187,8 @@ try {
     const checked = (await toggle.getAttribute('aria-checked')) === 'true'
     if (checked === on) fail(label, `Schalter stand schon auf ${on ? 'an' : 'aus'}`)
     else await toggle.click()
+    // Der Hilfstext folgt dem Schalter schon vor dem Speichern.
+    await expectHint(label, on)
     await page.locator('.n-modal').getByRole('button', { name: 'Speichern' }).click()
     await page.locator('.n-modal').waitFor({ state: 'detached', timeout: 10000 })
     await page.waitForLoadState('networkidle')

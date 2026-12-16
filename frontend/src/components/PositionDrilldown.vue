@@ -248,16 +248,20 @@ function updateTargetPercent(value: number | null): void {
             <span>{{ t('drilldown.notes') }}</span>
             <NInput v-model:value="draft.notes" type="textarea" :rows="2" size="small" />
           </label>
+          <!-- Schalter vor der Bezeichnung, wie bei Schaltern üblich (T-167). -->
           <label class="drill__enabled">
-            <span>{{ t('drilldown.enabled') }}</span>
             <NSwitch v-model:value="draft.enabled" size="small" />
+            <span>{{ t('drilldown.enabled') }}</span>
           </label>
           <div class="drill__rebalancing">
             <label class="drill__enabled">
-              <span>{{ t('drilldown.rebalancing') }}</span>
               <NSwitch v-model:value="draft.rebalancing" size="small" />
+              <span>{{ t('drilldown.rebalancing') }}</span>
             </label>
-            <span class="drill__hint">{{ t('drilldown.rebalancingHint') }}</span>
+            <!-- Der Hilfstext erklärt die aktuelle Stellung des Schalters (T-167). -->
+            <span class="drill__hint">{{
+              t(draft.rebalancing ? 'drilldown.rebalancingOnHint' : 'drilldown.rebalancingOffHint')
+            }}</span>
           </div>
           <div class="drill__footer">
             <NPopconfirm @positive-click="deletePosition">
