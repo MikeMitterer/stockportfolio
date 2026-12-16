@@ -112,8 +112,9 @@ es mitbenutzt. Die Konto-API spricht im Dev-Stack dieses lokale StockInfo
 an; `STOCKINFO_API_URL` aus `.env` gilt dann nur für Starts ohne
 `make dev-up`. Das lokale Dashboard läuft auf eigenem Port; `make dev-up`
 gibt dessen Adresse als `STOCKINFO_DASHBOARD_URL` an die Konto-API, die
-Statusseite verlinkt es (T-166). `scripts/dev-stack.sh --address dashboard`
-zeigt sie.
+Statusseite verlinkt es (T-166). Mit `DEV_STOCKINFO=remote` gilt dafür
+`STOCKINFO_DASHBOARD_URL`, ohne sie die API-Adresse.
+`scripts/dev-stack.sh --address dashboard` zeigt die verwendete Adresse.
 
 Welches StockInfo `make dev-up` verwendet, legt `DEV_STOCKINFO` in `.env`
 fest (Vorlage: `.env.example`):

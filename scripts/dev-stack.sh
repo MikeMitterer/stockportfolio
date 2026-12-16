@@ -27,7 +27,9 @@
 # Optionen:
 #   --up        StockInfo starten oder ein laufendes mitbenutzen; remote nur prüfen
 #   --down      StockInfo stoppen, sofern --up es gestartet hat
-#   --address   Adresse eines StockInfo-Dienstes ausgeben (backend, dashboard)
+#   --address   Adresse eines StockInfo-Dienstes ausgeben (backend, dashboard);
+#               remote gilt für dashboard STOCKINFO_DASHBOARD_URL, sonst die
+#               API-Adresse (T-166)
 #------------------------------------------------------------------------------
 set -euo pipefail
 
@@ -122,6 +124,22 @@ remoteAddress() {
     if [[ ! "${URL}" =~ ^https?://[^/]+ ]]; then
         fail "DEV_STOCKINFO=remote braucht STOCKINFO_API_URL mit einer http(s)-Adresse" \
             "In .env eintragen (Vorlage: .env.example) oder DEV_STOCKINFO=local setzen"
+    fi
+    printf '%s\n' "${URL%/}"
+}
+
+# Dashboard des installierten StockInfo (T-166): eigene Adresse aus
+# STOCKINFO_DASHBOARD_URL, sonst dieselbe wie die API.
+remoteDashboardAddress() {
+    local URL
+    URL="$(configValue STOCKINFO_DASHBOARD_URL)"
+    if [[ -z "${URL}" ]]; then
+        remoteAddress
+        return
+    fi
+    if [[ ! "${URL}" =~ ^https?://[^/]+ ]]; then
+        fail "STOCKINFO_DASHBOARD_URL braucht eine http(s)-Adresse" \
+            "In .env korrigieren oder entfernen; ohne sie gilt STOCKINFO_API_URL"
     fi
     printf '%s\n' "${URL%/}"
 }
@@ -242,7 +260,11 @@ showAddress() {
     local SOURCE
     SOURCE="$(stockinfoSource)"
     if [[ "${SOURCE}" == remote ]]; then
-        remoteAddress
+        if [[ "${SERVICE}" == dashboard ]]; then
+            remoteDashboardAddress
+        else
+            remoteAddress
+        fi
         return
     fi
     ROOT="$(stockinfoRoot)"
