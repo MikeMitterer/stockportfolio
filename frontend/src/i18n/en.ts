@@ -69,7 +69,7 @@ export const en: MessageSchema = {
     loginTitle: 'Sign in',
     login: 'Sign in',
     investmentNotice:
-      'StockPortfolio calculates portfolio values and deviations from your holdings, the targets and tolerance bands you set yourself, and external price data.\n\nThe status symbols ↓ and ↑ show deviations from the targets and limits you set yourself. Buy and sell amounts and unit counts show which changes would be needed, **by calculation**, to reach these targets.\n\nThe app **does not check** whether a trade or a financial instrument suits you, and it **does not place orders**. Prices and calculations may be delayed, incomplete or wrong. **Check data, prices, costs and risks before you trade.**',
+      'StockPortfolio calculates portfolio values and deviations from your holdings, the targets and tolerance bands you set yourself, and external price data.\n\nThe status symbols ↓ and ↑ show deviations from the targets and limits you set yourself. Buy and sell amounts and unit counts show which changes would be needed, **by calculation**, to reach these targets.\n\nThe app **does not check** whether a trade or a financial instrument suits you, and it **does not place orders**.\n\nPrices and calculations may be delayed, incomplete or wrong. **Check data, prices, costs and risks before you trade.**',
     investmentConfirm: 'I have read the notice.',
     logout: 'Sign out',
     accountMenu: 'Account {username}: open menu',
