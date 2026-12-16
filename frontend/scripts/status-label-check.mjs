@@ -9,11 +9,13 @@
 //      Skript trägt die drei Wörter ein.
 //   4. Tabelle (1440 px): Jeder Badge zeigt Wort und passendes Symbol
 //      (Buy ↓, Sell ↑, Hold ✓ oder →), keinen Punkt. Alle Pillen sind gleich
-//      breit und schneiden nichts ab, die Symbole im Gruppenkopf stehen über
-//      denen der Zeilen, und die Tabelle scrollt nicht waagrecht.
-//   5. Mobil (390 px): Karten zeigen die Wörter, die Statusleiste bleibt
-//      einzeilig.
-//   6. Nach dem Leeren der Felder steht wieder der Punkt.
+//      breit, Wort und Symbol liegen im Rahmen, die Pillen im Gruppenkopf
+//      stehen über denen der Zeilen, und die Tabelle scrollt nicht waagrecht.
+//   5. Mobil (390 und 320 px): Karten zeigen die Wörter im Rahmen, die
+//      Statusleiste bleibt einzeilig.
+//   6. Dasselbe mit Wörtern an der erlaubten Länge: zehn chinesische Zeichen
+//      und zehn W (R1-F1).
+//   7. Nach dem Leeren der Felder steht wieder der Punkt.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -32,7 +34,8 @@ const origin = testStackOrigin
 const chromePath =
   process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const viewport = { width: 1440, height: 1000 }
-const mobileViewport = { width: 390, height: 844 }
+/** Mobile Breiten: übliches Telefon und die schmalste unterstützte. */
+const mobileWidths = [390, 320]
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const backupPath = resolve(scriptDir, '../tests/fixtures/browser/demo-details.backup.json')
 const credentialsPath = process.argv[2]
@@ -45,12 +48,18 @@ if (!credentialsPath) {
 }
 const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
 
-/** Wort je Feld und die Symbole, die dahinter stehen dürfen. */
-const words = [
-  { field: 'Kaufen', word: 'Buy', arrows: ['↓'] },
-  { field: 'Verkaufen', word: 'Sell', arrows: ['↑'] },
-  { field: 'Halten', word: 'Hold', arrows: ['✓', '→'] },
+/** Feld je Richtung und die Symbole, die hinter seinem Wort stehen dürfen. */
+const fields = [
+  { field: 'Kaufen', example: 'Buy', arrows: ['↓'] },
+  { field: 'Verkaufen', example: 'Sell', arrows: ['↑'] },
+  { field: 'Halten', example: 'Hold', arrows: ['✓', '→'] },
 ]
+
+/** Wörter je Durchgang, in der Reihenfolge der Felder. */
+const exampleWords = ['Buy', 'Sell', 'Hold']
+// Zehn Zeichen sind die erlaubte Länge; chinesische Zeichen und W sind die
+// breitesten ihrer Schrift (R1-F1).
+const widestWords = ['价格低于目标建议买入', 'WWWWWWWWWW', 'Hold']
 
 const failures = []
 function fail(label, message) {
@@ -80,17 +89,22 @@ try {
     await page.waitForLoadState('networkidle')
   }
 
-  /** Setzt die drei Felder im Reiter „Meldungen“; leer heißt: Punkt behalten. */
-  async function setWords(filled) {
+  /** Eingabefeld einer Richtung im Reiter „Meldungen“. */
+  function fieldInput(entry) {
+    return page
+      .locator('label.settings__field')
+      .filter({ hasText: entry.field })
+      .locator('input')
+      .first()
+  }
+
+  /** Setzt die drei Felder; ohne Wörter bleiben sie leer, also mit Punkt. */
+  async function setWords(words = ['', '', '']) {
     await page.goto(`${origin}/#/settings?tab=notifications`)
-    for (const entry of words) {
-      const input = page
-        .locator('label.settings__field')
-        .filter({ hasText: entry.field })
-        .locator('input')
-        .first()
+    for (const [index, entry] of fields.entries()) {
+      const input = fieldInput(entry)
       await input.waitFor({ timeout: 10000 })
-      await input.fill(filled ? entry.word : '')
+      await input.fill(words[index])
     }
     // Gespeichert wird bei jeder Eingabe; auf die letzte Antwort warten.
     await page.waitForLoadState('networkidle')
@@ -105,9 +119,74 @@ try {
         arrow: pill.querySelector('.badge__arrow')?.textContent?.trim() ?? '',
         dot: Boolean(pill.querySelector('.badge__dot')),
         width: Math.round(pill.getBoundingClientRect().width),
-        clipped: pill.scrollWidth > pill.clientWidth + 1,
+        // Wort und Symbol innerhalb des Rahmens (halbes Pixel Spielraum).
+        outside: [...pill.children].some((child) => {
+          const inner = child.getBoundingClientRect()
+          const outer = pill.getBoundingClientRect()
+          return inner.left < outer.left - 0.5 || inner.right > outer.right + 0.5
+        }),
       })),
     )
+  }
+
+  /** Jeder Badge: Wort mit passendem Symbol, ohne Punkt, im Rahmen. */
+  function checkWords(label, badges, words) {
+    if (badges.length === 0) fail(label, 'keine Badges')
+    for (const badge of badges) {
+      const entry = fields[words.indexOf(badge.word)]
+      if (!entry || !entry.arrows.includes(badge.arrow) || badge.dot) {
+        fail(label, `Badge „${badge.text}“ passt nicht zu Wort und Symbol`)
+      }
+      if (badge.outside) fail(label, `Badge „${badge.text}“ ragt über den Rahmen`)
+    }
+  }
+
+  /** Tabelle bei 1440 px: Wörter, gleiche Breite, kein Scrollen, übereinander. */
+  async function checkTable(label, words, image) {
+    await page.setViewportSize(viewport)
+    await openDashboard()
+    const rows = await readBadges('td .badge__pill')
+    checkWords(label, rows, words)
+    const widths = [...new Set(rows.map((badge) => badge.width))]
+    if (widths.length !== 1) fail(label, `Pillen unterschiedlich breit: ${widths.join(', ')} px`)
+    const overflow = await page
+      .locator('.n-data-table-base-table-body')
+      .first()
+      .evaluate((element) => element.scrollWidth - element.clientWidth)
+    if (overflow > 1) fail(label, `Tabelle scrollt waagrecht um ${overflow} px`)
+    await checkAlignment(label)
+    report(label)
+    if (imageDir && image) {
+      await page
+        .locator('.n-data-table')
+        .first()
+        .screenshot({ path: resolve(imageDir, image) })
+    }
+  }
+
+  /** Mobil: Karten mit Wörtern im Rahmen, Statusleiste einzeilig. */
+  async function checkMobile(label, words, width, image) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(`${origin}/#/`)
+    await page.locator('.poscard .badge__pill').first().waitFor({ timeout: 30000 })
+    await page.waitForLoadState('networkidle')
+    checkWords(label, await readBadges('.poscard .badge__pill'), words)
+    const lines = await page.locator('.ux-statusbar__inner').evaluate((inner) => {
+      const centers = new Set()
+      for (const element of inner.querySelectorAll('*')) {
+        const box = element.getBoundingClientRect()
+        if (box.width > 0 && box.height > 0 && element.children.length === 0) {
+          centers.add(Math.round(box.top + box.height / 2))
+        }
+      }
+      // Mitten, die weniger als 8 px auseinanderliegen, gehören zu einer Zeile.
+      return [...centers]
+        .sort((a, b) => a - b)
+        .filter((center, index, sorted) => index === 0 || center - sorted[index - 1] >= 8).length
+    })
+    if (lines !== 1) fail(label, `Statusleiste hat ${lines} Zeilen statt einer`)
+    report(label)
+    if (imageDir && image) await page.screenshot({ path: resolve(imageDir, image) })
   }
 
   /**
@@ -167,7 +246,7 @@ try {
     page.locator('.n-popconfirm__action button').last().click(),
   ])
   await page.waitForLoadState('networkidle')
-  await setWords(false)
+  await setWords()
 
   // 2 · Ohne Wörter: Punkt wie bisher.
   await openDashboard()
@@ -183,23 +262,19 @@ try {
   // 3 · Einstellungen: Beispiele in der deutschen Oberfläche englisch.
   await page.goto(`${origin}/#/settings?tab=notifications`)
   const settingsLabel = 'Reiter „Meldungen“'
-  for (const entry of words) {
-    const input = page
-      .locator('label.settings__field')
-      .filter({ hasText: entry.field })
-      .locator('input')
-      .first()
+  for (const entry of fields) {
+    const input = fieldInput(entry)
     await input.waitFor({ timeout: 10000 })
     const placeholder = await input.getAttribute('placeholder')
-    if (placeholder !== `z. B. ${entry.word}`) {
+    if (placeholder !== `z. B. ${entry.example}`) {
       fail(
         settingsLabel,
-        `Feld „${entry.field}“ zeigt „${placeholder}“ statt „z. B. ${entry.word}“`,
+        `Feld „${entry.field}“ zeigt „${placeholder}“ statt „z. B. ${entry.example}“`,
       )
     }
   }
   report(settingsLabel)
-  await setWords(true)
+  await setWords(exampleWords)
   if (imageDir) {
     await page
       .locator('.n-tab-pane')
@@ -207,65 +282,28 @@ try {
       .screenshot({ path: resolve(imageDir, 'settings.png') })
   }
 
-  // 4 · Tabelle mit Wörtern.
-  await openDashboard()
-  const tableLabel = 'Tabelle mit Wörtern'
-  const rows = await readBadges('td .badge__pill')
-  for (const badge of rows) {
-    const entry = words.find((candidate) => candidate.word === badge.word)
-    if (!entry || !entry.arrows.includes(badge.arrow) || badge.dot) {
-      fail(tableLabel, `Badge „${badge.text}“ passt nicht zu Wort und Symbol`)
-    }
-    if (badge.clipped) fail(tableLabel, `Badge „${badge.text}“ ist abgeschnitten`)
-  }
-  const widths = [...new Set(rows.map((badge) => badge.width))]
-  if (widths.length !== 1) fail(tableLabel, `Pillen unterschiedlich breit: ${widths.join(', ')} px`)
-  const overflow = await page
-    .locator('.n-data-table-base-table-body')
-    .first()
-    .evaluate((element) => element.scrollWidth - element.clientWidth)
-  if (overflow > 1) fail(tableLabel, `Tabelle scrollt waagrecht um ${overflow} px`)
-  await checkAlignment(tableLabel)
-  report(tableLabel)
-  if (imageDir) {
-    await page
-      .locator('.n-data-table')
-      .first()
-      .screenshot({ path: resolve(imageDir, 'table.png') })
+  // 4 und 5 · Buy, Sell, Hold in Tabelle und mobil.
+  await checkTable('Tabelle mit Wörtern', exampleWords, 'table.png')
+  for (const width of mobileWidths) {
+    await checkMobile(`Mobil ${width} px`, exampleWords, width, `mobile-${width}.png`)
   }
 
-  // 5 · Mobil: Karten mit Wörtern, Statusleiste einzeilig.
-  await page.setViewportSize(mobileViewport)
-  await page.goto(`${origin}/#/`)
-  await page.locator('.poscard .badge__pill').first().waitFor({ timeout: 30000 })
-  await page.waitForLoadState('networkidle')
-  const mobileLabel = 'Mobil'
-  const cards = await readBadges('.poscard .badge__pill')
-  if (cards.some((badge) => !badge.word || badge.dot || badge.clipped)) {
-    fail(mobileLabel, `Karten-Badges ohne Wort: ${JSON.stringify(cards)}`)
-  }
-  const lines = await page.locator('.ux-statusbar__inner').evaluate((inner) => {
-    const tops = new Set()
-    for (const element of inner.querySelectorAll('*')) {
-      const box = element.getBoundingClientRect()
-      if (box.width > 0 && box.height > 0 && element.children.length === 0) {
-        tops.add(Math.round(box.top + box.height / 2))
-      }
-    }
-    // Mitten, die weniger als 8 px auseinanderliegen, gehören zu einer Zeile.
-    return [...tops]
-      .sort((a, b) => a - b)
-      .filter((top, index, sorted) => index === 0 || top - sorted[index - 1] >= 8).length
-  })
-  if (lines !== 1) fail(mobileLabel, `Statusleiste hat ${lines} Zeilen statt einer`)
-  report(mobileLabel)
-  if (imageDir) {
-    await page.screenshot({ path: resolve(imageDir, 'mobile.png') })
-  }
-
-  // 6 · Felder leeren: wieder der Punkt.
+  // 6 · Wörter an der erlaubten Länge.
   await page.setViewportSize(viewport)
-  await setWords(false)
+  await setWords(widestWords)
+  await checkTable('Tabelle mit breitesten Wörtern', widestWords, 'table-widest.png')
+  for (const width of mobileWidths) {
+    await checkMobile(
+      `Mobil ${width} px mit breitesten Wörtern`,
+      widestWords,
+      width,
+      `mobile-${width}-widest.png`,
+    )
+  }
+
+  // 7 · Felder leeren: wieder der Punkt.
+  await page.setViewportSize(viewport)
+  await setWords()
   await openDashboard()
   const resetLabel = 'Nach dem Leeren'
   const reset = await readBadges('td .badge__pill')

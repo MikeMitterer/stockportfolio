@@ -73,7 +73,7 @@ Vor dem Symbol im **Status** steht ein farbiger Punkt. Unter
 _Einstellungen → Meldungen_ ersetzt ein eigenes Wort den Punkt, je eines für
 Kaufen (↓), Verkaufen (↑) und Halten (✓ und →), etwa _Buy_, _Sell_ und _Hold_.
 Die Wörter gelten für dein Konto in jedem Browser. Ein leeres Feld behält den
-Punkt.
+Punkt; sehr breite Wörter werden im Badge mit „…“ gekürzt.
 
 Die Spalte **Position** zeigt Ticker und ISIN, getrennt durch einen senkrechten
 Strich, wenn StockInfo beide liefert. Bei Instrumenten nur mit ISIN erscheint
@@ -342,8 +342,8 @@ Die Schriften sind eingebaut; es geht keine Anfrage an Google.
 **Mobil:** Das Dashboard ist eine **Leseansicht** mit Grundzahlen, Delta und
 Status. Positionen erscheinen als Karten unter ihrer Gruppe; ein Tippen öffnet
 Kursverlauf, Bewertung und Informationen. Bearbeiten ist auf der Karte nicht
-möglich. Die Statusleiste bleibt einzeilig: Depot, Kursalter und
-Verbindungspunkt; ein langer Depotname wird gekürzt. Rebalancing behält die Tabelle und scrollt waagrecht; zum Eintragen
+möglich. Die Statusleiste bleibt auch bei 320 px einzeilig: Depot, Kursalter
+und Verbindungspunkt; ein langer Depotname wird gekürzt. Rebalancing behält die Tabelle und scrollt waagrecht; zum Eintragen
 von Trades ist ein breiteres Fenster praktischer. Die Einstellungen nutzen
 unter 768 px eine Bereichsauswahl.
 

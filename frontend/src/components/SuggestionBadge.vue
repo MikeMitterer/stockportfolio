@@ -130,7 +130,9 @@ const arrow = computed(() => {
     // Platz für Punkt und Symbol; die Breite ist für alle Zustände gleich,
     // damit die Spalte nicht wandert. Ein Umbruch ist nie gewollt. Eigene
     // Wörter statt des Punkts verbreitern alle Pillen gleichmäßig (T-161).
-    width: calc(2.75rem + var(--status-badge-extra, 0rem));
+    // Mindest- statt fester Breite: Läge die Messung des Worts doch daneben,
+    // wächst die Pille, statt Wort und Symbol über den Rahmen zu schieben.
+    min-width: calc(2.75rem + var(--status-badge-extra, 0rem));
     padding: 0.125rem var(--space-2);
     white-space: nowrap;
     border: 1px solid color-mix(in srgb, rgb(var(--badge-color)) 45%, transparent);
@@ -168,6 +170,13 @@ const arrow = computed(() => {
   &__text,
   &__arrow {
     line-height: 1;
+  }
+
+  // Ein sehr breites Wort wird gekürzt, statt die Spalte zu sprengen.
+  &__text {
+    max-width: var(--status-badge-text-max);
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__mark {

@@ -70,6 +70,6 @@ describe('Status-Badge', () => {
     // Alle Badges werden gleich breit, auch die ohne Wort: Die Spalte wandert nicht.
     const extra = (suggestion: Suggestion) => badge(suggestion).get('.badge').attributes('style')
     expect(extra('sell')).toBe(extra('buy'))
-    expect(extra('buy')).toContain('--status-badge-extra: 1.125rem')
+    expect(extra('buy')).toContain('--status-badge-extra: 1.25rem')
   })
 })

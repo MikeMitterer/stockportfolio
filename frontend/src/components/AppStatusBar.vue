@@ -159,24 +159,30 @@ const failures = computed(() =>
         </NButton>
       </span>
       <span v-if="context" class="status__separator status__desktop" aria-hidden="true">·</span>
-      <span v-if="context" class="status__context">{{ context }}</span>
-      <span v-if="dataAge" class="status__separator status__separator--age" aria-hidden="true"
-        >·</span
-      >
-      <span v-if="dataAge">{{ dataAge }}</span>
-      <span v-if="failures" class="status__failures">{{ failures }}</span>
-      <span
-        v-if="liveSync.status !== 'connected'"
-        class="status__sync"
-        :class="{ 'status__sync--offline': liveSync.status === 'disconnected' }"
-        role="status"
-        aria-live="polite"
-      >
-        {{
-          liveSync.status === 'connecting'
-            ? t('status.syncConnecting')
-            : t('status.syncDisconnected')
-        }}
+      <!--
+        Mobil eine Zeile mit fester Obergrenze; der Depotname gibt zuerst nach,
+        Kursalter und Warnungen bleiben ganz (T-161, R1-F2).
+      -->
+      <span class="status__summary">
+        <span v-if="context" class="status__context">{{ context }}</span>
+        <span v-if="dataAge" class="status__separator status__separator--age" aria-hidden="true"
+          >·</span
+        >
+        <span v-if="dataAge">{{ dataAge }}</span>
+        <span v-if="failures" class="status__failures">{{ failures }}</span>
+        <span
+          v-if="liveSync.status !== 'connected'"
+          class="status__sync"
+          :class="{ 'status__sync--offline': liveSync.status === 'disconnected' }"
+          role="status"
+          aria-live="polite"
+        >
+          {{
+            liveSync.status === 'connecting'
+              ? t('status.syncConnecting')
+              : t('status.syncDisconnected')
+          }}
+        </span>
       </span>
     </template>
   </UxStatusBar>
@@ -210,14 +216,35 @@ const failures = computed(() =>
     }
   }
 
-  // Ein langer Depotname darf die Leiste mobil nicht in eine zweite Zeile
-  // schieben; er wird gekürzt, der volle Name steht im Kopf der Übersicht.
+  // Breit: Die Angaben stehen wie bisher einzeln in der Leiste. Mobil bilden
+  // sie eine Zeile, die neben dem Verbindungspunkt Platz lässt — Rand der
+  // Leiste, Abstand, Punkt und eine mögliche Bildlaufleiste des Fensters.
+  &__summary {
+    display: contents;
+
+    @include below(sm) {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      max-width: calc(100vw - 4.5rem);
+      min-width: 0;
+      white-space: nowrap;
+
+      > * {
+        flex: none;
+      }
+    }
+  }
+
+  // Ein langer Depotname wird mobil gekürzt; der volle Name steht im Kopf der
+  // Übersicht.
   &__context {
     @include below(sm) {
-      max-width: 55vw;
+      // Steht nach `.status__summary > *` und überstimmt dort `flex: none`.
+      flex: 0 1 auto;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
     }
   }
 

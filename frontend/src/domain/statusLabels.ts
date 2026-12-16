@@ -34,16 +34,35 @@ export const STATUS_LABEL_EXAMPLES: Readonly<StatusLabels> = {
 export const STATUS_LABEL_MAX_LENGTH = 10
 
 /**
- * Breite je Zeichen in rem, großzügig für die kleine Badge-Schrift.
+ * Geschätzte Breite je Zeichen in rem — nur, wo nichts gemessen werden kann.
  *
- * Die Breite der Pille ist über alle Zeilen gleich, damit die Spalte nicht
- * wandert. Gemessen werden kann sie nicht, also wird sie aus der Zeichenzahl
- * des längsten Texts geschätzt; Großbuchstaben brauchen mehr als `1ch`.
+ * Ohne Layout (Tests, Server) gibt es keine Textbreite. Breite Schriftzeichen
+ * (CJK, Emoji) zählen doppelt; die Oberfläche misst ohnehin selbst
+ * (`useStatusLabels`).
  */
 const REM_PER_CHAR = 0.5
 
+/**
+ * Größte Breite eines Worts im Badge in rem; Breiteres wird mit … gekürzt.
+ *
+ * Zehn Zeichen sind nicht gleich breit: „Verkaufen“ braucht knapp 4 rem,
+ * zehn chinesische Zeichen fast 8. So breit kann die Statusspalte nicht
+ * werden, ohne die Tabelle zusammenzudrücken (T-161, R1-F1).
+ */
+export const STATUS_LABEL_MAX_REM = 4.5
+
 /** Breite des Punkts, den ein Text ersetzt (siehe `.badge__dot`). */
 const DOT_REM = 0.375
+
+/**
+ * Zuschlag gegen Rundung: Gemessene Breiten sind Bruchteile von Pixeln, der
+ * Rahmen der Pille rundet anders als der Text.
+ */
+const SLACK_REM = 0.125
+
+/** Breite Schriftzeichen: ostasiatische Zeichen in voller Breite und Emoji. */
+const WIDE_CHARACTER =
+  /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]|\p{Extended_Pictographic}/u
 
 export function emptyStatusLabels(): StatusLabels {
   return { buy: '', sell: '', hold: '' }
@@ -81,15 +100,30 @@ export function displayedLabel(labels: StatusLabels, direction: StatusDirection)
   return labels[direction].trim()
 }
 
+/** Geschätzte Textbreite in rem; Ersatz, wenn nicht gemessen werden kann. */
+export function estimateLabelRem(text: string): number {
+  let units = 0
+  for (const character of text) units += WIDE_CHARACTER.test(character) ? 2 : 1
+  return units * REM_PER_CHAR
+}
+
 /**
  * Zusätzliche Breite der Pille in rem gegenüber der Fassung mit Punkt.
  *
- * Maßgeblich ist der längste angezeigte Text, damit alle Badges gleich breit
- * bleiben. Ohne Text: `0`, alles bleibt wie bisher.
+ * Maßgeblich ist der breiteste angezeigte Text, damit alle Badges gleich
+ * breit bleiben, höchstens `STATUS_LABEL_MAX_REM`. `widthOf` liefert die
+ * Breite eines Texts in rem — gemessen in der Oberfläche, sonst geschätzt.
+ * Ohne Text: `0`, alles bleibt wie bisher.
  */
-export function statusBadgeExtraRem(labels: StatusLabels): number {
-  const longest = Math.max(
-    ...STATUS_DIRECTIONS.map((direction) => displayedLabel(labels, direction).length),
+export function statusBadgeExtraRem(
+  labels: StatusLabels,
+  widthOf: (text: string) => number = estimateLabelRem,
+): number {
+  const widest = Math.max(
+    0,
+    ...STATUS_DIRECTIONS.map((direction) => displayedLabel(labels, direction))
+      .filter((text) => text.length > 0)
+      .map((text) => Math.min(widthOf(text), STATUS_LABEL_MAX_REM)),
   )
-  return longest > 0 ? longest * REM_PER_CHAR - DOT_REM : 0
+  return widest > 0 ? Math.max(0, widest - DOT_REM) + SLACK_REM : 0
 }
