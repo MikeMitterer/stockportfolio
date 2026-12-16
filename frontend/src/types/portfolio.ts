@@ -164,8 +164,20 @@ export interface Settings {
      * Handelstag auf heute.
      */
     historyPeriod: HistoryPeriod
+    /**
+     * Eigene Texte im Statusbadge statt des Punkts (T-161).
+     *
+     * Leer heißt: Punkt behalten. Gelesen über `readStatusLabels`.
+     */
+    statusLabels: StatusLabels
   }
 }
+
+/** Handlungsrichtung eines Status-Badges: ↓ kaufen, ↑ verkaufen, ✓ und → halten. */
+export type StatusDirection = 'buy' | 'sell' | 'hold'
+
+/** Ein Text je Handlungsrichtung; leer heißt „Punkt behalten“. */
+export type StatusLabels = Record<StatusDirection, string>
 
 /**
  * Referenzindex für das Gesamtwert-Diagramm (T-143).

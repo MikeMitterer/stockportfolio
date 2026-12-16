@@ -7,6 +7,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia'
 import { ref } from 'vue'
 import { consola } from 'consola'
 import { createSettingsRepository } from '@/data/repository'
+import { emptyStatusLabels, readStatusLabels } from '@/domain/statusLabels'
 import type { Bands, ExternalLink, ReferenceIndex, Settings } from '@/types/portfolio'
 
 /**
@@ -75,6 +76,8 @@ export function defaultSettings(activePortfolioId: string): Settings {
       // Ein Monat als Vorgabe: kurz genug für die aktuelle Bewegung, lang
       // genug, dass ein einzelner Tag nicht das ganze Bild bestimmt.
       historyPeriod: 'month',
+      // Leer: Der Punkt bleibt, bis jemand eigene Wörter einträgt (T-161).
+      statusLabels: emptyStatusLabels(),
     },
   }
 }
@@ -102,6 +105,7 @@ export function withDefaults(stored: Partial<Settings>): Settings {
     ui: {
       notificationSeconds: stored.ui?.notificationSeconds ?? base.ui.notificationSeconds,
       historyPeriod: stored.ui?.historyPeriod ?? base.ui.historyPeriod,
+      statusLabels: readStatusLabels(stored.ui?.statusLabels),
     },
   }
 }
