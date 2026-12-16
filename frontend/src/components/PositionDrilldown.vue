@@ -16,7 +16,7 @@ import {
 import { formatAge } from '@/composables/useRelativeTime'
 import { useQuoteIssue } from '@/composables/useQuoteIssue'
 import PositionReadDetails from '@/components/PositionReadDetails.vue'
-import type { PositionResult } from '@/domain/rebalancing'
+import { isBalancing, isBalancingGroup, type PositionResult } from '@/domain/rebalancing'
 import type { AssetGroup, ExternalLink, Position } from '@/types/portfolio'
 import { ASSET_GROUPS } from '@/types/portfolio'
 
@@ -41,6 +41,7 @@ const quoteIssue = useQuoteIssue()
 const editing = ref(false)
 type EditDraft = Pick<Position, 'units' | 'targetPercent' | 'displayName' | 'group' | 'enabled'> & {
   notes: string
+  balancing: boolean
 }
 const draft = ref<EditDraft | null>(null)
 const isCash = computed(() => props.row.position.group === 'cash')
@@ -61,8 +62,16 @@ function openEditor(): void {
     group: position.group,
     notes: position.notes ?? '',
     enabled: position.enabled,
+    balancing: isBalancing(position),
   }
   editing.value = true
+}
+
+/** Neue Gruppe: Der Schalter springt auf deren Vorgabe (T-163). */
+function updateGroup(group: AssetGroup): void {
+  if (!draft.value) return
+  draft.value.group = group
+  draft.value.balancing = isBalancingGroup(group)
 }
 
 function cancelEditor(): void {
@@ -71,7 +80,13 @@ function cancelEditor(): void {
 
 function saveEditor(): void {
   if (!draft.value) return
-  emit('update', props.row.position.id, { ...draft.value })
+  const { balancing, ...changes } = draft.value
+  // Gespeichert wird nur eine Abweichung von der Vorgabe der Gruppe; sonst
+  // folgt die Position ihr, auch nach einem späteren Gruppenwechsel.
+  emit('update', props.row.position.id, {
+    ...changes,
+    balancing: balancing === isBalancingGroup(changes.group) ? undefined : balancing,
+  })
   cancelEditor()
 }
 
@@ -220,7 +235,12 @@ function updateTargetPercent(value: number | null): void {
             </label>
             <label v-if="!isCash" class="drill__field">
               <span>{{ t('drilldown.group') }}</span>
-              <NSelect v-model:value="draft.group" :options="groupOptions" size="small" />
+              <NSelect
+                :value="draft.group"
+                :options="groupOptions"
+                size="small"
+                @update:value="updateGroup"
+              />
             </label>
           </div>
           <label class="drill__field">
@@ -231,6 +251,13 @@ function updateTargetPercent(value: number | null): void {
             <span>{{ t('drilldown.enabled') }}</span>
             <NSwitch v-model:value="draft.enabled" size="small" />
           </label>
+          <div class="drill__balancing">
+            <label class="drill__enabled">
+              <span>{{ t('drilldown.balancing') }}</span>
+              <NSwitch v-model:value="draft.balancing" size="small" />
+            </label>
+            <span class="drill__hint">{{ t('drilldown.balancingHint') }}</span>
+          </div>
           <div class="drill__footer">
             <NPopconfirm @positive-click="deletePosition">
               <template #trigger>
@@ -321,6 +348,12 @@ function updateTargetPercent(value: number | null): void {
     @include row(var(--space-2));
     align-items: center;
     font-size: var(--font-xs);
+  }
+  &__balancing {
+    @include stack(var(--space-1));
+  }
+  &__hint {
+    @include muted(var(--font-xs));
   }
   @media (max-width: 600px) {
     &__pair {

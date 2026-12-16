@@ -376,6 +376,7 @@ im Kopfkommentar. Prüfskripte enden mit Exit-Code 1 bei Abweichung.
 | `check:setup-dialog` | Info-Fenster am Einrichtungscode (braucht einen frischen Stack ohne `--demo-accounts`) |
 | `check:reference-index` | Referenzindex: Abweisung, Fremdwährungshinweis, Speichern, normierte Linie je Zeitraum, Entfernen (braucht `--demo-accounts`, ohne `--demo-details`) |
 | `check:own-password` | eigener Kennwortwechsel des Admins: falsches bisheriges Passwort, abweichende Wiederholung (DE und EN), Wechsel; normale Konten ohne eigenen Wechsel (braucht `--demo-accounts`; ändert beide Passwörter in der Zugangsdatei) |
+| `check:balancing` | Ausgleichspositionen (T-163): Cash ohne Zutun mit ↔ und neutralem Delta in Tabelle, Gruppenkopf, Depotgruppe, Rebalancing-Plan und Karte bei 390 px, auch weit außerhalb des Bandes; Schalter im Bearbeiten-Dialog aus und an, auch für eine Anleihe; Legende am Status-Fragezeichen (braucht `--demo-accounts --demo-details`) |
 | `check:status-labels` | eigene Wörter im Statusbadge: Beispiele im Reiter „Meldungen“, Wort und Symbol in Tabelle und Karten, gleich breite Pillen unter dem Gruppenkopf, ohne waagrechtes Scrollen, breite Wörter (NACHKAUFEN, zehn chinesische Zeichen, zehn W) werden abgewiesen, angenommene stehen ungekürzt, keine Gruppentabelle breiter als sichtbar, einzeilige Statusleiste bei 390 und 320 px (braucht `--demo-accounts --demo-details`) |
 
 `check:demo-data` und `check:stockinfo-proxy` erreichen StockInfo unter

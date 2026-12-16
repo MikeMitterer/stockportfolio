@@ -39,6 +39,15 @@ export interface Position {
   units: number
   targetPercent: number
   enabled: boolean
+  /**
+   * Ausgleichsposition (T-163): dient zum Rebalancen und darf vom Ziel
+   * abweichen — kein ↓/↑/→, Ziel und Rechnung bleiben.
+   *
+   * Fehlt der Wert, gilt die Vorgabe der Gruppe (`isBalancing`): Cash und
+   * Geldmarkt sind es, alle anderen nicht. Gespeichert wird nur eine
+   * Abweichung davon.
+   */
+  balancing?: boolean
   notes?: string
 }
 

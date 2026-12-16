@@ -84,6 +84,7 @@ function toggleDetails(): void {
             :suggestion="row.suggestion"
             :near="row.isNearBand"
             :below-min-trade="row.belowMinTrade"
+            :balancing="row.isBalancing"
             class="poscard__badge"
           />
           <span v-else class="poscard__excluded">{{ t('currency.notCounted') }}</span>
@@ -140,6 +141,7 @@ function toggleDetails(): void {
           :relative-percent="row.relativeDeltaPercent"
           :suggestion="row.suggestion"
           :near="row.isNearBand"
+          :balancing="row.isBalancing"
           compact
           narrow
         />

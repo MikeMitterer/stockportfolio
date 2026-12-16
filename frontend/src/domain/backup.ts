@@ -350,6 +350,8 @@ function parsePosition(value: unknown, index: number): Position | BackupError {
     targetPercent: amounts.targetPercent,
     // Fehlend heißt aktiv — ältere Backups kannten das Feld nicht.
     enabled: typeof value.enabled === 'boolean' ? value.enabled : true,
+    // Fehlt der Wert, gilt die Vorgabe der Gruppe (T-163).
+    ...(typeof value.balancing === 'boolean' ? { balancing: value.balancing } : {}),
     ...(typeof value.notes === 'string' ? { notes: value.notes } : {}),
   }
 }
