@@ -68,7 +68,7 @@ export const de = {
     loginTitle: 'Anmelden',
     login: 'Anmelden',
     investmentNotice:
-      'StockPortfolio berechnet Depotwerte und Abweichungen aus deinen Beständen, deinen selbst festgelegten Zielen und Toleranzbändern sowie externen Kursdaten.\n\nDie Statussymbole ↓ und ↑ zeigen Abweichungen von deinen selbst gesetzten Zielen und Grenzwerten. Kauf- und Verkaufsbeträge und Stückzahlen zeigen, welche Änderungen **rechnerisch** nötig wären, um diese Ziele zu erreichen.\n\nDie App **prüft nicht**, ob ein Geschäft oder ein Finanzinstrument für dich geeignet ist, und **führt keine Orders aus**. Kurse und Berechnungen können verzögert, unvollständig oder fehlerhaft sein. **Prüfe Daten, Kurse, Kosten und Risiken, bevor du handelst.**',
+      'StockPortfolio berechnet Depotwerte und Abweichungen aus deinen Beständen, deinen selbst festgelegten Zielen und Toleranzbändern sowie externen Kursdaten.\n\nDie Statussymbole ↓ und ↑ zeigen Abweichungen von deinen selbst gesetzten Zielen und Grenzwerten. Kauf- und Verkaufsbeträge und Stückzahlen zeigen, welche Änderungen **rechnerisch** nötig wären, um diese Ziele zu erreichen.\n\nDie App **prüft nicht**, ob ein Geschäft oder ein Finanzinstrument für dich geeignet ist, und **führt keine Orders aus**.\n\nKurse und Berechnungen können verzögert, unvollständig oder fehlerhaft sein. **Prüfe Daten, Kurse, Kosten und Risiken, bevor du handelst.**',
     investmentConfirm: 'Ich habe den Hinweis gelesen.',
     logout: 'Abmelden',
     accountMenu: 'Konto {username}: Menü öffnen',
