@@ -2,6 +2,45 @@
 
 Generated from release tags and Conventional Commits.
 
+## v0.12.0+261216.1612.24d0e — 2026-12-16
+
+Statusbadge mit eigenen Wörtern statt Punkt; Balken „Ziel-Verteilung“ unter 100 % rot; Schalter „Rebalancing“ je Position, bei Cash und Geldmarkt aus, dann ↔ statt ↓/↑; Positionsdialog mit Schalter vor dem Text und Hilfstext je Stellung; Statusseite verlinkt das StockInfo-Dashboard (STOCKINFO\_DASHBOARD\_URL); Login-Hinweis mit eigenem Absatz zur Datenqualität
+
+### Features
+
+- eigene Wörter im Statusbadge statt des Punkts (T-161) (`965e01c`)
+- Ausgleichspositionen ohne ↓/↑ für Cash und Geldmarkt (T-163) (`805c7a2`)
+- Link zum StockInfo-Dashboard auf der Statusseite (T-166) (`bb5d4dc`)
+
+### Fixes
+
+- Badge-Wörter messen und begrenzen, Statusleiste bei 320 px einzeilig (T-161) (`de4848d`)
+- nur Wörter speichern, die ungekürzt in den Badge passen (T-161) (`3d6d415`)
+- Ziel-Verteilung unter 100 % rot statt blau (T-162) (`6c3b719`)
+- Ausgleichspositionen auch in Bewertung und Bandkursen neutral (T-163) (`539c713`)
+- Schalter „Rebalancing“ statt „Ausgleichsposition“ (T-164) (`363b5e6`)
+- eigener Absatz vor dem Satz zur Datenqualität (T-165) (`8dcdfcd`)
+- eigene Dashboard-Adresse auch mit DEV\_STOCKINFO=remote (T-166) (`9d647fa`)
+- Schalter vor dem Text, Rebalancing-Hilfstext je Stellung (T-167) (`1fbe2dd`)
+- Klick auf die Bezeichnung schaltet „Aktiv“ und „Rebalancing“ (T-167) (`c946807`)
+
+### Documentation
+
+- Anleitungsbilder nach T-161 geprüft, unverändert (`66e0fc0`)
+- Anleitungsbilder nach T-161 Runde 2 geprüft, unverändert (`456b06e`)
+- Anleitungsbilder nach T-161 Runde 3 geprüft, unverändert (`6fb5a5a`)
+- Anleitungsbilder nach T-162 geprüft, unverändert (`2a10b88`)
+- Anleitungsbilder nach T-162 und Merge von develop geprüft, unverändert (`0f60e37`)
+- Anleitungsbilder mit Ausgleichsposition Cash neu aufgenommen (T-163) (`b735e69`)
+- Anleitungsbilder nach Merge von T-162 geprüft, unverändert (`8cfbf5d`)
+- Anleitungsbilder nach T-163 Runde 2 geprüft, unverändert (`ba869a7`)
+- Anleitungsbilder nach T-164 geprüft, unverändert (`2bac7b7`)
+- übrige Anleitungsbilder nach T-165 geprüft, unverändert (`bf10217`)
+- Anleitungsbilder nach T-166 geprüft, unverändert (`730f251`)
+- Anleitungsbilder nach Merge mit T-165 geprüft, unverändert (`e93ff8e`)
+- Anleitungsbilder nach T-167 geprüft, unverändert (`2fa4131`)
+- Anleitungsbilder nach T-167 Runde 2 geprüft, unverändert (`aeda699`)
+
 ## v0.11.0+261129.2234.577229 — 2026-11-29
 
 Admin ändert sein eigenes Kennwort in der Benutzerverwaltung; Rückblick im Dashboard bleibt nach dem Live-Abgleich stehen; Teststack startet StockInfos Testinstanz für Konsumenten, Demo-Detailwerte überstehen „Aktualisieren“; Speicher-Wächter aus ux-foundation 0.10.0; Vitest 5; Anleitungsbilder über ProjectTools screenshots
