@@ -68,7 +68,9 @@ Oben stehen die Depotgruppen, darunter die Positionen. Bestand und Ziel
 lassen sich direkt in der Tabelle oder im Positionsdialog ändern. Pfeile
 markieren Positionen unter (↓) oder über (↑) ihrem Band; Ausgleichspositionen
 wie Cash zeigen ↔ (siehe [Sechs Depotgruppen](#sechs-depotgruppen)). Neben dem Gesamtwert
-steht die Basiswährung des Depots.
+steht die Basiswährung des Depots. Der Balken **Ziel-Verteilung** über den
+Positionen ist grün, wenn die Ziele zusammen 100 % ergeben, sonst rot. Über
+100 % markiert ein kräftigerer roter Streifen am Ende den Überhang.
 
 Vor dem Symbol im **Status** steht ein farbiger Punkt. Unter
 _Einstellungen → Meldungen_ ersetzt ein eigenes Wort den Punkt, je eines für
