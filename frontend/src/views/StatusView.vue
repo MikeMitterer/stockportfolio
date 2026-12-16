@@ -51,6 +51,15 @@ onMounted(() => {
           <span v-else>{{ t('statusPage.noAddress') }}</span>
         </dd>
 
+        <template v-if="api.dashboardTarget">
+          <dt>{{ t('statusPage.dashboard') }}</dt>
+          <dd class="status-page__address status-page__dashboard">
+            <a :href="api.dashboardTarget" target="_blank" rel="noopener noreferrer">{{
+              api.dashboardTarget
+            }}</a>
+          </dd>
+        </template>
+
         <dt>{{ t('statusPage.state') }}</dt>
         <dd class="status-page__state">
           <span

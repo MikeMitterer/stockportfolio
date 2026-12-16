@@ -28,6 +28,7 @@ interface Seen {
 async function fixture(
   respond: ProxyFetch = async () => Response.json({ ok: true }),
   stockInfoUrl: string | null = stockInfo,
+  stockInfoDashboardUrl: string | null = null,
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'stockportfolio-proxy-'))
   directories.push(directory)
@@ -39,6 +40,7 @@ async function fixture(
     secureCookies: false,
     remoteAddress: () => '10.0.0.1',
     stockInfoUrl,
+    stockInfoDashboardUrl,
     stockInfoTimeoutMs: 200,
     stockInfoFetch: async (url, init) => {
       seen.push({ url, init })
@@ -228,7 +230,7 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
     expect(missing.seen).toHaveLength(0)
   })
 
-  it('nennt angemeldeten Nutzern die konfigurierte Adresse', async () => {
+  it('nennt angemeldeten Nutzern die konfigurierte Adresse und die des Dashboards', async () => {
     const configured = await fixture()
     expect(
       await (
@@ -236,7 +238,16 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
           headers: { Cookie: configured.cookie },
         })
       ).json(),
-    ).toEqual({ url: stockInfo })
+    ).toEqual({ url: stockInfo, dashboardUrl: stockInfo })
+    // Eigenes Dashboard, etwa im Dev-Stack auf einem anderen Port (T-166).
+    const separate = await fixture(undefined, stockInfo, 'http://127.0.0.1:5173')
+    expect(
+      await (
+        await separate.app.request(`${origin}/api/stockinfo-target`, {
+          headers: { Cookie: separate.cookie },
+        })
+      ).json(),
+    ).toEqual({ url: stockInfo, dashboardUrl: 'http://127.0.0.1:5173' })
     const missing = await fixture(undefined, null)
     expect(
       await (
@@ -244,7 +255,7 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
           headers: { Cookie: missing.cookie },
         })
       ).json(),
-    ).toEqual({ url: null })
+    ).toEqual({ url: null, dashboardUrl: null })
   })
 
   it('liest STOCKINFO_API_URL ohne Leerraum und abschließenden Schrägstrich', () => {

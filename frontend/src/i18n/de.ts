@@ -600,6 +600,7 @@ export const de = {
     recheck: 'Erneut prüfen',
     address: 'Adresse',
     noAddress: 'Keine Adresse konfiguriert',
+    dashboard: 'Dashboard',
     state: 'Zustand',
     version: 'Version',
     latency: 'Antwortzeit',

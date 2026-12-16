@@ -14,8 +14,9 @@
 //   2. Eine aufgeklappte Position zeigt den Kursverlauf als Grafik.
 //   3. „Aktualisieren“ ruft für jede Marktposition StockInfo über den Server ab.
 //   4. Assets-Übersicht und Einstellungen › Links laden Katalog, Felder und Typen.
-//   5. Die Statusseite nennt die StockInfo-Adresse des Servers und meldet den
-//      Dienst als erreichbar.
+//   5. Die Statusseite nennt die StockInfo-Adresse des Servers, verlinkt das
+//      StockInfo-Dashboard (ohne eigene Angabe dieselbe Adresse, T-166) und
+//      meldet den Dienst als erreichbar.
 //   6. Routenabdeckung: `GET /api/stockinfo-target` und jedes Pfad-Muster der
 //      Freigabeliste in api/src/stockinfo/proxy.ts kommen mit 200 vor. Die
 //      Liste wird aus der Datei gelesen; eine neue Route ohne sichtbare
@@ -134,7 +135,10 @@ try {
     if (!response.url().startsWith(proxyPrefix)) return
     proxyResponses.push({
       method: response.request().method(),
-      path: response.url().slice(proxyPrefix.length - 1).split('?')[0],
+      path: response
+        .url()
+        .slice(proxyPrefix.length - 1)
+        .split('?')[0],
       status: response.status(),
       response,
     })
@@ -200,7 +204,10 @@ try {
 
     // 2 · Kursverlauf einer aufgeklappten Position.
     await check('Kursverlauf der Position', async () => {
-      const row = page.locator('.n-data-table-tr').filter({ has: page.locator('.spark') }).first()
+      const row = page
+        .locator('.n-data-table-tr')
+        .filter({ has: page.locator('.spark') })
+        .first()
       // Die erste Zelle trägt nur den Aufklapp-Pfeil; das Symbol steht in der Zeile.
       const symbol = (await row.innerText())
         .split('\n')
@@ -249,7 +256,10 @@ try {
       await page.waitForLoadState('networkidle')
       // Die Typen lädt nur der Reiter „Links“.
       await page.goto(`${origin}/#/settings?tab=links`)
-      await page.getByRole('button', { name: 'Typen neu laden' }).first().waitFor({ timeout: 20000 })
+      await page
+        .getByRole('button', { name: 'Typen neu laden' })
+        .first()
+        .waitFor({ timeout: 20000 })
       await page.waitForLoadState('networkidle')
       return 'Assets-Übersicht und Einstellungen › Links geladen'
     })
@@ -294,7 +304,7 @@ try {
   await check('Statusseite', async () => {
     const expectedState = expectUnreachable ? 'nicht erreichbar' : 'erreichbar'
     await page.goto(`${origin}/#/status`)
-    const address = page.locator('.status-page__address')
+    const address = page.locator('.status-page__address:not(.status-page__dashboard)')
     await address.waitFor({ timeout: 20000 })
     await page
       .waitForFunction(
@@ -306,16 +316,26 @@ try {
       .catch(() => undefined)
     const shown = (await address.innerText()).trim()
     if (shown !== stockInfoUrl) fail('Statusseite', `Adresse „${shown}“ statt „${stockInfoUrl}“`)
+    // Der Teststack setzt keine eigene Dashboard-Adresse; es gilt die der API.
+    const dashboard = page.locator('.status-page__dashboard a')
+    const dashboardHref = (await dashboard.count()) ? await dashboard.getAttribute('href') : null
+    if (dashboardHref !== stockInfoUrl) {
+      fail('Statusseite', `Dashboard-Link „${dashboardHref}“ statt „${stockInfoUrl}“`)
+    } else if ((await dashboard.getAttribute('target')) !== '_blank') {
+      fail('Statusseite', 'Dashboard-Link öffnet nicht in neuem Tab')
+    }
     const state = (await page.locator('.status-page__state-label').first().innerText()).trim()
     if (state !== expectedState) fail('Statusseite', `Zustand „${state}“ statt „${expectedState}“`)
     let reason = ''
     if (expectUnreachable) {
-      reason = (await page.locator('.status-page__error').first().innerText({ timeout: 5000 })).trim()
+      reason = (
+        await page.locator('.status-page__error').first().innerText({ timeout: 5000 })
+      ).trim()
       if (!reason.includes('vom StockPortfolio-Server aus nicht erreichbar')) {
         fail('Statusseite', `Grund „${reason}“ nennt nicht die Weiterleitung`)
       }
     }
-    return `${shown}, ${state}${reason ? ` — ${reason}` : ''}`
+    return `${shown}, Dashboard ${dashboardHref}, ${state}${reason ? ` — ${reason}` : ''}`
   })
 
   if (!expectUnreachable) {
@@ -323,7 +343,10 @@ try {
     await check('Routenabdeckung', async () => {
       const covered = []
       if (!targetStatuses.includes(200)) {
-        fail('Routenabdeckung', `GET /api/stockinfo-target ohne 200 (${targetStatuses.join(', ') || 'nie'})`)
+        fail(
+          'Routenabdeckung',
+          `GET /api/stockinfo-target ohne 200 (${targetStatuses.join(', ') || 'nie'})`,
+        )
       } else {
         covered.push('GET /api/stockinfo-target')
       }
@@ -358,7 +381,8 @@ try {
       const statuses = {}
       for (const path of ['/api/stockinfo/health', '/api/stockinfo-target']) {
         statuses[path] = (await anonymous.request.get(`${origin}${path}`)).status()
-        if (statuses[path] !== 401) fail('Abweisungen', `${path} ohne Sitzung → ${statuses[path]} statt 401`)
+        if (statuses[path] !== 401)
+          fail('Abweisungen', `${path} ohne Sitzung → ${statuses[path]} statt 401`)
       }
       await anonymous.close()
       return [
@@ -370,7 +394,13 @@ try {
 } catch (error) {
   fail('Ablauf', String(error.message).split('\n')[0])
   const path = join(tmpdir(), `stockinfo-proxy-check${expectUnreachable ? '-unreachable' : ''}.png`)
-  if (page && (await page.screenshot({ path }).then(() => true, () => false))) {
+  if (
+    page &&
+    (await page.screenshot({ path }).then(
+      () => true,
+      () => false,
+    ))
+  ) {
     console.error(`Bildschirmfoto: ${path}`)
   }
   console.error(error.stack?.split('\n').slice(0, 4).join('\n'))

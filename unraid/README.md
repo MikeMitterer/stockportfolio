@@ -168,7 +168,10 @@ to StockPortfolio. The address must be reachable from the container, such as
 the Unraid server's LAN address or, on a shared custom Docker network, the
 StockInfo container name. `localhost` refers to the StockPortfolio container
 itself. The active URL is shown on the separate **Status** page, opened from
-the bottom status bar. Restart the container after changing the address.
+the bottom status bar, together with a link to the StockInfo dashboard. If the
+container reaches StockInfo under a name the browser cannot open, such as the
+container name, set `STOCKINFO_DASHBOARD_URL` to the dashboard address the
+browser uses. Restart the container after changing the address.
 StockInfo needs no CORS setting for StockPortfolio.
 
 The container takes over `/data` on start and then runs the StockPortfolio

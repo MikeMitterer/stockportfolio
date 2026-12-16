@@ -321,6 +321,7 @@ export STOCKPORTFOLIO_DATA_DIR
 # scripts/dev-stack.sh über StockInfos eigenes dev-up/dev-down; ein schon laufendes bleibt
 # unberührt. Die Konto-API bekommt dessen Adresse, die Vorrang vor der Datei-Vorgabe hat (T-147).
 # Mit DEV_STOCKINFO=remote startet kein StockInfo; dann gilt STOCKINFO_API_URL (T-148).
+# Das lokale StockInfo-Dashboard läuft auf eigenem Port; die Statusseite verlinkt es (T-166).
 .PHONY: dev-up dev-down
 dev-up: require-tools ## App, Konto-API und StockInfo laufen im Hintergrund (Overmind)
 	@command -v overmind >/dev/null || { echo "  ✗ overmind fehlt; overmind und tmux installieren." >&2; exit 1; }
@@ -328,7 +329,9 @@ dev-up: require-tools ## App, Konto-API und StockInfo laufen im Hintergrund (Ove
 	@dev-ports --check
 	@scripts/dev-stack.sh --up
 	@ADDRESS=$$(scripts/dev-stack.sh --address) && \
-		STOCKINFO_API_URL="$$ADDRESS" OVERMIND_SKIP_ENV=1 overmind start -D -N -f Procfile.dev
+		DASHBOARD=$$(scripts/dev-stack.sh --address dashboard) && \
+		STOCKINFO_API_URL="$$ADDRESS" STOCKINFO_DASHBOARD_URL="$$DASHBOARD" \
+		OVERMIND_SKIP_ENV=1 overmind start -D -N -f Procfile.dev
 
 dev-down: require-tools ## Dev-Stack samt von dev-up gestartetem StockInfo gestoppt, Ports frei
 	-@overmind quit 2>/dev/null || true

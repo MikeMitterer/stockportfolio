@@ -39,6 +39,8 @@ const sessionIdleMs = (() => {
 })()
 
 const stockInfoUrl = normalizeStockInfoUrl(process.env.STOCKINFO_API_URL)
+// Nur für den Link auf der Statusseite; ohne Angabe gilt die API-Adresse (T-166).
+const stockInfoDashboardUrl = normalizeStockInfoUrl(process.env.STOCKINFO_DASHBOARD_URL)
 if (!stockInfoUrl) console.warn('STOCKINFO_API_URL is not set; StockInfo requests answer 503')
 
 const repository = createSqliteRepository(resolve(dataDirectory, 'stockportfolio.sqlite'))
@@ -51,6 +53,7 @@ const app = createServerApp(repository, {
   publicOrigin,
   secureCookies: process.env.STOCKPORTFOLIO_SECURE_COOKIES === 'true',
   stockInfoUrl,
+  stockInfoDashboardUrl,
   sessionIdleMs,
   remoteAddress: (context) => context.env?.incoming?.socket.remoteAddress ?? 'unknown',
 })
