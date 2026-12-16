@@ -169,6 +169,11 @@ export interface PositionResult {
   relativeDeltaPercent: number
   isNearBand: boolean
   /**
+   * Ausgleichsposition (T-163): Ihre Abweichung ist gewollt, deshalb lautet
+   * das Urteil immer „ok“ ohne „knapp“. Ziel, Bänder und Delta bleiben.
+   */
+  isBalancing: boolean
+  /**
    * Zählt die Position in die Berechnung?
    *
    * Ausgeschlossene Positionen erscheinen weiterhin in der Liste — sonst
@@ -203,6 +208,8 @@ export interface GroupResult {
   upperBand: number
   suggestion: Suggestion
   deltaEuro: number
+  /** Alle mitzählenden Positionen der Gruppe sind Ausgleichspositionen (T-163). */
+  isBalancing: boolean
 }
 
 export interface LiquidityResult {
@@ -321,6 +328,26 @@ function verdictFor(
   return { low, high, ...verdict }
 }
 
+/** Gruppen, deren Positionen ohne eigene Angabe Ausgleichspositionen sind (T-163). */
+const BALANCING_GROUPS: readonly AssetGroup[] = ['cash', 'moneymarket']
+
+/** Vorgabe der Gruppe: Cash und Geldmarkt dienen zum Rebalancen. */
+export function isBalancingGroup(group: AssetGroup): boolean {
+  return BALANCING_GROUPS.includes(group)
+}
+
+/**
+ * Ist die Position eine Ausgleichsposition?
+ *
+ * Das Depot kommt als freies JSON von der Konto-API; nur ein echter
+ * Wahrheitswert übersteuert die Vorgabe der Gruppe.
+ */
+export function isBalancing(position: Position): boolean {
+  return typeof position.balancing === 'boolean'
+    ? position.balancing
+    : isBalancingGroup(position.group)
+}
+
 /** Warum eine Position nicht mitzählt; `null`, wenn sie vollständig bewertet ist. */
 function excludedReasonOf(
   position: Position,
@@ -374,6 +401,7 @@ function positionRow(position: Position, context: RowContext): PositionResult {
       unitsDelta: 0,
       relativeDeltaPercent: 0,
       isNearBand: false,
+      isBalancing: isBalancing(position),
       isActive: false,
       excludedReason,
       belowMinTrade: false,
@@ -382,25 +410,39 @@ function positionRow(position: Position, context: RowContext): PositionResult {
 
   const target = targetValue(position, context.total)
   const verdict = verdictFor(mv, target, context)
+  // Ausgleichsposition: Abweichung gewollt — kein Signal, Zahlen bleiben.
+  const balancing = isBalancing(position)
   return {
     ...base,
     actualPercent: actualPercent(mv, context.total),
     targetValue: target,
     lowerBand: verdict.low,
     upperBand: verdict.high,
-    suggestion: verdict.suggestion,
-    belowMinTrade: verdict.belowMinTrade,
+    suggestion: balancing ? 'ok' : verdict.suggestion,
+    belowMinTrade: balancing ? false : verdict.belowMinTrade,
     unitsDelta: unitsToTarget(position, converted, target, mv),
     relativeDeltaPercent: relativeDeltaPercent(mv, target),
     // Ohne laufendes Band gibt es kein „knapp davor" — nur den Termin.
-    isNearBand: usesBands(context.trigger) && isNearBand(mv, verdict.low, verdict.high, target),
+    isNearBand:
+      !balancing && usesBands(context.trigger) && isNearBand(mv, verdict.low, verdict.high, target),
+    isBalancing: balancing,
     isActive: true,
     excludedReason: null,
   }
 }
 
-/** Zeile einer Assetklasse; was sich als Order nicht lohnt, gibt auch als Gruppe kein Signal. */
-function groupRow(group: AssetGroup, portfolio: Portfolio, context: RowContext): GroupResult {
+/**
+ * Zeile einer Assetklasse; was sich als Order nicht lohnt, gibt auch als Gruppe kein Signal.
+ *
+ * Besteht die Gruppe nur aus Ausgleichspositionen, folgt der Kopf ihnen und
+ * meldet ebenfalls nichts (T-163).
+ */
+function groupRow(
+  group: AssetGroup,
+  portfolio: Portfolio,
+  context: RowContext,
+  rows: readonly PositionResult[],
+): GroupResult {
   const actualValue = groupMarketValue(
     group,
     portfolio,
@@ -411,6 +453,8 @@ function groupRow(group: AssetGroup, portfolio: Portfolio, context: RowContext):
   const targetPercent = groupTargetPercent(group, portfolio)
   const target = (context.total * targetPercent) / 100
   const verdict = verdictFor(actualValue, target, context)
+  const members = rows.filter((row) => row.isActive && row.position.group === group)
+  const balancing = members.length > 0 && members.every((row) => row.isBalancing)
   return {
     group,
     actualValue,
@@ -419,9 +463,10 @@ function groupRow(group: AssetGroup, portfolio: Portfolio, context: RowContext):
     targetValue: target,
     lowerBand: verdict.low,
     upperBand: verdict.high,
-    suggestion: verdict.suggestion,
-    belowMinTrade: verdict.belowMinTrade,
+    suggestion: balancing ? 'ok' : verdict.suggestion,
+    belowMinTrade: balancing ? false : verdict.belowMinTrade,
     deltaEuro: target - actualValue,
+    isBalancing: balancing,
   }
 }
 
@@ -464,7 +509,7 @@ export function computeRebalancing(
   // muss sie wiederfinden können. Ihre Kennzahlen bleiben leer, damit klar
   // ist, dass sie nirgends mitzählen.
   const rows = portfolio.positions.map((position) => positionRow(position, context))
-  const groups = ASSET_GROUPS.map((group) => groupRow(group, portfolio, context))
+  const groups = ASSET_GROUPS.map((group) => groupRow(group, portfolio, context, rows))
 
   const liquidity = computeLiquidity(portfolio, quotes, settings, total, rates)
 

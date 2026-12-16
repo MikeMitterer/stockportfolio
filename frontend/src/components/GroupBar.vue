@@ -53,12 +53,24 @@ const { extraStyle } = useStatusLabels()
     <div class="groupbar__goal tabular-nums">/ {{ percent(group.targetPercent) }}</div>
     <div class="groupbar__value tabular-nums">{{ formatMoney(group.actualValue) }}</div>
     <div class="groupbar__delta tabular-nums">
-      <span :class="group.deltaEuro >= 0 ? 'groupbar__up' : 'groupbar__down'">
+      <span
+        :class="
+          group.isBalancing
+            ? 'groupbar__neutral'
+            : group.deltaEuro >= 0
+              ? 'groupbar__up'
+              : 'groupbar__down'
+        "
+      >
         {{ formatMoneySigned(group.deltaEuro) }}
       </span>
     </div>
     <div class="groupbar__status">
-      <SuggestionBadge :suggestion="group.suggestion" :below-min-trade="group.belowMinTrade" />
+      <SuggestionBadge
+        :suggestion="group.suggestion"
+        :below-min-trade="group.belowMinTrade"
+        :balancing="group.isBalancing"
+      />
     </div>
   </div>
 </template>
@@ -150,6 +162,10 @@ const { extraStyle } = useStatusLabels()
   }
   &__down {
     color: token(--status-out);
+  }
+  // Ausgleichsgruppe (T-163): Abweichung gewollt, keine Wertung.
+  &__neutral {
+    color: token(--text-secondary);
   }
 
   &__status {

@@ -79,7 +79,13 @@ const { formatMoney, formatMoneySigned } = usePortfolioCurrency()
       </span>
       <span
         class="groupheader__delta"
-        :class="group.deltaEuro >= 0 ? 'groupheader__delta--up' : 'groupheader__delta--down'"
+        :class="
+          group.isBalancing
+            ? 'groupheader__delta--neutral'
+            : group.deltaEuro >= 0
+              ? 'groupheader__delta--up'
+              : 'groupheader__delta--down'
+        "
       >
         {{ formatMoneySigned(group.deltaEuro) }}
       </span>
@@ -87,6 +93,7 @@ const { formatMoney, formatMoneySigned } = usePortfolioCurrency()
         <SuggestionBadge
           :suggestion="group.suggestion"
           :below-min-trade="group.belowMinTrade"
+          :balancing="group.isBalancing"
           plain
         />
       </span>
@@ -196,6 +203,10 @@ $status-column: calc(6.875rem + var(--status-badge-extra, 0rem));
     }
     &--down {
       color: token(--status-out, 0.7);
+    }
+    // Ausgleichsgruppe (T-163): Abweichung gewollt, keine Wertung.
+    &--neutral {
+      color: token(--text-secondary);
     }
   }
 

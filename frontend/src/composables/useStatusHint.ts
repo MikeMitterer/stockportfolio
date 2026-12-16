@@ -25,7 +25,8 @@ export function nearThresholds(
  *
  * Mike, 2026-10-01: keine Beispielwerte, sondern die eigenen Grenzen. Beim
  * reinen Kalendertermin gibt es weder Bänder noch →; dann erklärt ein eigener
- * Text nur den Termin.
+ * Text nur den Termin. Ausgleichspositionen (↔, T-163) erklärt in jedem
+ * Fall ein Satz am Ende.
  */
 export function useStatusHint(): ComputedRef<string> {
   const { t } = useI18n()
@@ -33,7 +34,8 @@ export function useStatusHint(): ComputedRef<string> {
 
   return computed(() => {
     const { bands, rebalancing } = settings.settings
-    if (!usesBands(rebalancing.trigger)) return t('hints.statusCalendar')
+    const balancing = t('hints.statusBalancing')
+    if (!usesBands(rebalancing.trigger)) return `${t('hints.statusCalendar')} ${balancing}`
     const { nearLower, nearUpper } = nearThresholds(bands.lowerPercent, bands.upperPercent)
     const text = t('hints.statusBands', {
       lower: percentSigned(-bands.lowerPercent),
@@ -41,6 +43,7 @@ export function useStatusHint(): ComputedRef<string> {
       nearLower: percentSigned(nearLower),
       nearUpper: percentSigned(nearUpper),
     })
-    return usesCalendar(rebalancing.trigger) ? `${text} ${t('hints.statusDueDate')}` : text
+    const due = usesCalendar(rebalancing.trigger) ? ` ${t('hints.statusDueDate')}` : ''
+    return `${text}${due} ${balancing}`
   })
 }

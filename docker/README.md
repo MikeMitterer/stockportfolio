@@ -41,7 +41,8 @@ without StockPortfolio.
 
 ## Features
 
-- Track holdings, cash and target allocations in portfolio groups.
+- Track holdings, cash and target allocations in portfolio groups. Cash and
+  money market act as balancing positions and may drift from their target.
 - Value positions in your portfolio's base currency, with currency conversion.
 - View price history, asset information and your own position notes.
 - Plan rebalancing trades using tolerance bands or a schedule.

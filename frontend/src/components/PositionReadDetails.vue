@@ -201,7 +201,16 @@ watch(
           </div>
           <div>
             <dt>{{ t('drilldown.deltaEuro') }}</dt>
-            <dd :class="row.suggestion === 'ok' ? 'position-details__ok' : 'position-details__out'">
+            <!-- Ausgleichsposition (T-163): Abweichung gewollt, deshalb ohne Farbe. -->
+            <dd
+              :class="
+                row.isBalancing
+                  ? undefined
+                  : row.suggestion === 'ok'
+                    ? 'position-details__ok'
+                    : 'position-details__out'
+              "
+            >
               {{ formatMoneySigned(deltaAmount) }}
             </dd>
           </div>
