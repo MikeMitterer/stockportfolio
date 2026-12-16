@@ -6,6 +6,7 @@ import { NDataTable, type DataTableColumns } from 'naive-ui'
 import DeltaBar from '@/components/DeltaBar.vue'
 import InfoHint from '@/components/InfoHint.vue'
 import { useStatusHint } from '@/composables/useStatusHint'
+import { useStatusLabels } from '@/composables/useStatusLabels'
 import PriceSparkline from '@/components/PriceSparkline.vue'
 import SuggestionBadge from '@/components/SuggestionBadge.vue'
 import PositionDrilldown from '@/components/PositionDrilldown.vue'
@@ -50,6 +51,7 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 const statusHint = useStatusHint()
+const { extraRem: statusExtraRem } = useStatusLabels()
 const fieldsStore = useFieldsStore()
 
 const client = inject<StockInfoClient>(STOCK_INFO_CLIENT) ?? null
@@ -338,8 +340,9 @@ const columns: ComputedRef<PositionColumn[]> = computed(() => [
     // Vorher wanderte es bei wechselnden Beschriftungen von Zeile zu Zeile.
     align: 'center',
     // Pille (2,75 rem), „min“-Zeichen daneben und Kopf mit Fragezeichen.
-    // Der Gruppenkopf (PositionGroupHeader) nutzt dieselbe Breite.
-    width: 110,
+    // Der Gruppenkopf (PositionGroupHeader) nutzt dieselbe Breite. Eigene
+    // Badge-Texte verbreitern beide um dasselbe Maß (T-161; 1 rem = 16 px).
+    width: 110 + Math.ceil(statusExtraRem.value * 16),
     render: (row) => {
       if (row.isActive) {
         return h(SuggestionBadge, {

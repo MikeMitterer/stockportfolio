@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { percent } from '@/domain/formatters'
 import { assetColor } from '@/domain/assetColors'
 import SuggestionBadge from '@/components/SuggestionBadge.vue'
+import { useStatusLabels } from '@/composables/useStatusLabels'
 import type { GroupResult } from '@/domain/rebalancing'
 
 const props = defineProps<{
@@ -27,10 +28,11 @@ const targetPosition = computed(() => ({
   left: `${(props.group.targetPercent / barMax.value) * 100}%`,
 }))
 const { formatMoney, formatMoneySigned } = usePortfolioCurrency()
+const { extraStyle } = useStatusLabels()
 </script>
 
 <template>
-  <div class="groupbar">
+  <div class="groupbar" :style="extraStyle">
     <!-- Farbpunkt + Name: die Farbe wiederholt sich in Balken und Tabelle -->
     <div class="groupbar__name">
       <span class="groupbar__dot" :style="{ backgroundColor: color }" aria-hidden="true"></span>
@@ -153,7 +155,8 @@ const { formatMoney, formatMoneySigned } = usePortfolioCurrency()
   &__status {
     display: flex;
     justify-content: flex-start;
-    width: 7rem;
+    // Eigene Badge-Texte verbreitern die Pille (T-161).
+    width: calc(7rem + var(--status-badge-extra, 0rem));
   }
 }
 </style>

@@ -517,6 +517,16 @@ export const en: MessageSchema = {
     notificationSeconds: 'Dismiss messages after (s)',
     notificationKeep: 'They stay until the cause is fixed or you dismiss them.',
     notificationAuto: 'They dismiss themselves — sooner if the cause disappears first.',
+    statusLabelsHeading: 'Status text',
+    statusLabel: {
+      buy: 'Buy (↓)',
+      sell: 'Sell (↑)',
+      hold: 'Hold (✓ and →)',
+    },
+    statusLabelPlaceholder: 'e.g. {example}',
+    statusLabelHint:
+      'Replaces the dot in the status badge; the symbol stays after it. Leave empty to keep the dot.',
+    statusLabelTooWide: 'Too wide for the status — not saved. Please shorten it.',
     themeHeading: 'Theme',
     themeNames: {
       classic: 'Classic',

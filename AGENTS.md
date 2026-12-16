@@ -373,7 +373,9 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Abweisung, Fremdwährungshinweis, normierte Linie je Zeitraum, Entfernen) und
   `own-password-check.mjs` (T-94: eigener Kennwortwechsel des Admins in der
   Benutzerverwaltung samt Abweisungen in DE und EN; normale Konten ohne
-  eigenen Wechsel). Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
+  eigenen Wechsel) und `status-label-check.mjs` (T-161: eigene Wörter im
+  Statusbadge statt des Punkts, einzeilige Statusleiste in der Mobilansicht).
+  Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
 - **Bilder für die Anleitungen** (`docs/images/`) entstehen ausschließlich

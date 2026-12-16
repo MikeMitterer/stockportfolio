@@ -9,6 +9,7 @@ import SettingsAboutTab from '@/components/SettingsAboutTab.vue'
 import SettingsCalculationTab from '@/components/SettingsCalculationTab.vue'
 import SettingsDataTab from '@/components/SettingsDataTab.vue'
 import SettingsThemeTab from '@/components/SettingsThemeTab.vue'
+import StatusLabelSetting from '@/components/StatusLabelSetting.vue'
 import { usePortfolioValuation } from '@/composables/usePortfolioValuation'
 import { useSettingsStore } from '@/stores/settings'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -180,38 +181,49 @@ watch(
       </NTabPane>
 
       <NTabPane name="notifications" :tab="t('settings.tabs.notifications')">
-        <NCard :bordered="false" class="settings__card">
-          <template #header>
-            <span class="settings__card-title">{{ t('settings.notificationsHeading') }}</span>
-          </template>
+        <div class="settings__cards">
+          <NCard :bordered="false" class="settings__card">
+            <template #header>
+              <span class="settings__card-title">{{ t('settings.notificationsHeading') }}</span>
+            </template>
 
-          <div class="settings__narrow">
-            <!--
+            <div class="settings__narrow">
+              <!--
               Meldungen sind Zustände, keine Ereignisse: Sie verschwinden ohnehin,
               sobald ihre Ursache behoben ist. Der Zähler beendet nur das Warten
               darauf — beim Eintippen von Stückzahlen stand sonst dauerhaft ein
               Kasten im Weg.
             -->
-            <label class="settings__field">
-              <span class="settings__label">{{ t('settings.notificationSeconds') }}</span>
-              <NInputNumber
-                :value="settingsStore.settings.ui.notificationSeconds"
-                :min="0"
-                :max="120"
-                :step="1"
-                @update:value="setNotificationSeconds"
-              />
-              <span class="settings__hint">
-                <template v-if="settingsStore.settings.ui.notificationSeconds === 0">
-                  {{ t('settings.notificationKeep') }}
-                </template>
-                <template v-else>
-                  {{ t('settings.notificationAuto') }}
-                </template>
-              </span>
-            </label>
-          </div>
-        </NCard>
+              <label class="settings__field">
+                <span class="settings__label">{{ t('settings.notificationSeconds') }}</span>
+                <NInputNumber
+                  :value="settingsStore.settings.ui.notificationSeconds"
+                  :min="0"
+                  :max="120"
+                  :step="1"
+                  @update:value="setNotificationSeconds"
+                />
+                <span class="settings__hint">
+                  <template v-if="settingsStore.settings.ui.notificationSeconds === 0">
+                    {{ t('settings.notificationKeep') }}
+                  </template>
+                  <template v-else>
+                    {{ t('settings.notificationAuto') }}
+                  </template>
+                </span>
+              </label>
+            </div>
+          </NCard>
+
+          <NCard :bordered="false" class="settings__card">
+            <template #header>
+              <span class="settings__card-title">{{ t('settings.statusLabelsHeading') }}</span>
+            </template>
+            <div class="settings__narrow">
+              <StatusLabelSetting />
+            </div>
+          </NCard>
+        </div>
       </NTabPane>
 
       <NTabPane name="language" :tab="t('settings.tabs.language')">

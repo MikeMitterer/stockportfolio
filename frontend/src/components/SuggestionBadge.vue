@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { NTooltip } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
+import { useStatusLabels } from '@/composables/useStatusLabels'
 import type { Suggestion } from '@/types/portfolio'
 
 const props = defineProps<{
@@ -33,7 +34,26 @@ const state = computed<'ok' | 'near' | 'buy' | 'sell'>(() => {
   return props.near ? 'near' : 'ok'
 })
 
-const label = computed(() => t(`suggestion.${state.value}`))
+const stateLabel = computed(() => t(`suggestion.${state.value}`))
+
+/**
+ * Eigenes Wort des Kontos für diese Handlungsrichtung (T-161).
+ *
+ * Leer: Der Punkt bleibt. Sonst steht das Wort an seiner Stelle vor dem
+ * Symbol, und die Pille wird für alle Badges um dieselbe Breite größer.
+ */
+const { labelFor, extraStyle } = useStatusLabels()
+const text = computed(() => labelFor(state.value))
+
+/**
+ * Zugänglicher Name und Tooltip: das eigene Wort samt Zustand.
+ *
+ * So bleibt das Wort lesbar, falls der Badge es doch einmal kürzen muss
+ * (Altbestand aus einem Backup), und der Zustand bleibt benannt.
+ */
+const label = computed(() =>
+  text.value ? `${text.value} – ${stateLabel.value}` : stateLabel.value,
+)
 
 /**
  * Statusfarbe als CSS-Variable, gesetzt am Element.
@@ -75,11 +95,12 @@ const arrow = computed(() => {
     Pille ist über alle Zeilen gleich, und genau so soll die Spalte auch
     bleiben.
   -->
-  <span class="badge" :style="{ '--badge-color': color }">
+  <span class="badge" :style="{ '--badge-color': color, ...extraStyle }">
     <!--
-      Nur Symbol und Farbe (Mike, 2026-10-01). Die Bedeutung steht als
-      zugänglicher Name und Tooltip am Badge; erklärt wird sie am
-      Fragezeichen im Spaltenkopf „Status“.
+      Symbol und Farbe (Mike, 2026-10-01), auf Wunsch mit eigenem Wort statt
+      des Punkts (T-161). Die Bedeutung steht als zugänglicher Name und
+      Tooltip am Badge; erklärt wird sie am Fragezeichen im Spaltenkopf
+      „Status“.
     -->
     <span
       class="badge__pill"
@@ -88,7 +109,8 @@ const arrow = computed(() => {
       :aria-label="label"
       :title="label"
     >
-      <span class="badge__dot" aria-hidden="true"></span>
+      <span v-if="text" class="badge__text" aria-hidden="true">{{ text }}</span>
+      <span v-else class="badge__dot" aria-hidden="true"></span>
       <span class="badge__arrow" aria-hidden="true">{{ arrow }}</span>
     </span>
 
@@ -116,8 +138,11 @@ const arrow = computed(() => {
     justify-content: center;
     gap: var(--space-1);
     // Platz für Punkt und Symbol; die Breite ist für alle Zustände gleich,
-    // damit die Spalte nicht wandert. Ein Umbruch ist nie gewollt.
-    width: 2.75rem;
+    // damit die Spalte nicht wandert. Ein Umbruch ist nie gewollt. Eigene
+    // Wörter statt des Punkts verbreitern alle Pillen gleichmäßig (T-161).
+    // Mindest- statt fester Breite: Läge die Messung des Worts doch daneben,
+    // wächst die Pille, statt Wort und Symbol über den Rahmen zu schieben.
+    min-width: calc(2.75rem + var(--status-badge-extra, 0rem));
     padding: 0.125rem var(--space-2);
     white-space: nowrap;
     border: 1px solid color-mix(in srgb, rgb(var(--badge-color)) 45%, transparent);
@@ -139,6 +164,7 @@ const arrow = computed(() => {
   // Punkt und Pfeil dürfen nicht schrumpfen: Wird die Pille eng, drückte
   // Flexbox den Punkt sonst zu einem senkrechten Strich zusammen.
   &__dot,
+  &__text,
   &__arrow {
     flex-shrink: 0;
   }
@@ -151,8 +177,16 @@ const arrow = computed(() => {
     background-color: rgb(var(--badge-color));
   }
 
+  &__text,
   &__arrow {
     line-height: 1;
+  }
+
+  // Ein sehr breites Wort wird gekürzt, statt die Spalte zu sprengen.
+  &__text {
+    max-width: var(--status-badge-text-max);
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__mark {

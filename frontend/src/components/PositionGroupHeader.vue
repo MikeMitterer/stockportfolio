@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { percent } from '@/domain/formatters'
 import { assetColor } from '@/domain/assetColors'
 import SuggestionBadge from '@/components/SuggestionBadge.vue'
+import { useStatusLabels } from '@/composables/useStatusLabels'
 import type { GroupResult } from '@/domain/rebalancing'
 
 const props = defineProps<{
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { extraStyle } = useStatusLabels()
 
 const label = computed(() => t(`groups.${props.group.group}`))
 const color = computed(() => assetColor(props.group.group))
@@ -44,7 +46,7 @@ const { formatMoney, formatMoneySigned } = usePortfolioCurrency()
   <button
     type="button"
     class="groupheader"
-    :style="{ backgroundColor: bandColor }"
+    :style="{ backgroundColor: bandColor, ...extraStyle }"
     :aria-expanded="!collapsed"
     @click="emit('toggle')"
   >
@@ -93,6 +95,11 @@ const { formatMoney, formatMoneySigned } = usePortfolioCurrency()
 </template>
 
 <style scoped lang="scss">
+// Status-Spalte der Tabelle (110 px in PositionsTable), breiter um eigene
+// Badge-Texte (T-161) — damit die Symbole im Kopf genau über denen der
+// Zeilen stehen.
+$status-column: calc(6.875rem + var(--status-badge-extra, 0rem));
+
 .groupheader {
   @include row(0.625rem);
   width: 100%;
@@ -144,9 +151,8 @@ const { formatMoney, formatMoneySigned } = usePortfolioCurrency()
 
   &__figures {
     display: grid;
-    // Letzte Spalte = Status-Spalte der Tabelle (110 px in PositionsTable),
-    // damit die Symbole im Kopf genau über denen der Zeilen stehen.
-    grid-template-columns: 6.5rem 6.875rem;
+    // Letzte Spalte = Status-Spalte der Tabelle.
+    grid-template-columns: 6.5rem $status-column;
     gap: var(--space-2);
     align-items: center;
     margin-left: auto;
@@ -154,10 +160,10 @@ const { formatMoney, formatMoneySigned } = usePortfolioCurrency()
     opacity: 0.8;
 
     @include up(sm) {
-      grid-template-columns: 6.5rem 6rem 6.875rem;
+      grid-template-columns: 6.5rem 6rem $status-column;
     }
     @include up(md) {
-      grid-template-columns: 8rem 6.5rem 6rem 6.875rem;
+      grid-template-columns: 8rem 6.5rem 6rem $status-column;
     }
 
     > span {
