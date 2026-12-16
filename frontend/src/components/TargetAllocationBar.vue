@@ -7,7 +7,9 @@ const { t } = useI18n()
 
 /**
  * Zeigt, wie viel des Depots bereits per Ziel-Anteil verplant ist.
- * Über 100 % widersprechen sich die Ziele — dann schlägt der Balken auf Rot um.
+ * Nur bei 100 % ist der Balken grün. Darunter ist die Verteilung
+ * unvollständig, darüber widersprechen sich die Ziele — beides ist rot
+ * (T-162); über 100 % kommt der Überhang am Ende dazu.
  */
 const props = defineProps<{
   sum: number
@@ -23,9 +25,9 @@ const overflowWidth = computed(() => (props.exceeded ? `${Math.min(100, props.su
 const isComplete = computed(() => !props.exceeded && Math.abs(props.sum - 100) < 0.01)
 
 /** Zustand der Verteilung — trägt Farbe für Balken und Zahl. */
-const state = computed<'exceeded' | 'complete' | 'open'>(() => {
+const state = computed<'exceeded' | 'complete' | 'under'>(() => {
   if (props.exceeded) return 'exceeded'
-  return isComplete.value ? 'complete' : 'open'
+  return isComplete.value ? 'complete' : 'under'
 })
 </script>
 
@@ -76,14 +78,12 @@ const state = computed<'exceeded' | 'complete' | 'open'>(() => {
     left: 0;
     border-radius: var(--radius-full);
 
-    &--exceeded {
+    &--exceeded,
+    &--under {
       background-color: token(--status-out, 0.7);
     }
     &--complete {
       background-color: token(--status-ok, 0.6);
-    }
-    &--open {
-      background-color: token(--accent, 0.5);
     }
   }
 
@@ -105,7 +105,7 @@ const state = computed<'exceeded' | 'complete' | 'open'>(() => {
     &--complete {
       color: token(--status-ok);
     }
-    &--open {
+    &--under {
       @include muted(null);
     }
   }

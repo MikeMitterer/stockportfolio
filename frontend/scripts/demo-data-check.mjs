@@ -15,10 +15,14 @@
 //   5. Der Reiter „Informationen“ einer offenen Position bleibt offen, wenn
 //      der Live-Abgleich nach 30 Sekunden das Depot neu liefert (T-83). Dieser
 //      Schritt wartet deshalb gut eine halbe Minute.
-//   6. Die Statusseite nennt die StockInfo-Adresse, die der Server nutzt
+//   6. Der Balken „Ziel-Verteilung“ auf der Übersicht ist bei 100 % grün und
+//      rot, sobald die Ziele darunter oder darüber liegen — in beiden Fällen
+//      dieselbe Farbe (T-162). Dazu wird ein Ziel um einen Prozentpunkt
+//      gesenkt, dann gehoben und am Ende zurückgesetzt.
+//   7. Die Statusseite nennt die StockInfo-Adresse, die der Server nutzt
 //      (Umgebungsvariable STOCKINFO_URL, Vorgabe: StockInfo des Teststacks), und meldet den
 //      Dienst als erreichbar.
-//   7. Der Browser fragt während des ganzen Laufs nur StockPortfolio an, nie
+//   8. Der Browser fragt während des ganzen Laufs nur StockPortfolio an, nie
 //      StockInfo direkt (T-82: Weiterleitung über den eigenen Server).
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
@@ -83,7 +87,7 @@ function parseGerman(text) {
   return Number((text.match(/[\d.]+,\d+/)?.[0] ?? '').replaceAll('.', '').replace(',', '.'))
 }
 
-/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 7). */
+/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 8). */
 const foreignRequests = new Set()
 
 const browser = await chromium.launch({
@@ -337,7 +341,61 @@ try {
     fail(tabLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // 6 · Statusseite: Adresse des Servers, Dienst erreichbar.
+  // 6 · Ziel-Verteilung: grün bei 100 %, rot darunter wie darüber (T-162).
+  const allocationLabel = 'Ziel-Verteilung'
+  try {
+    await page.goto(`${origin}/#/`)
+    const targetCell = page.locator('td[data-col-key="targetPercent"] .inline-number').first()
+    await targetCell.waitFor({ timeout: 20000 })
+    const original = parseGerman(await targetCell.innerText())
+    /** Setzt das erste Ziel und liefert Summe, Balkenfarbe und Überhang. */
+    async function allocationAt(target) {
+      await targetCell.locator('.inline-number__display').click()
+      const field = targetCell.locator('.inline-number__field')
+      await field.fill(String(target))
+      await field.press('Enter')
+      await page.waitForLoadState('networkidle')
+      await page.waitForFunction(
+        (expected) => {
+          const shown = document.querySelector('.allocation__value')?.textContent ?? ''
+          return shown.includes(expected)
+        },
+        `${String(100 + target - original).replace('.', ',')}`,
+        { timeout: 10000 },
+      )
+      return page.locator('.allocation').evaluate((element) => ({
+        sum: element.querySelector('.allocation__value')?.textContent?.trim(),
+        fill: window.getComputedStyle(element.querySelector('.allocation__fill')).backgroundColor,
+        overflow: Boolean(element.querySelector('.allocation__overflow')),
+      }))
+    }
+    const complete = await allocationAt(original)
+    const under = await allocationAt(original - 1)
+    if (imageDir)
+      await page
+        .locator('.allocation')
+        .screenshot({ path: resolve(imageDir, 'allocation-under.png') })
+    const over = await allocationAt(original + 1)
+    await allocationAt(original)
+    if (under.fill !== over.fill) {
+      fail(
+        allocationLabel,
+        `unter 100 % ${under.fill}, über 100 % ${over.fill} — nicht dieselbe Farbe`,
+      )
+    }
+    if (under.fill === complete.fill)
+      fail(allocationLabel, `unter 100 % wie bei 100 % (${complete.fill})`)
+    if (under.overflow || !over.overflow) fail(allocationLabel, 'Überhang nur über 100 % erwartet')
+    if (passed(allocationLabel)) {
+      console.log(
+        `OK  ${allocationLabel}: ${complete.sum} ${complete.fill}, ${under.sum} und ${over.sum} ${under.fill}`,
+      )
+    }
+  } catch (error) {
+    fail(allocationLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 7 · Statusseite: Adresse des Servers, Dienst erreichbar.
   const statusLabel = 'Statusseite'
   try {
     await page.goto(`${origin}/#/status`)
@@ -362,7 +420,7 @@ try {
   await browser.close()
 }
 
-// 7 · Nur Anfragen an StockPortfolio — auch nach einem Abbruch ausgewertet,
+// 8 · Nur Anfragen an StockPortfolio — auch nach einem Abbruch ausgewertet,
 // denn gerade eine direkte StockInfo-Anfrage lässt die Seite scheitern.
 const requestLabel = 'Anfragen des Browsers'
 for (const entry of foreignRequests) fail(requestLabel, `nicht an StockPortfolio: ${entry}`)
