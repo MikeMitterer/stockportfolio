@@ -124,11 +124,10 @@ fest (Vorlage: `.env.example`):
 | `local` (Vorgabe, auch ohne Eintrag) | startet StockInfo aus `../StockInfo` oder benutzt ein laufendes mit |
 | `remote` | startet kein StockInfo; die Konto-API spricht das installierte unter `STOCKINFO_API_URL` an, etwa auf Unraid |
 
-Mit `remote` prüft `make dev-up` vorher dessen `/health` und bricht ab, wenn
-es nicht antwortet; `make dev-down` lässt es unberührt. `make hints` nennt dann
-dieselbe Adresse für StockInfo-API und Dashboard, weil der Container beides
-ausliefert. `make hints` nennt die Adressen aller Dienste des Stacks: App,
-Konto-API, StockInfo-API samt API-Doku und StockInfo-Dashboard.
+Mit `remote` prüft `make dev-up` vorher den Endpunkt `/health` von StockInfo
+und bricht ab, wenn er nicht antwortet. `make dev-down` lässt StockInfo in
+diesem Modus weiterlaufen. `make hints` zeigt die Adressen der App, der
+Konto-API, der StockInfo-API samt API-Doku und des StockInfo-Dashboards.
 
 Antwortet StockInfo nach 60 Sekunden nicht, bricht `make dev-up` ab und nennt
 die Befehle für StockInfos Logs und Einrichtung. Den Ablauf übernimmt
