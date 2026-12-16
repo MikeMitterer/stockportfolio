@@ -34,7 +34,7 @@ const state = computed<'ok' | 'near' | 'buy' | 'sell'>(() => {
   return props.near ? 'near' : 'ok'
 })
 
-const label = computed(() => t(`suggestion.${state.value}`))
+const stateLabel = computed(() => t(`suggestion.${state.value}`))
 
 /**
  * Eigenes Wort des Kontos für diese Handlungsrichtung (T-161).
@@ -44,6 +44,16 @@ const label = computed(() => t(`suggestion.${state.value}`))
  */
 const { labelFor, extraStyle } = useStatusLabels()
 const text = computed(() => labelFor(state.value))
+
+/**
+ * Zugänglicher Name und Tooltip: das eigene Wort samt Zustand.
+ *
+ * So bleibt das Wort lesbar, falls der Badge es doch einmal kürzen muss
+ * (Altbestand aus einem Backup), und der Zustand bleibt benannt.
+ */
+const label = computed(() =>
+  text.value ? `${text.value} – ${stateLabel.value}` : stateLabel.value,
+)
 
 /**
  * Statusfarbe als CSS-Variable, gesetzt am Element.

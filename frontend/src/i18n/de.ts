@@ -548,7 +548,8 @@ export const de = {
     },
     statusLabelPlaceholder: 'z. B. {example}',
     statusLabelHint:
-      'Ersetzt den Punkt im Status-Badge, das Symbol bleibt dahinter. Sehr breite Wörter werden gekürzt. Leer lassen, um den Punkt zu behalten.',
+      'Ersetzt den Punkt im Status-Badge, das Symbol bleibt dahinter. Leer lassen, um den Punkt zu behalten.',
+    statusLabelTooWide: 'Zu breit für den Status — nicht gespeichert. Bitte kürzer.',
     themeHeading: 'Theme',
     themeNames: {
       classic: 'Classic',

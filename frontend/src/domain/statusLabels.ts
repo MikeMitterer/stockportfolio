@@ -43,13 +43,16 @@ export const STATUS_LABEL_MAX_LENGTH = 10
 const REM_PER_CHAR = 0.5
 
 /**
- * Größte Breite eines Worts im Badge in rem; Breiteres wird mit … gekürzt.
+ * Größte Breite eines Worts im Badge in rem.
  *
- * Zehn Zeichen sind nicht gleich breit: „Verkaufen“ braucht knapp 4 rem,
- * zehn chinesische Zeichen fast 8. So breit kann die Statusspalte nicht
- * werden, ohne die Tabelle zusammenzudrücken (T-161, R1-F1).
+ * Zehn Zeichen sind nicht gleich breit: Zehn chinesische Zeichen oder
+ * Großbuchstaben brauchen fast doppelt so viel Platz wie „Verkaufen“. Breiter
+ * als diese Grenze kann die Statusspalte bei 1440 px nicht werden, ohne dass
+ * die Tabelle waagrecht scrollt (T-161, R1-F1, R2-F1). Die Einstellungen
+ * nehmen deshalb nur Wörter an, die hineinpassen; der Badge kürzt nur noch
+ * Altbestand aus einem Backup.
  */
-export const STATUS_LABEL_MAX_REM = 4.5
+export const STATUS_LABEL_MAX_REM = 4
 
 /** Breite des Punkts, den ein Text ersetzt (siehe `.badge__dot`). */
 const DOT_REM = 0.375

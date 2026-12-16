@@ -9,12 +9,15 @@
 //      Skript trägt die drei Wörter ein.
 //   4. Tabelle (1440 px): Jeder Badge zeigt Wort und passendes Symbol
 //      (Buy ↓, Sell ↑, Hold ✓ oder →), keinen Punkt. Alle Pillen sind gleich
-//      breit, Wort und Symbol liegen im Rahmen, die Pillen im Gruppenkopf
-//      stehen über denen der Zeilen, und die Tabelle scrollt nicht waagrecht.
+//      breit, Wort und Symbol liegen ungekürzt im Rahmen, die Pillen im
+//      Gruppenkopf stehen über denen der Zeilen, und keine der Tabellen ist
+//      breiter als ihr sichtbarer Bereich.
 //   5. Mobil (390 und 320 px): Karten zeigen die Wörter im Rahmen, die
 //      Statusleiste bleibt einzeilig.
-//   6. Dasselbe mit Wörtern an der erlaubten Länge: zehn chinesische Zeichen
-//      und zehn W (R1-F1).
+//   6. Dasselbe mit breiten Wörtern bis zur erlaubten Länge: „NACHKAUFEN“,
+//      „TEILVERK.“ und „ABWARTEN“ (R2-F1), dann zehn chinesische Zeichen, zehn
+//      W und „Verkaufen“ (R1-F1). Was nicht ungekürzt passt, weist das Feld
+//      mit Hinweis ab; dann bleibt der Punkt. „Verkaufen“ muss passen.
 //   7. Nach dem Leeren der Felder steht wieder der Punkt.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
@@ -57,9 +60,14 @@ const fields = [
 
 /** Wörter je Durchgang, in der Reihenfolge der Felder. */
 const exampleWords = ['Buy', 'Sell', 'Hold']
+/** Breite deutsche Wörter in Großbuchstaben aus dem Review (R2-F1). */
+const capitalWords = ['NACHKAUFEN', 'TEILVERK.', 'ABWARTEN']
 // Zehn Zeichen sind die erlaubte Länge; chinesische Zeichen und W sind die
-// breitesten ihrer Schrift (R1-F1).
-const widestWords = ['价格低于目标建议买入', 'WWWWWWWWWW', 'Hold']
+// breitesten ihrer Schrift (R1-F1). „Verkaufen“ ist das längste übliche Wort.
+const widestWords = ['价格低于目标建议买入', 'WWWWWWWWWW', 'Verkaufen']
+/** Was das Feld abweisen beziehungsweise annehmen muss. */
+const mustReject = ['NACHKAUFEN', '价格低于目标建议买入', 'WWWWWWWWWW']
+const mustAccept = [...exampleWords, 'Verkaufen']
 
 const failures = []
 function fail(label, message) {
@@ -98,16 +106,46 @@ try {
       .first()
   }
 
-  /** Setzt die drei Felder; ohne Wörter bleiben sie leer, also mit Punkt. */
-  async function setWords(words = ['', '', '']) {
+  /**
+   * Setzt die drei Felder und liefert, was gespeichert ist.
+   *
+   * Ein abgewiesenes Wort muss das Feld markieren; gespeichert bleibt dann
+   * das vorherige Wort.
+   */
+  async function setWords(label, words = ['', '', '']) {
     await page.goto(`${origin}/#/settings?tab=notifications`)
     for (const [index, entry] of fields.entries()) {
       const input = fieldInput(entry)
       await input.waitFor({ timeout: 10000 })
       await input.fill(words[index])
+      const field = page.locator('label.settings__field').filter({ hasText: entry.field }).first()
+      const rejected = await field.getByText('Zu breit für den Status').isVisible()
+      const marked = await field
+        .locator('.n-input')
+        .first()
+        .evaluate((element) => element.classList.contains('n-input--warning-status'))
+      if (rejected !== marked) fail(label, `Feld „${entry.field}“: Hinweis und Markierung uneins`)
+      if (rejected && mustAccept.includes(words[index])) {
+        fail(label, `„${words[index]}“ abgewiesen, muss aber passen`)
+      }
+      if (!rejected && mustReject.includes(words[index])) {
+        fail(label, `„${words[index]}“ angenommen, passt aber nicht ungekürzt`)
+      }
     }
-    // Gespeichert wird bei jeder Eingabe; auf die letzte Antwort warten.
+    // Gespeichert wird bei jeder Eingabe; auf die letzte Antwort warten. Nach
+    // dem Verlassen zeigt jedes Feld, was gespeichert ist — ein abgewiesenes
+    // Wort weicht dem zuvor gespeicherten.
+    await page.locator('h1').first().click()
     await page.waitForLoadState('networkidle')
+    const saved = []
+    for (const [index, entry] of fields.entries()) {
+      const value = await fieldInput(entry).inputValue()
+      if (mustReject.includes(words[index]) && value === words[index]) {
+        fail(label, `„${value}“ gespeichert, passt aber nicht ungekürzt`)
+      }
+      saved.push(value)
+    }
+    return saved
   }
 
   /** Text, Punkt und Breite aller Badges in der Tabelle. */
@@ -118,6 +156,11 @@ try {
         word: pill.querySelector('.badge__text')?.textContent?.trim() ?? '',
         arrow: pill.querySelector('.badge__arrow')?.textContent?.trim() ?? '',
         dot: Boolean(pill.querySelector('.badge__dot')),
+        // Mit … gekürzt: Das Wort braucht mehr Platz, als es hat.
+        truncated: (() => {
+          const word = pill.querySelector('.badge__text')
+          return Boolean(word) && word.scrollWidth > word.clientWidth
+        })(),
         width: Math.round(pill.getBoundingClientRect().width),
         // Wort und Symbol innerhalb des Rahmens (halbes Pixel Spielraum).
         outside: [...pill.children].some((child) => {
@@ -129,14 +172,23 @@ try {
     )
   }
 
-  /** Jeder Badge: Wort mit passendem Symbol, ohne Punkt, im Rahmen. */
-  function checkWords(label, badges, words) {
+  /**
+   * Jeder Badge: das gespeicherte Wort seiner Richtung ungekürzt im Rahmen,
+   * oder der Punkt, wo kein Wort gespeichert ist. Die Richtung folgt aus dem
+   * Symbol.
+   */
+  function checkWords(label, badges, saved) {
     if (badges.length === 0) fail(label, 'keine Badges')
     for (const badge of badges) {
-      const entry = fields[words.indexOf(badge.word)]
-      if (!entry || !entry.arrows.includes(badge.arrow) || badge.dot) {
-        fail(label, `Badge „${badge.text}“ passt nicht zu Wort und Symbol`)
+      const index = fields.findIndex((entry) => entry.arrows.includes(badge.arrow))
+      const expected = saved[index] ?? ''
+      const matches = expected
+        ? badge.word === expected && !badge.dot
+        : badge.dot && badge.word === ''
+      if (index < 0 || !matches) {
+        fail(label, `Badge „${badge.text}“ statt „${expected || 'Punkt'}“ vor ${badge.arrow}`)
       }
+      if (badge.truncated) fail(label, `Badge „${badge.text}“ ist gekürzt`)
       if (badge.outside) fail(label, `Badge „${badge.text}“ ragt über den Rahmen`)
     }
   }
@@ -149,11 +201,26 @@ try {
     checkWords(label, rows, words)
     const widths = [...new Set(rows.map((badge) => badge.width))]
     if (widths.length !== 1) fail(label, `Pillen unterschiedlich breit: ${widths.join(', ')} px`)
-    const overflow = await page
-      .locator('.n-data-table-base-table-body')
-      .first()
-      .evaluate((element) => element.scrollWidth - element.clientWidth)
-    if (overflow > 1) fail(label, `Tabelle scrollt waagrecht um ${overflow} px`)
+    // Jede Gruppentabelle: Inhalt nicht breiter als ihr sichtbarer Bereich.
+    // Gemessen am Scroll-Container der Tabelle; ragt eine Zelle hinaus, wird
+    // er breiter als sichtbar, auch ohne Bildlaufleiste.
+    const overflows = await page
+      .locator('.n-data-table')
+      .evaluateAll((tables) =>
+        tables.map((table) =>
+          Math.max(
+            0,
+            ...[
+              table,
+              ...table.querySelectorAll('.n-scrollbar-container, .n-data-table-base-table-body'),
+            ].map((element) => element.scrollWidth - element.clientWidth),
+          ),
+        ),
+      )
+    if (overflows.length === 0) fail(label, 'keine Tabelle')
+    for (const overflow of overflows) {
+      if (overflow > 1) fail(label, `Tabelle um ${overflow} px breiter als sichtbar`)
+    }
     await checkAlignment(label)
     report(label)
     if (imageDir && image) {
@@ -246,16 +313,12 @@ try {
     page.locator('.n-popconfirm__action button').last().click(),
   ])
   await page.waitForLoadState('networkidle')
-  await setWords()
+  await setWords('Ausgangszustand')
 
   // 2 · Ohne Wörter: Punkt wie bisher.
   await openDashboard()
   const plainLabel = 'Ohne Wörter'
-  const plain = await readBadges('td .badge__pill')
-  if (plain.length === 0) fail(plainLabel, 'keine Badges in der Tabelle')
-  if (plain.some((badge) => !badge.dot || badge.word)) {
-    fail(plainLabel, `Badge ohne Punkt oder mit Wort: ${JSON.stringify(plain)}`)
-  }
+  checkWords(plainLabel, await readBadges('td .badge__pill'), ['', '', ''])
   await checkAlignment(plainLabel)
   report(plainLabel)
 
@@ -273,8 +336,8 @@ try {
       )
     }
   }
+  const exampleSaved = await setWords(settingsLabel, exampleWords)
   report(settingsLabel)
-  await setWords(exampleWords)
   if (imageDir) {
     await page
       .locator('.n-tab-pane')
@@ -283,33 +346,35 @@ try {
   }
 
   // 4 und 5 · Buy, Sell, Hold in Tabelle und mobil.
-  await checkTable('Tabelle mit Wörtern', exampleWords, 'table.png')
+  await checkTable('Tabelle mit Wörtern', exampleSaved, 'table.png')
   for (const width of mobileWidths) {
-    await checkMobile(`Mobil ${width} px`, exampleWords, width, `mobile-${width}.png`)
+    await checkMobile(`Mobil ${width} px`, exampleSaved, width, `mobile-${width}.png`)
   }
 
-  // 6 · Wörter an der erlaubten Länge.
-  await page.setViewportSize(viewport)
-  await setWords(widestWords)
-  await checkTable('Tabelle mit breitesten Wörtern', widestWords, 'table-widest.png')
-  for (const width of mobileWidths) {
-    await checkMobile(
-      `Mobil ${width} px mit breitesten Wörtern`,
-      widestWords,
-      width,
-      `mobile-${width}-widest.png`,
+  // 6 · Breite Wörter bis zur erlaubten Länge.
+  for (const [name, words] of [
+    ['Großbuchstaben', capitalWords],
+    ['breitesten Wörtern', widestWords],
+  ]) {
+    await page.setViewportSize(viewport)
+    const saved = await setWords(`Felder mit ${name}`, words)
+    report(`Felder mit ${name}`)
+    await checkTable(
+      `Tabelle mit ${name}`,
+      saved,
+      `table-${words === capitalWords ? 'capitals' : 'widest'}.png`,
     )
+    for (const width of mobileWidths) {
+      await checkMobile(`Mobil ${width} px mit ${name}`, saved, width)
+    }
   }
 
   // 7 · Felder leeren: wieder der Punkt.
   await page.setViewportSize(viewport)
-  await setWords()
-  await openDashboard()
   const resetLabel = 'Nach dem Leeren'
-  const reset = await readBadges('td .badge__pill')
-  if (reset.some((badge) => !badge.dot || badge.word)) {
-    fail(resetLabel, 'Badge ohne Punkt oder mit Wort')
-  }
+  await setWords(resetLabel)
+  await openDashboard()
+  checkWords(resetLabel, await readBadges('td .badge__pill'), ['', '', ''])
   report(resetLabel)
 } catch (error) {
   fail('Ablauf', String(error.message).split('\n')[0])

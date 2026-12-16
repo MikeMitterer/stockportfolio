@@ -70,6 +70,12 @@ function measureLabelRem(text: string): number {
   return rem
 }
 
+/** Ob ein Wort ungekürzt in den Badge passt (Einstellungen, R2-F1). */
+export function fitsStatusBadge(text: string): boolean {
+  const trimmed = text.trim()
+  return trimmed.length === 0 || measureLabelRem(trimmed) <= STATUS_LABEL_MAX_REM
+}
+
 /**
  * Eigene Badge-Texte des Kontos samt der Breite, die sie brauchen (T-161).
  *

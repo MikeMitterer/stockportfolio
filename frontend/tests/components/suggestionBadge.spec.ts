@@ -55,8 +55,9 @@ describe('Status-Badge', () => {
     expect(pill('ok').text()).toBe('Hold✓')
     expect(pill('ok', { near: true }).text()).toBe('Hold→')
     expect(pill('buy').find('.badge__dot').exists()).toBe(false)
-    // Der zugängliche Name bleibt der übersetzte Zustand.
-    expect(pill('buy').attributes('aria-label')).toBe('Unter Ziel')
+    // Zugänglicher Name und Tooltip nennen Wort und übersetzten Zustand.
+    expect(pill('buy').attributes('aria-label')).toBe('Buy – Unter Ziel')
+    expect(pill('buy').attributes('title')).toBe('Buy – Unter Ziel')
   })
 
   it('behält den Punkt, wo kein Wort eingetragen ist', () => {

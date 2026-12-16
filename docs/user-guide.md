@@ -73,7 +73,8 @@ Vor dem Symbol im **Status** steht ein farbiger Punkt. Unter
 _Einstellungen → Meldungen_ ersetzt ein eigenes Wort den Punkt, je eines für
 Kaufen (↓), Verkaufen (↑) und Halten (✓ und →), etwa _Buy_, _Sell_ und _Hold_.
 Die Wörter gelten für dein Konto in jedem Browser. Ein leeres Feld behält den
-Punkt; sehr breite Wörter werden im Badge mit „…“ gekürzt.
+Punkt. Ein Wort, das nicht ungekürzt in den Status passt, nimmt das Feld nicht
+an und sagt das; der Tooltip am Badge nennt Wort und Zustand.
 
 Die Spalte **Position** zeigt Ticker und ISIN, getrennt durch einen senkrechten
 Strich, wenn StockInfo beide liefert. Bei Instrumenten nur mit ISIN erscheint

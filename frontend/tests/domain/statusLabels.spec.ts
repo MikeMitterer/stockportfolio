@@ -20,7 +20,7 @@ describe('Breite eigener Status-Wörter', () => {
     expect(extra).toBeCloseTo(1.5)
   })
 
-  it('begrenzt die Breite; breitere Wörter kürzt der Badge', () => {
+  it('begrenzt die Breite für Altbestand, den der Badge kürzen muss', () => {
     const extra = statusBadgeExtraRem({ buy: '价格低于目标建议买入', sell: '', hold: '' }, () => 8)
     expect(extra).toBeCloseTo(STATUS_LABEL_MAX_REM - 0.375 + 0.125)
   })

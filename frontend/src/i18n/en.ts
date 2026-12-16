@@ -525,7 +525,8 @@ export const en: MessageSchema = {
     },
     statusLabelPlaceholder: 'e.g. {example}',
     statusLabelHint:
-      'Replaces the dot in the status badge; the symbol stays after it. Very wide words are shortened. Leave empty to keep the dot.',
+      'Replaces the dot in the status badge; the symbol stays after it. Leave empty to keep the dot.',
+    statusLabelTooWide: 'Too wide for the status — not saved. Please shorten it.',
     themeHeading: 'Theme',
     themeNames: {
       classic: 'Classic',
