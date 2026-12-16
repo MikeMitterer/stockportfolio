@@ -360,8 +360,9 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   in DE und EN, dazu die Handelstabelle mit Bandkursen, gekürztem Kopf und
   ohne waagrechtes Scrollen) und `demo-data-check.mjs` (lesbare Demodaten aus
   `--demo-details`: spielt das Backup-Testdepot ein, prüft Assets-Übersicht
-  und Zusatzinformationen aller Positionen, auch nach „Aktualisieren“, und
-  dass ein offener Reiter den Live-Abgleich übersteht) und `stockinfo-proxy-check.mjs` (T-82:
+  und Zusatzinformationen aller Positionen, auch nach „Aktualisieren“,
+  dass ein offener Reiter den Live-Abgleich übersteht und dass der Balken
+  „Ziel-Verteilung“ nur bei 100 % grün und sonst rot ist) und `stockinfo-proxy-check.mjs` (T-82:
   StockInfo über den eigenen Server; Kursverlauf, Aktualisieren,
   Statusseite, jedes Muster der Freigabeliste aus
   `api/src/stockinfo/proxy.ts` mit 200, 401 ohne Sitzung, 404 außerhalb der
