@@ -246,7 +246,7 @@ export const de = {
     sell: 'Über Ziel',
     ok: 'OK',
     near: 'Knapp an der Grenze',
-    balance: 'Ausgleichsposition – Abweichung erlaubt',
+    rebalancingOff: 'Rebalancing aus – Abweichung erlaubt',
     belowMinTradeMark: 'min',
     belowMinTrade: 'Außerhalb des Bandes, aber unter dem Mindest-Handelsvolumen.',
   },
@@ -303,9 +303,9 @@ export const de = {
     displayName: 'Bezeichnung',
     group: 'Gruppe',
     enabled: 'Aktiv',
-    balancing: 'Ausgleichsposition',
-    balancingHint:
-      'Dient zum Rebalancen und darf vom Ziel abweichen: kein ↓/↑, nur ↔. Ziel und Rechnung bleiben. Bei Cash und Geldmarkt von selbst an.',
+    rebalancing: 'Rebalancing',
+    rebalancingHint:
+      'Aus: Die Position darf vom Ziel abweichen, etwa weil sie zum Rebalancen dient – kein ↓/↑, nur ↔. Ziel und Rechnung bleiben. Bei Cash und Geldmarkt von selbst aus.',
   },
   bands: {
     lower: 'Lower Band',
@@ -894,8 +894,8 @@ export const de = {
     statusBands:
       '↓ unter, ↑ über dem Ziel, jeweils außerhalb deiner Bänder ({lower} / {upper} relativ zum Ziel). ✓ innerhalb der Bänder. → noch im Band, aber nahe der Grenze: zwischen {lower} und {nearLower} sowie zwischen {nearUpper} und {upper}. ✓ mit „min“: außerhalb des Bands, Betrag unter dem Mindest-Handelsvolumen.',
     statusDueDate: 'An einem fälligen Termin zählt jede Abweichung vom Ziel.',
-    statusBalancing:
-      '↔ Ausgleichsposition: dient zum Rebalancen und darf abweichen, etwa Cash und Geldmarkt. Einstellbar im Bearbeiten-Dialog der Position.',
+    statusRebalancingOff:
+      '↔ Rebalancing aus: Die Position darf abweichen, etwa Cash und Geldmarkt. Einstellbar im Bearbeiten-Dialog der Position.',
     statusCalendar:
       '↓ unter, ↑ über dem Ziel: an einem fälligen Termin bei jeder Abweichung. ✓ kein Termin fällig oder genau im Ziel. ✓ mit „min“: Betrag unter dem Mindest-Handelsvolumen.',
     baseCurrency:

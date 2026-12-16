@@ -235,9 +235,9 @@ export function computeTradePlan(
           percentAfter < lowerPct ? 'lower' : percentAfter > upperPct ? 'upper' : null,
         // Dieselbe Mindestgröße wie im Dashboard: Sonst meldet die Simulation
         // „Buy" für einen Betrag, für den die Übersicht daneben „OK" sagt.
-        // Ausgleichspositionen melden auch nach dem Trade nichts (T-163).
-        suggestionAfter: row.isBalancing ? 'ok' : verdict.suggestion,
-        belowMinTradeAfter: row.isBalancing ? false : verdict.belowMinTrade,
+        // Rebalancing aus: auch nach dem Trade kein Signal (T-164).
+        suggestionAfter: row.rebalancingEnabled ? verdict.suggestion : 'ok',
+        belowMinTradeAfter: row.rebalancingEnabled ? verdict.belowMinTrade : false,
         deviationAfter: percentAfter - target,
         relativeDeviationAfter: target === 0 ? 0 : ((percentAfter - target) * 100) / target,
         inBandAfter: percentAfter >= lowerPct && percentAfter <= upperPct,

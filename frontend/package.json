@@ -20,7 +20,7 @@
     "check:setup-dialog": "node scripts/setup-dialog-check.mjs",
     "check:reference-index": "node scripts/reference-index-check.mjs",
     "check:own-password": "node scripts/own-password-check.mjs",
-    "check:balancing": "node scripts/balancing-check.mjs",
+    "check:rebalancing-switch": "node scripts/rebalancing-switch-check.mjs",
     "check:status-labels": "node scripts/status-label-check.mjs",
     "lint": "eslint . --cache",
     "lint:fix": "eslint . --fix",

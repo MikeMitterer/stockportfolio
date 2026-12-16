@@ -26,16 +26,16 @@ const props = defineProps<{
    */
   belowMinTrade?: boolean
   /**
-   * Ausgleichsposition (T-163): Die Abweichung ist gewollt. Statt ↓/↑/→ steht
+   * Rebalancing aus (T-164): Die Abweichung ist gewollt. Statt ↓/↑/→ steht
    * ein neutrales ↔ in ruhiger Farbe, ohne eigenes Wort.
    */
-  balancing?: boolean
+  rebalancingOff?: boolean
 }>()
 
 const { t } = useI18n()
 
-const state = computed<'ok' | 'near' | 'buy' | 'sell' | 'balance'>(() => {
-  if (props.balancing) return 'balance'
+const state = computed<'ok' | 'near' | 'buy' | 'sell' | 'rebalancingOff'>(() => {
+  if (props.rebalancingOff) return 'rebalancingOff'
   if (props.suggestion !== 'ok') return props.suggestion
   return props.near ? 'near' : 'ok'
 })
@@ -49,8 +49,8 @@ const stateLabel = computed(() => t(`suggestion.${state.value}`))
  * Symbol, und die Pille wird für alle Badges um dieselbe Breite größer.
  */
 const { labelFor, extraStyle } = useStatusLabels()
-// Die eigenen Wörter benennen Handlungsrichtungen; eine Ausgleichsposition hat keine.
-const text = computed(() => (state.value === 'balance' ? '' : labelFor(state.value)))
+// Die eigenen Wörter benennen Handlungsrichtungen; ohne Rebalancing gibt es keine.
+const text = computed(() => (state.value === 'rebalancingOff' ? '' : labelFor(state.value)))
 
 /**
  * Zugänglicher Name und Tooltip: das eigene Wort samt Zustand.
@@ -77,7 +77,7 @@ const color = computed(() => {
       return 'var(--status-out)'
     case 'near':
       return 'var(--status-near)'
-    case 'balance':
+    case 'rebalancingOff':
       return 'var(--text-secondary)'
     default:
       return 'var(--status-ok)'
@@ -92,7 +92,7 @@ const arrow = computed(() => {
       return '↑'
     case 'near':
       return '→'
-    case 'balance':
+    case 'rebalancingOff':
       return '↔'
     default:
       return '✓'

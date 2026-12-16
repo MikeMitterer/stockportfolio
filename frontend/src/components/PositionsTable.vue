@@ -325,7 +325,7 @@ const columns: ComputedRef<PositionColumn[]> = computed(() => [
             relativePercent: row.relativeDeltaPercent,
             suggestion: row.suggestion,
             near: row.isNearBand,
-            balancing: row.isBalancing,
+            rebalancingOff: !row.rebalancingEnabled,
           })
         : h('span', { class: 'cell-empty' }, '—'),
   },
@@ -350,7 +350,7 @@ const columns: ComputedRef<PositionColumn[]> = computed(() => [
           suggestion: row.suggestion,
           near: row.isNearBand,
           belowMinTrade: row.belowMinTrade,
-          balancing: row.isBalancing,
+          rebalancingOff: !row.rebalancingEnabled,
         })
       }
       return h(

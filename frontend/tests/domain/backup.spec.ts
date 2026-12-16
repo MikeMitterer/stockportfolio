@@ -125,15 +125,15 @@ describe('parseBackup — der gute Fall', () => {
   it('verliert beim Roundtrip keine Position', () => {
     // Das ist der eigentliche Zweck der Datei: Was hineingeht, kommt heraus.
     const portfolio = makePortfolio([
-      makePosition({ id: 'a', symbol: 'A.DE', notes: 'Kernanlage', balancing: true }),
-      // Abweichung von der Vorgabe der Gruppe bleibt erhalten (T-163).
+      makePosition({ id: 'a', symbol: 'A.DE', notes: 'Kernanlage', rebalancing: false }),
+      // Abweichung von der Vorgabe der Gruppe bleibt erhalten (T-164).
       makePosition({
         id: 'b',
         symbol: 'B.DE',
         group: 'moneymarket',
         kind: null,
         enabled: false,
-        balancing: false,
+        rebalancing: true,
       }),
       makePosition({ id: 'c', symbol: 'CASH', group: 'cash', isin: null, units: 5000 }),
     ])

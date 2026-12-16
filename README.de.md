@@ -60,9 +60,9 @@ das eingebaute Beispiel-Depot mit Testkursen._
 Im Dashboard arbeitest du täglich. Die Positionen sind in ETFs, Aktien,
 Anleihen, Edelmetalle, Geldmarkt und Cash gruppiert. Zu jeder Position siehst
 du Bestand, Ziel- und Ist-Anteil, ob sie ihr Band verlassen hat und wie viele
-Stück sie zurückbringen würden. Cash und Geldmarkt sind Ausgleichspositionen:
-Sie dürfen vom Ziel abweichen und zeigen ein neutrales ↔ statt ↓ oder ↑. Ein
-Schalter im Positionsdialog ändert das je Position.
+Stück sie zurückbringen würden. Bei Cash und Geldmarkt ist das Rebalancing
+ohne Zutun aus: Sie dürfen vom Ziel abweichen und zeigen ein neutrales ↔ statt
+↓ oder ↑. Der Schalter „Rebalancing“ im Positionsdialog ändert das je Position.
 
 Bestände und Ziele lassen sich direkt in der Tabelle bearbeiten.
 

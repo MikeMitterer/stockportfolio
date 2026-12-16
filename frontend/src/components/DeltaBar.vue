@@ -25,8 +25,8 @@ const props = defineProps<{
   suggestion: Suggestion
   /** Knapp vor der Bandgrenze — gedämpfte Warnfarbe statt Grün. */
   near?: boolean
-  /** Ausgleichsposition (T-163): Abweichung gewollt, neutrale Füllung. */
-  balancing?: boolean
+  /** Rebalancing aus (T-164): Abweichung gewollt, neutrale Füllung. */
+  rebalancingOff?: boolean
   compact?: boolean
   /** Begrenzte Breite für die mobile Positionskarte. */
   narrow?: boolean
@@ -43,8 +43,8 @@ const magnitude = computed(() => Math.abs(clipped.value) / MAX_SCALE)
 const halfWidth = computed(() => `${(magnitude.value * 50).toFixed(2)}%`)
 const isPositive = computed(() => clipped.value >= 0)
 
-const state = computed<'ok' | 'near' | 'out' | 'balance'>(() => {
-  if (props.balancing) return 'balance'
+const state = computed<'ok' | 'near' | 'out' | 'rebalancing-off'>(() => {
+  if (props.rebalancingOff) return 'rebalancing-off'
   if (props.suggestion !== 'ok') return 'out'
   return props.near ? 'near' : 'ok'
 })
@@ -135,7 +135,7 @@ const text = computed(() => props.label ?? percentSigned(props.relativePercent))
     &--out {
       background-color: token(--status-out);
     }
-    &--balance {
+    &--rebalancing-off {
       background-color: token(--text-secondary, 0.5);
     }
   }

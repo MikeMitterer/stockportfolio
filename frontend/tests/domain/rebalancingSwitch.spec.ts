@@ -1,10 +1,11 @@
 /**
- * Ausgleichspositionen (T-163): Cash und Geldmarkt dienen zum Rebalancen und
- * dürfen vom Ziel abweichen. Sie bekommen kein ↓/↑/→, Ziel und Rechnung
- * bleiben dieselben.
+ * Schalter „Rebalancing“ je Position (T-163, T-164): Bei Cash und Geldmarkt
+ * ist er ohne Zutun aus — sie dienen zum Rebalancen und dürfen vom Ziel
+ * abweichen. Aus heißt: kein ↓/↑/→, Ziel und Rechnung bleiben dieselben.
+ * Gespeichert wird `rebalancing` mit genau der Bedeutung des Schalters.
  */
 import { describe, expect, it } from 'vitest'
-import { computeRebalancing, isBalancing } from '@/domain/rebalancing'
+import { computeRebalancing, rebalancingDefault, rebalancingEnabled } from '@/domain/rebalancing'
 import { computeTradePlan } from '@/domain/tradePlan'
 import type { Portfolio, Position, QuoteMap } from '@/types/portfolio'
 import {
@@ -55,12 +56,26 @@ function compute(overrides: { cash?: Partial<Position>; moneymarket?: Partial<Po
   return { result, row, group }
 }
 
-describe('Ausgleichspositionen', () => {
-  it('Cash und Geldmarkt sind ohne Zutun Ausgleichspositionen und zeigen kein ↓/↑', () => {
+describe('Schalter „Rebalancing“', () => {
+  it('ist bei Cash und Geldmarkt ohne Zutun aus; sie zeigen dann kein ↓/↑', () => {
     const { row } = compute()
-    expect(row('cash')).toMatchObject({ isBalancing: true, suggestion: 'ok', isNearBand: false })
-    expect(row('mm')).toMatchObject({ isBalancing: true, suggestion: 'ok', isNearBand: false })
-    expect(row('etf')).toMatchObject({ isBalancing: false, suggestion: 'sell' })
+    expect(row('cash')).toMatchObject({
+      rebalancingEnabled: false,
+      suggestion: 'ok',
+      isNearBand: false,
+    })
+    expect(row('mm')).toMatchObject({
+      rebalancingEnabled: false,
+      suggestion: 'ok',
+      isNearBand: false,
+    })
+    expect(row('etf')).toMatchObject({ rebalancingEnabled: true, suggestion: 'sell' })
+  })
+
+  it('Vorgabe je Gruppe: aus bei Cash und Geldmarkt, sonst an', () => {
+    expect(rebalancingDefault('cash')).toBe(false)
+    expect(rebalancingDefault('moneymarket')).toBe(false)
+    expect(rebalancingDefault('bonds')).toBe(true)
   })
 
   it('Ziel, Abweichung und Stückzahl bis zum Ziel bleiben unverändert', () => {
@@ -70,32 +85,30 @@ describe('Ausgleichspositionen', () => {
     expect(row('mm').unitsDelta).toBe(20)
   })
 
-  it('ausgeschaltet verhält sich die Position wie jede andere', () => {
-    const { row, group } = compute({ cash: { balancing: false } })
-    expect(row('cash')).toMatchObject({ isBalancing: false, suggestion: 'buy' })
-    expect(group('cash')).toMatchObject({ isBalancing: false, suggestion: 'buy' })
+  it('eingeschaltet verhält sich Cash wie jede andere Position', () => {
+    const { row, group } = compute({ cash: { rebalancing: true } })
+    expect(row('cash')).toMatchObject({ rebalancingEnabled: true, suggestion: 'buy' })
+    expect(group('cash')).toMatchObject({ rebalancingEnabled: true, suggestion: 'buy' })
   })
 
-  it('eingeschaltet wird auch eine Position anderer Gruppen zur Ausgleichsposition', () => {
-    const { row } = compute()
-    expect(isBalancing(makePosition({ balancing: true }))).toBe(true)
-    expect(isBalancing(makePosition())).toBe(false)
-    expect(row('etf').isBalancing).toBe(false)
+  it('ausgeschaltet zeigt auch eine Position anderer Gruppen kein ↓/↑', () => {
+    expect(rebalancingEnabled(makePosition({ rebalancing: false }))).toBe(false)
+    expect(rebalancingEnabled(makePosition())).toBe(true)
   })
 
   it('der Gruppenkopf folgt seinen Positionen', () => {
     const { group } = compute()
-    expect(group('cash')).toMatchObject({ isBalancing: true, suggestion: 'ok' })
-    expect(group('moneymarket')).toMatchObject({ isBalancing: true, suggestion: 'ok' })
-    expect(group('stocks')).toMatchObject({ isBalancing: false, suggestion: 'sell' })
+    expect(group('cash')).toMatchObject({ rebalancingEnabled: false, suggestion: 'ok' })
+    expect(group('moneymarket')).toMatchObject({ rebalancingEnabled: false, suggestion: 'ok' })
+    expect(group('stocks')).toMatchObject({ rebalancingEnabled: true, suggestion: 'sell' })
   })
 
   it('ein gespeicherter Wert zählt nur als Wahrheitswert', () => {
-    const stored = { ...makePosition({ group: 'cash' }), balancing: 'nein' } as unknown as Position
-    expect(isBalancing(stored)).toBe(true)
+    const stored = { ...makePosition({ group: 'cash' }), rebalancing: 'ja' } as unknown as Position
+    expect(rebalancingEnabled(stored)).toBe(false)
   })
 
-  it('auch der Rebalancing-Plan zeigt für Ausgleichspositionen kein ↓/↑', () => {
+  it('auch der Rebalancing-Plan zeigt bei ausgeschaltetem Rebalancing kein ↓/↑', () => {
     const { result } = compute()
     const plan = computeTradePlan(result.rows, {}, result.total, SETTINGS.bands, 0)
     const after = (id: string) => plan.rows.find((entry) => entry.current.position.id === id)!

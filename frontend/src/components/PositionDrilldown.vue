@@ -16,7 +16,7 @@ import {
 import { formatAge } from '@/composables/useRelativeTime'
 import { useQuoteIssue } from '@/composables/useQuoteIssue'
 import PositionReadDetails from '@/components/PositionReadDetails.vue'
-import { isBalancing, isBalancingGroup, type PositionResult } from '@/domain/rebalancing'
+import { rebalancingDefault, rebalancingEnabled, type PositionResult } from '@/domain/rebalancing'
 import type { AssetGroup, ExternalLink, Position } from '@/types/portfolio'
 import { ASSET_GROUPS } from '@/types/portfolio'
 
@@ -41,7 +41,7 @@ const quoteIssue = useQuoteIssue()
 const editing = ref(false)
 type EditDraft = Pick<Position, 'units' | 'targetPercent' | 'displayName' | 'group' | 'enabled'> & {
   notes: string
-  balancing: boolean
+  rebalancing: boolean
 }
 const draft = ref<EditDraft | null>(null)
 const isCash = computed(() => props.row.position.group === 'cash')
@@ -62,16 +62,17 @@ function openEditor(): void {
     group: position.group,
     notes: position.notes ?? '',
     enabled: position.enabled,
-    balancing: isBalancing(position),
+    // Derselbe wirksame Wert, nach dem die Zeile angezeigt wird (T-164).
+    rebalancing: rebalancingEnabled(position),
   }
   editing.value = true
 }
 
-/** Neue Gruppe: Der Schalter springt auf deren Vorgabe (T-163). */
+/** Neue Gruppe: Der Schalter springt auf deren Vorgabe (T-164). */
 function updateGroup(group: AssetGroup): void {
   if (!draft.value) return
   draft.value.group = group
-  draft.value.balancing = isBalancingGroup(group)
+  draft.value.rebalancing = rebalancingDefault(group)
 }
 
 function cancelEditor(): void {
@@ -80,12 +81,12 @@ function cancelEditor(): void {
 
 function saveEditor(): void {
   if (!draft.value) return
-  const { balancing, ...changes } = draft.value
+  const { rebalancing, ...changes } = draft.value
   // Gespeichert wird nur eine Abweichung von der Vorgabe der Gruppe; sonst
   // folgt die Position ihr, auch nach einem späteren Gruppenwechsel.
   emit('update', props.row.position.id, {
     ...changes,
-    balancing: balancing === isBalancingGroup(changes.group) ? undefined : balancing,
+    rebalancing: rebalancing === rebalancingDefault(changes.group) ? undefined : rebalancing,
   })
   cancelEditor()
 }
@@ -251,12 +252,12 @@ function updateTargetPercent(value: number | null): void {
             <span>{{ t('drilldown.enabled') }}</span>
             <NSwitch v-model:value="draft.enabled" size="small" />
           </label>
-          <div class="drill__balancing">
+          <div class="drill__rebalancing">
             <label class="drill__enabled">
-              <span>{{ t('drilldown.balancing') }}</span>
-              <NSwitch v-model:value="draft.balancing" size="small" />
+              <span>{{ t('drilldown.rebalancing') }}</span>
+              <NSwitch v-model:value="draft.rebalancing" size="small" />
             </label>
-            <span class="drill__hint">{{ t('drilldown.balancingHint') }}</span>
+            <span class="drill__hint">{{ t('drilldown.rebalancingHint') }}</span>
           </div>
           <div class="drill__footer">
             <NPopconfirm @positive-click="deletePosition">
@@ -349,7 +350,7 @@ function updateTargetPercent(value: number | null): void {
     align-items: center;
     font-size: var(--font-xs);
   }
-  &__balancing {
+  &__rebalancing {
     @include stack(var(--space-1));
   }
   &__hint {

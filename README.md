@@ -60,9 +60,9 @@ sample portfolio with test prices._
 The dashboard is the place where you work every day. Positions are grouped into
 ETFs, stocks, bonds, precious metals, money market and cash. For each position
 you see holding, target and actual share, whether it left its band and how many
-units would bring it back. Cash and money market are balancing positions: they
-may drift from their target and show a neutral ↔ instead of ↓ or ↑. A switch in
-the position dialog changes that per position.
+units would bring it back. Rebalancing is off by default for cash and money
+market: they may drift from their target and show a neutral ↔ instead of ↓ or
+↑. The Rebalancing switch in the position dialog changes that per position.
 
 Holdings and targets can be edited directly in the table.
 
