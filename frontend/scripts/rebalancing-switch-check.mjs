@@ -130,9 +130,10 @@ try {
   async function openSwitch(entry) {
     await rowOf(entry).locator('.n-data-table-expand-trigger').click()
     await page.getByRole('button', { name: 'Position bearbeiten' }).first().click()
+    // Über Rolle und zugänglichen Namen: Die Bezeichnung benennt den Schalter (T-167).
     const toggle = page
-      .locator('.n-modal label.drill__enabled', { hasText: /^\s*Rebalancing\s*$/ })
-      .locator('.n-switch')
+      .locator('.n-modal')
+      .getByRole('switch', { name: 'Rebalancing', exact: true })
     await toggle.waitFor({ timeout: 10000 })
     return toggle
   }
@@ -149,17 +150,29 @@ try {
     if (/^Aus:|von selbst aus/.test(hint)) fail(label, `Hilfstext alt: „${hint}“`)
   }
 
-  /** Bei „Aktiv“ und „Rebalancing“ steht der Schalter links vom Text (T-167). */
+  /**
+   * Bei „Aktiv“ und „Rebalancing“ steht der Schalter links vom Text, und ein
+   * Klick auf den Text schaltet ihn um; ein zweiter stellt ihn zurück (T-167).
+   */
   async function expectSwitchFirst(label) {
     for (const name of ['Aktiv', 'Rebalancing']) {
-      const row = page.locator('.n-modal label.drill__enabled', {
-        hasText: new RegExp(`^\\s*${name}\\s*$`),
-      })
-      const switchBox = await row.locator('.n-switch').boundingBox()
-      const textBox = await row.getByText(name, { exact: true }).boundingBox()
+      const modal = page.locator('.n-modal')
+      const toggle = modal.getByRole('switch', { name, exact: true })
+      const text = modal.locator('.drill__enabled').getByText(name, { exact: true })
+      if (!(await toggle.count())) {
+        fail(label, `„${name}“: kein Schalter mit diesem Namen`)
+        continue
+      }
+      const switchBox = await toggle.boundingBox()
+      const textBox = await text.boundingBox()
       if (!switchBox || !textBox || switchBox.x >= textBox.x) {
         fail(label, `„${name}“: Schalter steht nicht links vom Text`)
       }
+      const before = await toggle.getAttribute('aria-checked')
+      await text.click()
+      const after = await toggle.getAttribute('aria-checked')
+      if (after === before) fail(label, `„${name}“: Klick auf den Text schaltet nicht`)
+      else await text.click()
     }
   }
 
