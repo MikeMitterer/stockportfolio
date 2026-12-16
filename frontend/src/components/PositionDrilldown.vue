@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   NAlert,
@@ -37,6 +37,10 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+// NSwitch ist ein div mit role="switch"; ein umschließendes label würde ihn
+// weder benennen noch umschalten. Der Text benennt ihn über die Kennung (T-167).
+const enabledLabelId = useId()
+const rebalancingLabelId = useId()
 const quoteIssue = useQuoteIssue()
 const editing = ref(false)
 type EditDraft = Pick<Position, 'units' | 'targetPercent' | 'displayName' | 'group' | 'enabled'> & {
@@ -248,16 +252,35 @@ function updateTargetPercent(value: number | null): void {
             <span>{{ t('drilldown.notes') }}</span>
             <NInput v-model:value="draft.notes" type="textarea" :rows="2" size="small" />
           </label>
-          <label class="drill__enabled">
-            <span>{{ t('drilldown.enabled') }}</span>
-            <NSwitch v-model:value="draft.enabled" size="small" />
-          </label>
+          <!-- Schalter vor der Bezeichnung, wie bei Schaltern üblich; ein Klick auf
+               die Bezeichnung schaltet ebenfalls (T-167). -->
+          <div class="drill__enabled">
+            <NSwitch v-model:value="draft.enabled" size="small" :aria-labelledby="enabledLabelId" />
+            <span
+              :id="enabledLabelId"
+              class="drill__switch-label"
+              @click="draft.enabled = !draft.enabled"
+              >{{ t('drilldown.enabled') }}</span
+            >
+          </div>
           <div class="drill__rebalancing">
-            <label class="drill__enabled">
-              <span>{{ t('drilldown.rebalancing') }}</span>
-              <NSwitch v-model:value="draft.rebalancing" size="small" />
-            </label>
-            <span class="drill__hint">{{ t('drilldown.rebalancingHint') }}</span>
+            <div class="drill__enabled">
+              <NSwitch
+                v-model:value="draft.rebalancing"
+                size="small"
+                :aria-labelledby="rebalancingLabelId"
+              />
+              <span
+                :id="rebalancingLabelId"
+                class="drill__switch-label"
+                @click="draft.rebalancing = !draft.rebalancing"
+                >{{ t('drilldown.rebalancing') }}</span
+              >
+            </div>
+            <!-- Der Hilfstext erklärt die aktuelle Stellung des Schalters (T-167). -->
+            <span class="drill__hint">{{
+              t(draft.rebalancing ? 'drilldown.rebalancingOnHint' : 'drilldown.rebalancingOffHint')
+            }}</span>
           </div>
           <div class="drill__footer">
             <NPopconfirm @positive-click="deletePosition">
@@ -349,6 +372,10 @@ function updateTargetPercent(value: number | null): void {
     @include row(var(--space-2));
     align-items: center;
     font-size: var(--font-xs);
+  }
+  &__switch-label {
+    cursor: pointer;
+    user-select: none;
   }
   &__rebalancing {
     @include stack(var(--space-1));

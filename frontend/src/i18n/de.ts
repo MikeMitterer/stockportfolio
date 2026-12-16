@@ -304,8 +304,9 @@ export const de = {
     group: 'Gruppe',
     enabled: 'Aktiv',
     rebalancing: 'Rebalancing',
-    rebalancingHint:
-      'Aus: Die Position darf vom Ziel abweichen, etwa weil sie zum Rebalancen dient – kein ↓/↑, nur ↔. Ziel und Rechnung bleiben. Bei Cash und Geldmarkt von selbst aus.',
+    rebalancingOnHint: 'Die Position zeigt ↓ oder ↑, sobald sie ihr Band verlässt.',
+    rebalancingOffHint:
+      'Die Position darf vom Ziel abweichen, etwa weil sie zum Rebalancen dient: ↔ statt ↓/↑. Ziel und Rechnung bleiben.',
   },
   bands: {
     lower: 'Lower Band',

@@ -302,8 +302,9 @@ export const en: MessageSchema = {
     group: 'Group',
     enabled: 'Active',
     rebalancing: 'Rebalancing',
-    rebalancingHint:
-      'Off: the position may deviate from its target, for example because it is used for rebalancing – no ↓/↑, just ↔. Target and calculation stay. Off by default for cash and money market.',
+    rebalancingOnHint: 'The position shows ↓ or ↑ as soon as it leaves its band.',
+    rebalancingOffHint:
+      'The position may deviate from its target, for example because it is used for rebalancing: ↔ instead of ↓/↑. Target and calculation stay.',
   },
   bands: {
     lower: 'Lower band',

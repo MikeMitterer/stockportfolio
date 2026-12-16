@@ -12,7 +12,9 @@
 //   2. Ohne Zutun: „Verrechnungskonto“ (Cash) zeigt ↔ mit neutralem Delta, auch der
 //      Gruppenkopf Cash und die Depotgruppe Cash. IS3M.DE (Anleihen) zeigt ↓.
 //      Im Dialog heißt der Schalter „Rebalancing“; er steht bei Cash auf aus,
-//      bei IS3M.DE auf an.
+//      bei IS3M.DE auf an. Bei „Aktiv“ und „Rebalancing“ steht der Schalter
+//      links vom Text; der Hilfstext erklärt die jeweilige Stellung und
+//      wechselt beim Umschalten (T-167).
 //   3. Ziel von Cash auf 10 % (deutlich außerhalb des Bandes): weiter ↔.
 //   4. Rebalancing bei Cash an: ↓ mit roter Füllung, Gruppenkopf ↓. Wieder aus: ↔.
 //   5. Rebalancing bei IS3M.DE aus: ↔, Gruppenkopf Anleihen ↔. Die Bewertung im
@@ -128,11 +130,50 @@ try {
   async function openSwitch(entry) {
     await rowOf(entry).locator('.n-data-table-expand-trigger').click()
     await page.getByRole('button', { name: 'Position bearbeiten' }).first().click()
+    // Über Rolle und zugänglichen Namen: Die Bezeichnung benennt den Schalter (T-167).
     const toggle = page
-      .locator('.n-modal label.drill__enabled', { hasText: /^\s*Rebalancing\s*$/ })
-      .locator('.n-switch')
+      .locator('.n-modal')
+      .getByRole('switch', { name: 'Rebalancing', exact: true })
     await toggle.waitFor({ timeout: 10000 })
     return toggle
+  }
+
+  /**
+   * Hilfstext unter „Rebalancing“ passt zur Stellung (T-167): an erklärt er
+   * ↓/↑, aus ↔; ohne „Aus:“ und ohne Satz zur Vorgabe von Cash und Geldmarkt.
+   */
+  async function expectHint(label, on) {
+    const hint = (await page.locator('.n-modal .drill__hint').innerText()).trim()
+    const expected = on ? '↓' : '↔'
+    if (!hint.includes(expected)) fail(label, `Hilfstext ohne ${expected}: „${hint}“`)
+    if (on && hint.includes('↔')) fail(label, `Hilfstext bei an nennt ↔: „${hint}“`)
+    if (/^Aus:|von selbst aus/.test(hint)) fail(label, `Hilfstext alt: „${hint}“`)
+  }
+
+  /**
+   * Bei „Aktiv“ und „Rebalancing“ steht der Schalter links vom Text, und ein
+   * Klick auf den Text schaltet ihn um; ein zweiter stellt ihn zurück (T-167).
+   */
+  async function expectSwitchFirst(label) {
+    for (const name of ['Aktiv', 'Rebalancing']) {
+      const modal = page.locator('.n-modal')
+      const toggle = modal.getByRole('switch', { name, exact: true })
+      const text = modal.locator('.drill__enabled').getByText(name, { exact: true })
+      if (!(await toggle.count())) {
+        fail(label, `„${name}“: kein Schalter mit diesem Namen`)
+        continue
+      }
+      const switchBox = await toggle.boundingBox()
+      const textBox = await text.boundingBox()
+      if (!switchBox || !textBox || switchBox.x >= textBox.x) {
+        fail(label, `„${name}“: Schalter steht nicht links vom Text`)
+      }
+      const before = await toggle.getAttribute('aria-checked')
+      await text.click()
+      const after = await toggle.getAttribute('aria-checked')
+      if (after === before) fail(label, `„${name}“: Klick auf den Text schaltet nicht`)
+      else await text.click()
+    }
   }
 
   /** Stellung des Schalters im Dialog, ohne etwas zu ändern. */
@@ -141,6 +182,12 @@ try {
     const checked = (await toggle.getAttribute('aria-checked')) === 'true'
     if (checked !== on) {
       fail(label, `Schalter bei ${entry.name} steht auf ${checked ? 'an' : 'aus'}`)
+    }
+    await expectSwitchFirst(label)
+    await expectHint(label, on)
+    if (imageDir) {
+      const name = `rebalancing-dialog-${on ? 'on' : 'off'}.png`
+      await page.locator('[data-position-editor]').screenshot({ path: resolve(imageDir, name) })
     }
     await page.locator('.n-modal').getByRole('button', { name: 'Abbrechen' }).click()
     await page.locator('.n-modal').waitFor({ state: 'detached', timeout: 10000 })
@@ -153,6 +200,8 @@ try {
     const checked = (await toggle.getAttribute('aria-checked')) === 'true'
     if (checked === on) fail(label, `Schalter stand schon auf ${on ? 'an' : 'aus'}`)
     else await toggle.click()
+    // Der Hilfstext folgt dem Schalter schon vor dem Speichern.
+    await expectHint(label, on)
     await page.locator('.n-modal').getByRole('button', { name: 'Speichern' }).click()
     await page.locator('.n-modal').waitFor({ state: 'detached', timeout: 10000 })
     await page.waitForLoadState('networkidle')
