@@ -1,26 +1,30 @@
-// Prüft Ausgleichspositionen (T-163) sichtbar im Browser.
+// Prüft den Schalter „Rebalancing“ je Position (T-163, T-164) sichtbar im Browser.
 //
-// Cash und Geldmarkt dienen zum Rebalancen und dürfen vom Ziel abweichen.
-// Sie zeigen statt ↓/↑/→ ein neutrales ↔, ihr Delta ist neutral gefärbt.
-// Ziel und Rechnung bleiben; der Schalter steht im Bearbeiten-Dialog.
+// Cash und Geldmarkt dienen zum Rebalancen und dürfen vom Ziel abweichen:
+// Bei ihnen ist das Rebalancing ohne Zutun aus. Aus heißt: statt ↓/↑/→ ein
+// neutrales ↔, das Delta neutral gefärbt; Ziel und Rechnung bleiben. Der
+// Schalter im Bearbeiten-Dialog zeigt denselben Wert, nach dem die Zeile
+// angezeigt wird.
 //
 // Ablauf auf dem Teststack mit --demo-details:
 //   1. Das Backup-Testdepot einspielen (frontend/tests/fixtures/browser/
 //      demo-details.backup.json); der Lauf lässt sich beliebig wiederholen.
 //   2. Ohne Zutun: „Verrechnungskonto“ (Cash) zeigt ↔ mit neutralem Delta, auch der
 //      Gruppenkopf Cash und die Depotgruppe Cash. IS3M.DE (Anleihen) zeigt ↓.
+//      Im Dialog heißt der Schalter „Rebalancing“; er steht bei Cash auf aus,
+//      bei IS3M.DE auf an.
 //   3. Ziel von Cash auf 10 % (deutlich außerhalb des Bandes): weiter ↔.
-//   4. Schalter bei Cash aus: ↓ mit roter Füllung, Gruppenkopf ↓. Wieder an: ↔.
-//   5. Schalter bei IS3M.DE an: ↔, Gruppenkopf Anleihen ↔. Die Bewertung im
+//   4. Rebalancing bei Cash an: ↓ mit roter Füllung, Gruppenkopf ↓. Wieder aus: ↔.
+//   5. Rebalancing bei IS3M.DE aus: ↔, Gruppenkopf Anleihen ↔. Die Bewertung im
 //      aufgeklappten Detail zeigt das Delta ohne Farbe, der Rebalancing-Plan
-//      ↔ und die Bandkurse ohne rote Grenze (R1-F1, R1-F2). Wieder aus: ↓.
+//      ↔ und die Bandkurse ohne rote Grenze. Wieder an: ↓.
 //   6. Die Legende am Status-Fragezeichen erklärt ↔.
 //   7. Rebalancing-Plan und Positionskarte (390 px) zeigen bei Cash ↔.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
 //   scripts/test-stack.py --stack --run --demo-accounts --demo-details --stockinfo-root ../StockInfo
-//   npm --prefix frontend run check:balancing -- <data_dir>/demo-accounts.json [Bildordner]
+//   npm --prefix frontend run check:rebalancing-switch -- <data_dir>/demo-accounts.json [Bildordner]
 //
 // Ohne Bildordner entstehen keine Bilder. Deutsche Oberfläche; der Browser
 // läuft sichtbar auf dem Hauptmonitor, links bleiben 100 px frei.
@@ -40,7 +44,7 @@ const credentialsPath = process.argv[2]
 const imageDir = process.argv[3] ? resolve(process.argv[3]) : undefined
 if (!credentialsPath) {
   console.error(
-    'Aufruf: npm --prefix frontend run check:balancing -- <data_dir>/demo-accounts.json [Bildordner]',
+    'Aufruf: npm --prefix frontend run check:rebalancing-switch -- <data_dir>/demo-accounts.json [Bildordner]',
   )
   process.exit(2)
 }
@@ -91,11 +95,11 @@ try {
     }
   }
 
-  /** Erwartet ↔ mit neutralem Delta (an) oder das Bandsymbol mit roter Füllung (aus). */
-  function expectState(label, state, balancing, arrow) {
-    if (balancing) {
+  /** Erwartet ↔ mit neutralem Delta (Rebalancing aus) oder das Bandsymbol mit roter Füllung (an). */
+  function expectState(label, state, rebalancing, arrow) {
+    if (!rebalancing) {
       if (state.arrow !== '↔') fail(label, `Zeile zeigt „${state.arrow}“ statt ↔`)
-      if (!state.fill?.includes('delta__fill--balance')) {
+      if (!state.fill?.includes('delta__fill--rebalancing-off')) {
         fail(label, `Delta nicht neutral (${state.fill})`)
       }
       if (state.header !== '↔') fail(label, `Gruppenkopf zeigt „${state.header}“ statt ↔`)
@@ -120,14 +124,32 @@ try {
     await page.waitForLoadState('networkidle')
   }
 
-  /** Schaltet die Ausgleichsposition im Bearbeiten-Dialog. */
-  async function setBalancing(label, entry, on) {
+  /** Öffnet den Bearbeiten-Dialog und liefert den Schalter „Rebalancing“. */
+  async function openSwitch(entry) {
     await rowOf(entry).locator('.n-data-table-expand-trigger').click()
     await page.getByRole('button', { name: 'Position bearbeiten' }).first().click()
     const toggle = page
-      .locator('.n-modal label.drill__enabled', { hasText: 'Ausgleichsposition' })
+      .locator('.n-modal label.drill__enabled', { hasText: /^\s*Rebalancing\s*$/ })
       .locator('.n-switch')
     await toggle.waitFor({ timeout: 10000 })
+    return toggle
+  }
+
+  /** Stellung des Schalters im Dialog, ohne etwas zu ändern. */
+  async function expectSwitch(label, entry, on) {
+    const toggle = await openSwitch(entry)
+    const checked = (await toggle.getAttribute('aria-checked')) === 'true'
+    if (checked !== on) {
+      fail(label, `Schalter bei ${entry.name} steht auf ${checked ? 'an' : 'aus'}`)
+    }
+    await page.locator('.n-modal').getByRole('button', { name: 'Abbrechen' }).click()
+    await page.locator('.n-modal').waitFor({ state: 'detached', timeout: 10000 })
+    await rowOf(entry).locator('.n-data-table-expand-trigger').click()
+  }
+
+  /** Schaltet das Rebalancing im Bearbeiten-Dialog und speichert. */
+  async function setRebalancing(label, entry, on) {
+    const toggle = await openSwitch(entry)
     const checked = (await toggle.getAttribute('aria-checked')) === 'true'
     if (checked === on) fail(label, `Schalter stand schon auf ${on ? 'an' : 'aus'}`)
     else await toggle.click()
@@ -175,36 +197,41 @@ try {
   await page.goto(`${origin}/#/`)
   await page.waitForLoadState('networkidle')
 
-  // 2 · Ohne Zutun: Cash ist Ausgleichsposition, die Anleihe nicht.
+  // 2 · Ohne Zutun: Rebalancing bei Cash aus, bei der Anleihe an — in der
+  // Anzeige wie am Schalter.
   const startLabel = 'Ausgangszustand'
-  expectState(startLabel, await readState(cash), true)
-  expectState(startLabel, await readState(bond), false, '↓')
+  expectState(startLabel, await readState(cash), false)
+  expectState(startLabel, await readState(bond), true, '↓')
   report(startLabel)
+  const switchLabel = 'Schalter im Dialog'
+  await expectSwitch(switchLabel, cash, false)
+  await expectSwitch(switchLabel, bond, true)
+  report(switchLabel)
 
   // 3 · Weit außerhalb des Bandes bleibt Cash bei ↔.
   const farLabel = 'Cash mit Ziel 10 %'
   await setTarget(cash, 10)
-  expectState(farLabel, await readState(cash), true)
-  if (imageDir) await page.screenshot({ path: resolve(imageDir, 'balancing-dashboard.png') })
+  expectState(farLabel, await readState(cash), false)
+  if (imageDir) await page.screenshot({ path: resolve(imageDir, 'rebalancing-off-dashboard.png') })
   report(farLabel)
 
-  // 4 · Schalter bei Cash aus und wieder an.
-  const cashOffLabel = 'Cash ausgeschaltet'
-  await setBalancing(cashOffLabel, cash, false)
-  expectState(cashOffLabel, await readState(cash), false, '↓')
-  report(cashOffLabel)
-  const cashOnLabel = 'Cash wieder eingeschaltet'
-  await setBalancing(cashOnLabel, cash, true)
-  expectState(cashOnLabel, await readState(cash), true)
+  // 4 · Rebalancing bei Cash an und wieder aus.
+  const cashOnLabel = 'Cash: Rebalancing an'
+  await setRebalancing(cashOnLabel, cash, true)
+  expectState(cashOnLabel, await readState(cash), true, '↓')
   report(cashOnLabel)
+  const cashOffLabel = 'Cash: Rebalancing wieder aus'
+  await setRebalancing(cashOffLabel, cash, false)
+  expectState(cashOffLabel, await readState(cash), false)
+  report(cashOffLabel)
 
-  // 5 · Schalter bei der Anleihe an und wieder aus.
-  const bondOnLabel = 'IS3M.DE eingeschaltet'
-  await setBalancing(bondOnLabel, bond, true)
-  expectState(bondOnLabel, await readState(bond), true)
-  report(bondOnLabel)
+  // 5 · Rebalancing bei der Anleihe aus und wieder an.
+  const bondOffLabel = 'IS3M.DE: Rebalancing aus'
+  await setRebalancing(bondOffLabel, bond, false)
+  expectState(bondOffLabel, await readState(bond), false)
+  report(bondOffLabel)
 
-  // Bewertung im Detail: Delta weder grün noch rot (R1-F1).
+  // Bewertung im Detail: Delta weder grün noch rot.
   const detailsLabel = 'IS3M.DE Bewertung'
   await rowOf(bond).locator('.n-data-table-expand-trigger').click()
   const details = page.locator('.position-details').first()
@@ -219,7 +246,7 @@ try {
   await rowOf(bond).locator('.n-data-table-expand-trigger').click()
   report(detailsLabel)
 
-  // Plan: ↔ und Bandkurse ohne rote Grenze (R1-F2).
+  // Plan: ↔ und Bandkurse ohne rote Grenze.
   const bondPlanLabel = 'IS3M.DE im Plan'
   await page.goto(`${origin}/#/rebalancing`)
   // Nur ein Hash-Wechsel: Die Übersicht steht noch kurz da, deshalb auf den Plan warten.
@@ -239,10 +266,10 @@ try {
   }
   report(bondPlanLabel)
   await page.goto(`${origin}/#/`)
-  const bondOffLabel = 'IS3M.DE wieder ausgeschaltet'
-  await setBalancing(bondOffLabel, bond, false)
-  expectState(bondOffLabel, await readState(bond), false, '↓')
-  report(bondOffLabel)
+  const bondOnLabel = 'IS3M.DE: Rebalancing wieder an'
+  await setRebalancing(bondOnLabel, bond, true)
+  expectState(bondOnLabel, await readState(bond), true, '↓')
+  report(bondOnLabel)
 
   // 6 · Legende am Status-Fragezeichen.
   const legendLabel = 'Legende'
@@ -251,7 +278,7 @@ try {
     .locator('.ux-hint__trigger')
     .first()
     .getAttribute('aria-label')
-  if (!legend?.includes('↔ Ausgleichsposition')) fail(legendLabel, `ohne ↔: ${legend}`)
+  if (!legend?.includes('↔ Rebalancing aus')) fail(legendLabel, `ohne ↔: ${legend}`)
   report(legendLabel)
 
   // 7 · Rebalancing-Plan und Positionskarte.
@@ -266,10 +293,10 @@ try {
   await planRow.locator('.badge__arrow').waitFor({ timeout: 20000 })
   const planArrow = (await planRow.locator('.badge__arrow').innerText()).trim()
   if (planArrow !== '↔') fail(planLabel, `Cash zeigt „${planArrow}“ statt ↔`)
-  if (!(await planRow.locator('.delta__fill--balance').count())) {
+  if (!(await planRow.locator('.delta__fill--rebalancing-off').count())) {
     fail(planLabel, 'Delta von Cash nicht neutral')
   }
-  if (imageDir) await page.screenshot({ path: resolve(imageDir, 'balancing-plan.png') })
+  if (imageDir) await page.screenshot({ path: resolve(imageDir, 'rebalancing-off-plan.png') })
   report(planLabel)
 
   const cardLabel = 'Positionskarte 390 px'
@@ -279,10 +306,10 @@ try {
   await card.locator('.badge__arrow').waitFor({ timeout: 20000 })
   const cardArrow = (await card.locator('.badge__arrow').innerText()).trim()
   if (cardArrow !== '↔') fail(cardLabel, `Cash zeigt „${cardArrow}“ statt ↔`)
-  if (!(await card.locator('.delta__fill--balance').count())) {
+  if (!(await card.locator('.delta__fill--rebalancing-off').count())) {
     fail(cardLabel, 'Delta von Cash nicht neutral')
   }
-  if (imageDir) await card.screenshot({ path: resolve(imageDir, 'balancing-card.png') })
+  if (imageDir) await card.screenshot({ path: resolve(imageDir, 'rebalancing-off-card.png') })
   report(cardLabel)
 
   // Ziel von Cash wie im Backup.
@@ -299,4 +326,4 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`FEHLER  ${failure}`)
   process.exit(1)
 }
-console.log('Ausgleichspositionen wie erwartet.')
+console.log('Schalter „Rebalancing“ wie erwartet.')

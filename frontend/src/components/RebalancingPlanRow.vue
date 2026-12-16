@@ -68,14 +68,15 @@ const cashFlowClass = computed(() => {
       Bandkurse unter dem Kurs: Wo stehe ich im Korridor, ohne
       Blicksprung. Rot ist nur eine Grenze, die der Anteil nach dem
       Plan tatsächlich verlassen hat; die Erklärung steht im Spaltenkopf.
-      Bei einer Ausgleichsposition (T-163) bleiben die Kurse, das Rot
+      Bei ausgeschaltetem Rebalancing (T-164) bleiben die Kurse, das Rot
       entfällt: Ihre Abweichung ist gewollt.
       -->
       <div v-if="price !== null" class="reb__band-prices">
         <span
           class="reb__band-price"
           :class="{
-            'reb__band-price--out': !row.current.isBalancing && row.bandBreachAfter === 'lower',
+            'reb__band-price--out':
+              row.current.rebalancingEnabled && row.bandBreachAfter === 'lower',
           }"
         >
           {{ t('rebalancing.bandPriceLower', { price: bandPriceLabel(row.lowerBandPrice) }) }}
@@ -83,7 +84,8 @@ const cashFlowClass = computed(() => {
         <span
           class="reb__band-price"
           :class="{
-            'reb__band-price--out': !row.current.isBalancing && row.bandBreachAfter === 'upper',
+            'reb__band-price--out':
+              row.current.rebalancingEnabled && row.bandBreachAfter === 'upper',
           }"
         >
           {{ t('rebalancing.bandPriceUpper', { price: bandPriceLabel(row.upperBandPrice) }) }}
@@ -171,7 +173,7 @@ const cashFlowClass = computed(() => {
       <DeltaBar
         :relative-percent="row.relativeDeviationAfter"
         :suggestion="row.suggestionAfter"
-        :balancing="row.current.isBalancing"
+        :rebalancing-off="!row.current.rebalancingEnabled"
         :label="row.targetPercent === 0 ? '—' : undefined"
         hide-value
         compact
@@ -186,11 +188,15 @@ const cashFlowClass = computed(() => {
     <td
       class="reb__td reb__td--num reb__relative-value tabular-nums"
       :class="{
-        // Ausgleichsposition (T-163): Abweichung gewollt, deshalb ohne Farbe.
+        // Rebalancing aus (T-164): Abweichung gewollt, deshalb ohne Farbe.
         'reb__relative-value--positive':
-          !row.current.isBalancing && row.targetPercent !== 0 && row.relativeDeviationAfter > 0,
+          row.current.rebalancingEnabled &&
+          row.targetPercent !== 0 &&
+          row.relativeDeviationAfter > 0,
         'reb__relative-value--negative':
-          !row.current.isBalancing && row.targetPercent !== 0 && row.relativeDeviationAfter < 0,
+          row.current.rebalancingEnabled &&
+          row.targetPercent !== 0 &&
+          row.relativeDeviationAfter < 0,
       }"
       :title="row.targetPercent === 0 ? t('rebalancing.relativeUndefined') : undefined"
     >
@@ -205,7 +211,7 @@ const cashFlowClass = computed(() => {
     -->
     <td
       class="reb__td reb__td--num tabular-nums"
-      :class="row.inBandAfter || row.current.isBalancing ? 'reb__muted' : 'reb__flow--out'"
+      :class="row.inBandAfter || !row.current.rebalancingEnabled ? 'reb__muted' : 'reb__flow--out'"
     >
       {{
         row.tradeUnits === 0 && row.deviationAfter === 0 ? '—' : decimalSigned(row.deviationAfter)
@@ -216,7 +222,7 @@ const cashFlowClass = computed(() => {
       <SuggestionBadge
         :suggestion="row.suggestionAfter"
         :below-min-trade="row.belowMinTradeAfter"
-        :balancing="row.current.isBalancing"
+        :rebalancing-off="!row.current.rebalancingEnabled"
       />
     </td>
   </tr>

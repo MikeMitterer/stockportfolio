@@ -40,14 +40,15 @@ export interface Position {
   targetPercent: number
   enabled: boolean
   /**
-   * Ausgleichsposition (T-163): dient zum Rebalancen und darf vom Ziel
-   * abweichen — kein ↓/↑/→, Ziel und Rechnung bleiben.
+   * Schalter „Rebalancing“ (T-163, T-164), gleichbedeutend mit dem Schalter
+   * im Bearbeiten-Dialog. Aus: Die Position dient zum Rebalancen und darf vom
+   * Ziel abweichen — kein ↓/↑/→, Ziel und Rechnung bleiben.
    *
-   * Fehlt der Wert, gilt die Vorgabe der Gruppe (`isBalancing`): Cash und
-   * Geldmarkt sind es, alle anderen nicht. Gespeichert wird nur eine
-   * Abweichung davon.
+   * Fehlt der Wert, gilt die Vorgabe der Gruppe (`rebalancingDefault`): aus
+   * bei Cash und Geldmarkt, sonst an. Gespeichert wird nur eine Abweichung
+   * davon.
    */
-  balancing?: boolean
+  rebalancing?: boolean
   notes?: string
 }
 

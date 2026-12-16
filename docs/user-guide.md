@@ -66,8 +66,8 @@ Einstellung oder die Referenzseite _Die Methode_.
 
 Oben stehen die Depotgruppen, darunter die Positionen. Bestand und Ziel
 lassen sich direkt in der Tabelle oder im Positionsdialog ändern. Pfeile
-markieren Positionen unter (↓) oder über (↑) ihrem Band; Ausgleichspositionen
-wie Cash zeigen ↔ (siehe [Sechs Depotgruppen](#sechs-depotgruppen)). Neben dem Gesamtwert
+markieren Positionen unter (↓) oder über (↑) ihrem Band; Positionen mit
+ausgeschaltetem Rebalancing wie Cash zeigen ↔ (siehe [Sechs Depotgruppen](#sechs-depotgruppen)). Neben dem Gesamtwert
 steht die Basiswährung des Depots. Der Balken **Ziel-Verteilung** über den
 Positionen ist grün, wenn die Ziele zusammen 100 % ergeben, sonst rot. Über
 100 % markiert ein kräftigerer roter Streifen am Ende den Überhang.
@@ -146,14 +146,14 @@ Geldmarkt steht bewusst getrennt von den übrigen Anleihen. Anleihen mit
 Laufzeit schwanken, Geldmarktinstrumente kaum. Zusammen mit Cash sind sie das,
 woraus ein Kauf bezahlt werden kann.
 
-Deshalb sind Positionen in `Cash` und `Geldmarkt` **Ausgleichspositionen**: Sie
-dürfen vom Ziel abweichen. Statt ↓ oder ↑ zeigen sie ein graues ↔, ihr Delta
-ist grau, auch im Gruppenkopf und im Rebalancing-Plan. Ziel, Zielsumme,
-Investitionsreserve und die Beträge des Plans rechnen unverändert. Der Schalter
-**Ausgleichsposition** im Bearbeiten-Dialog der Position schaltet das je
-Position aus oder auch für eine Position einer anderen Gruppe ein. Ohne eigene
-Einstellung folgt eine Position der Vorgabe ihrer Gruppe, auch nach einem
-Gruppenwechsel.
+Deshalb ist bei Positionen in `Cash` und `Geldmarkt` das **Rebalancing** ohne
+Zutun aus: Sie dürfen vom Ziel abweichen. Statt ↓ oder ↑ zeigen sie ein graues
+↔, ihr Delta ist grau, auch im Gruppenkopf und im Rebalancing-Plan. Ziel,
+Zielsumme, Investitionsreserve und die Beträge des Plans rechnen unverändert.
+Der Schalter **Rebalancing** im Bearbeiten-Dialog der Position zeigt diese
+Einstellung. Er schaltet das Rebalancing für Cash oder Geldmarkt ein oder für
+eine Position einer anderen Gruppe aus. Ohne eigene Einstellung folgt eine
+Position der Vorgabe ihrer Gruppe, auch nach einem Gruppenwechsel.
 
 Gruppen, deren Ist- und Zielanteil beide null sind, blendet die Übersicht aus.
 Eine Gruppe mit Zielanteil bleibt auch ohne Bestand sichtbar.

@@ -64,7 +64,7 @@ function row(group: AssetGroup): PositionResult {
     unitsDelta: 0,
     relativeDeltaPercent: 0,
     isNearBand: false,
-    isBalancing: false,
+    rebalancingEnabled: true,
     isActive: true,
     excludedReason: null,
     belowMinTrade: false,
@@ -82,7 +82,7 @@ function group(group: AssetGroup): GroupResult {
     upperBand: 1100,
     suggestion: 'ok',
     deltaEuro: 0,
-    isBalancing: false,
+    rebalancingEnabled: true,
   }
 }
 

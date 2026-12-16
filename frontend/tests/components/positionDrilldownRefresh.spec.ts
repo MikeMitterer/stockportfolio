@@ -42,7 +42,7 @@ function makeRow(): PositionResult {
     unitsDelta: 0,
     relativeDeltaPercent: 0,
     isNearBand: false,
-    isBalancing: false,
+    rebalancingEnabled: true,
     isActive: true,
     excludedReason: null,
     belowMinTrade: false,

@@ -244,7 +244,7 @@ export const en: MessageSchema = {
     sell: 'Above',
     ok: 'OK',
     near: 'Near the limit',
-    balance: 'Balancing position – deviation allowed',
+    rebalancingOff: 'Rebalancing off – deviation allowed',
     belowMinTradeMark: 'min',
     belowMinTrade: 'Outside the band, but below the minimum trade size.',
   },
@@ -301,9 +301,9 @@ export const en: MessageSchema = {
     displayName: 'Name',
     group: 'Group',
     enabled: 'Active',
-    balancing: 'Balancing position',
-    balancingHint:
-      'Used for rebalancing and may deviate from its target: no ↓/↑, just ↔. Target and calculation stay. On by default for cash and money market.',
+    rebalancing: 'Rebalancing',
+    rebalancingHint:
+      'Off: the position may deviate from its target, for example because it is used for rebalancing – no ↓/↑, just ↔. Target and calculation stay. Off by default for cash and money market.',
   },
   bands: {
     lower: 'Lower band',
@@ -868,8 +868,8 @@ export const en: MessageSchema = {
     statusBands:
       '↓ below, ↑ above target, each outside your bands ({lower} / {upper} relative to target). ✓ within the bands. → still inside the band but close to the limit: between {lower} and {nearLower} and between {nearUpper} and {upper}. ✓ with “min”: outside the band, amount below the minimum trade size.',
     statusDueDate: 'On a due date any deviation from the target counts.',
-    statusBalancing:
-      '↔ Balancing position: used for rebalancing and allowed to deviate, such as cash and money market. Set it in the position’s edit dialog.',
+    statusRebalancingOff:
+      '↔ Rebalancing off: the position may deviate, such as cash and money market. Set it in the position’s edit dialog.',
     statusCalendar:
       '↓ below, ↑ above target: on a due date for any deviation. ✓ no date due or exactly on target. ✓ with “min”: amount below the minimum trade size.',
     baseCurrency:

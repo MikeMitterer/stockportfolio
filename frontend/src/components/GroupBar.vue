@@ -55,7 +55,7 @@ const { extraStyle } = useStatusLabels()
     <div class="groupbar__delta tabular-nums">
       <span
         :class="
-          group.isBalancing
+          !group.rebalancingEnabled
             ? 'groupbar__neutral'
             : group.deltaEuro >= 0
               ? 'groupbar__up'
@@ -69,7 +69,7 @@ const { extraStyle } = useStatusLabels()
       <SuggestionBadge
         :suggestion="group.suggestion"
         :below-min-trade="group.belowMinTrade"
-        :balancing="group.isBalancing"
+        :rebalancing-off="!group.rebalancingEnabled"
       />
     </div>
   </div>
@@ -163,7 +163,7 @@ const { extraStyle } = useStatusLabels()
   &__down {
     color: token(--status-out);
   }
-  // Ausgleichsgruppe (T-163): Abweichung gewollt, keine Wertung.
+  // Rebalancing aus (T-164): Abweichung gewollt, keine Wertung.
   &__neutral {
     color: token(--text-secondary);
   }

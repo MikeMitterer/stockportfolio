@@ -201,10 +201,10 @@ watch(
           </div>
           <div>
             <dt>{{ t('drilldown.deltaEuro') }}</dt>
-            <!-- Ausgleichsposition (T-163): Abweichung gewollt, deshalb ohne Farbe. -->
+            <!-- Rebalancing aus (T-164): Abweichung gewollt, deshalb ohne Farbe. -->
             <dd
               :class="
-                row.isBalancing
+                !row.rebalancingEnabled
                   ? undefined
                   : row.suggestion === 'ok'
                     ? 'position-details__ok'

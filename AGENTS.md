@@ -375,8 +375,9 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Benutzerverwaltung samt Abweisungen in DE und EN; normale Konten ohne
   eigenen Wechsel) und `status-label-check.mjs` (T-161: eigene Wörter im
   Statusbadge statt des Punkts, einzeilige Statusleiste in der Mobilansicht)
-  und `balancing-check.mjs` (T-163: Ausgleichspositionen mit ↔ und neutralem
-  Delta in Tabelle, Gruppenkopf, Plan und Karte; Schalter im Bearbeiten-Dialog).
+  und `rebalancing-switch-check.mjs` (T-163, T-164: Schalter „Rebalancing“ je
+  Position; bei Cash ohne Zutun aus, im Dialog wie in der Anzeige; aus zeigt ↔
+  und neutrales Delta in Tabelle, Gruppenkopf, Plan und Karte).
   Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
