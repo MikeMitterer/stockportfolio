@@ -281,7 +281,7 @@ try {
     }
     // Die Beschriftung steht per CSS in Großbuchstaben; verglichen wird der Text.
     const success = (await page.locator('.withdrawal__kpis .kpi').first().textContent()) ?? ''
-    if (!success.includes('Reicht bis 95') || !/von 2\.000 Durchläufen/.test(success))
+    if (!success.includes('Reicht bis 95') || !/von 2\s000 Durchläufen/.test(success))
       fail(basisLabel, `Kennzahl „${success.replace(/\s+/g, ' ')}“`)
     if (passed(basisLabel)) console.log(`OK  ${basisLabel}: ${line}`)
 
