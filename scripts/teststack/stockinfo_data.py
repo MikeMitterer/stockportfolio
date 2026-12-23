@@ -124,6 +124,9 @@ SIMULATION_SEEDS = [
 # Jahresrenditen der langen Reihe, Jahr für Jahr wiederholt: gute und schlechte
 # Jahre und ein Einbruch, damit die Bänder der Simulation Streuung zeigen.
 LONG_HISTORY_RETURNS = [0.18, 0.09, -0.12, 0.22, -0.35, 0.25, 0.07, 0.12, -0.04, 0.15]
+# Dieser Monat vor der Tagesreihe fehlt absichtlich: Eine Lücke darf den
+# Zwölf-Monats-Zeitraum nicht verlängern, und die Seite nennt sie.
+LONG_HISTORY_GAP = 100
 # Kurse je Währung in EUR; jedes Paar daraus steht in `fx_rates` (wie bisher).
 EUR_PER_UNIT = {"EUR": 1.0, "USD": 0.8, "GBP": 1.2, "CAD": 1 / 1.5}
 # Tage der künstlichen Tagesreihe: fällt um 0,1 % je Tag bis heute.
@@ -201,16 +204,22 @@ def history(seed: dict[str, Any], today: datetime) -> dict[str, Any]:
 
 
 def long_closes(first: dict[str, Any], years: int) -> list[dict[str, Any]]:
-    """Monatsschlusskurse vor der Tagesreihe, vom ersten Tageskurs rückwärts gerechnet."""
+    """Monatsschlusskurse vor der Tagesreihe, vom ersten Tageskurs rückwärts gerechnet.
+
+    Je Kalendermonat genau ein Kurs, nur `LONG_HISTORY_GAP` bleibt leer.
+    """
     start = date.fromisoformat(first["date"])
     value = first["value"]
     closes = []
     for month in range(1, years * 12 + 1):
         annual = LONG_HISTORY_RETURNS[(month - 1) // 12 % len(LONG_HISTORY_RETURNS)]
         value /= (1 + annual) ** (1 / 12)
+        if month == LONG_HISTORY_GAP:
+            continue
+        year, month_index = divmod(start.year * 12 + start.month - 1 - month, 12)
         closes.append(
             {
-                "date": (start - timedelta(days=round(month * 30.44))).isoformat(),
+                "date": date(year, month_index + 1, 28).isoformat(),
                 "value": round(value, 4),
             }
         )

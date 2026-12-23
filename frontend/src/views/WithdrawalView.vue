@@ -314,7 +314,12 @@ const withdrawalSeries = computed<BandSeries[]>(() =>
           <KpiCard
             :label="t('withdrawal.kpiSuccess', { age: endYear.age })"
             :value="percentInt(outcome.successRate * 100)"
-            :hint="t('withdrawal.kpiSuccessHint')"
+            :hint="
+              t('withdrawal.kpiSuccessHint', {
+                count: integer(Math.round(outcome.successRate * RUNS)),
+                runs: integer(RUNS),
+              })
+            "
             :tone="successTone"
           />
           <KpiCard
@@ -336,6 +341,14 @@ const withdrawalSeries = computed<BandSeries[]>(() =>
         </section>
 
         <p class="withdrawal__basis-line">{{ basisLine }}</p>
+        <NAlert
+          v-if="history && history.missingMonths > 0"
+          class="withdrawal__gaps"
+          type="info"
+          :bordered="false"
+        >
+          {{ t('withdrawal.historyGaps', { count: history.missingMonths }, history.missingMonths) }}
+        </NAlert>
         <NAlert v-if="history && !history.solid" type="warning" :bordered="false">
           {{ t('withdrawal.shortHistory', { solid: SOLID_HISTORY_YEARS }) }}
         </NAlert>

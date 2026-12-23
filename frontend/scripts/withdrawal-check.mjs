@@ -16,7 +16,8 @@
 //      Vorschlag wieder her.
 //   5. Ohne Renditebasis bittet die Seite um eine Wahl; mit der Langreihe
 //      erscheinen Kennzahlen, Datenbasis und beide Banddiagramme, ohne Warnung
-//      zu kurzer Geschichte.
+//      zu kurzer Geschichte. Der eine fehlende Monat der Langreihe wird
+//      genannt, und die Erfolgsquote nennt die Zahl der Durchläufe.
 //   6. Inflationsanpassung aus: Die Entnahme bleibt gleich; an: Sie steigt.
 //      Eine höhere Quote ändert die erste Entnahme.
 //   7. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
@@ -266,6 +267,9 @@ try {
       fail(basisLabel, `Datenbasis „${line}“`)
     if ((await result.innerText()).includes('weniger als 15 Jahre'))
       fail(basisLabel, 'Warnung trotz 25 Jahren Geschichte')
+    const gapNote = page.locator('.withdrawal__gaps')
+    if (!(await gapNote.count()) || !(await gapNote.innerText()).includes('für 1 Monat.'))
+      fail(basisLabel, 'fehlender Monat der Langreihe wird nicht genannt')
     for (const chart of ['value', 'withdrawal']) {
       const area = await page
         .locator(`.withdrawal__chart--${chart} .band-chart__area--primary`)
@@ -277,7 +281,7 @@ try {
     }
     // Die Beschriftung steht per CSS in Großbuchstaben; verglichen wird der Text.
     const success = (await page.locator('.withdrawal__kpis .kpi').first().textContent()) ?? ''
-    if (!success.includes('Reicht bis 95') || !success.includes('%'))
+    if (!success.includes('Reicht bis 95') || !/von 2\.000 Durchläufen/.test(success))
       fail(basisLabel, `Kennzahl „${success.replace(/\s+/g, ' ')}“`)
     if (passed(basisLabel)) console.log(`OK  ${basisLabel}: ${line}`)
 

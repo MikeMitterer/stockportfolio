@@ -7,7 +7,7 @@
  * zwölf Monaten, der wirklich so stattgefunden hat.
  *
  * Gezogen wird in Blöcken: Ab einem zufälligen Monat läuft die Geschichte
- * Jahr für Jahr weiter, höchstens `BLOCK_YEARS` lang oder bis die Daten enden;
+ * Jahr für Jahr weiter, höchstens `BLOCK_YEARS` lang oder bis Daten fehlen;
  * dann geht es an einem neuen zufälligen Monat weiter. So bleiben Folgen wie
  * drei schwache Jahre am Stück erhalten, und trotzdem entstehen aus einer
  * begrenzten Geschichte viele verschiedene Pfade.
@@ -28,6 +28,12 @@ export const BLOCK_YEARS = 5
  * die Bänder sähen nach Streuung aus, wären aber nur Wiederholung.
  */
 export const MIN_HISTORY_MONTHS = 36
+
+/**
+ * So viele Zwölf-Monats-Zeiträume liefert die kürzeste Geschichte ohne Lücke
+ * (Anfang nach 0 bis 24 Monaten). Eine lückenhafte muss ebenso viele bieten.
+ */
+const MIN_PERIODS = MIN_HISTORY_MONTHS - 12 + 1
 
 /**
  * Ab dieser Länge gilt die Geschichte als belastbar: fünfzehn Jahre.
@@ -80,15 +86,40 @@ export function monthlyCloses(points: HistoryPoint[]): HistoryPoint[] {
   return [...byMonth.values()]
 }
 
+/** Fortlaufende Nummer des Kalendermonats eines Datums `JJJJ-MM-TT`. */
+function monthNumber(date: string): number {
+  return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1
+}
+
+/**
+ * So viele Tage darf ein Zeitraum von einem Jahr abweichen. Handelsfreie Tage
+ * am Monatsende bleiben darunter; der laufende Monat zählt erst, wenn sein
+ * letzter Kurs weit genug am Monatsende liegt.
+ */
+const PERIOD_TOLERANCE_DAYS = 15
+
+/** Rendite zwischen zwei Kursen; `null`, wenn einer fehlt oder kein Jahr dazwischen liegt. */
+function annualReturn(opening?: HistoryPoint, closing?: HistoryPoint): number | null {
+  if (!opening || !closing) return null
+  const days = (Date.parse(closing.date) - Date.parse(opening.date)) / 86_400_000
+  if (Math.abs(days - 365) > PERIOD_TOLERANCE_DAYS) return null
+  return closing.close / opening.close - 1
+}
+
 /** Was die Simulation aus der Kursgeschichte zieht — und woher. */
 export interface ReturnHistory {
-  /** Rendite jedes Zwölf-Monats-Zeitraums, beginnend mit dem ersten Monat. */
-  annualReturns: number[]
+  /**
+   * Rendite des Zwölf-Monats-Zeitraums ab jedem Kalendermonat, beginnend mit
+   * dem ersten; `null`, wenn am Anfang oder Ende ein Monatsschluss fehlt.
+   */
+  annualReturns: (number | null)[]
   /** Erster und letzter verwendeter Monatsschluss. */
   from: string
   to: string
-  /** Länge der Geschichte in Jahren, auf eine Stelle gerundet. */
+  /** Spanne der Geschichte in Jahren, auf eine Stelle gerundet. */
   years: number
+  /** Kalendermonate innerhalb der Spanne ohne Kurs. */
+  missingMonths: number
   /** Reicht die Geschichte für eine belastbare Aussage? */
   solid: boolean
 }
@@ -100,22 +131,33 @@ export interface ReturnHistory {
  * Zeiträume statt 20 Kalenderjahre. Die Zeiträume überlappen sich — das ist
  * gewollt, denn ein Ruhestand beginnt nicht am 1. Januar.
  *
- * @returns `null`, wenn die Geschichte kürzer als `MIN_HISTORY_MONTHS` ist.
+ * Gezählt wird in Kalendermonaten, nicht in vorhandenen Kursen: Fehlt ein
+ * Monat, würden sonst dreizehn Monate als ein Jahr gelten.
+ *
+ * @returns `null`, wenn weniger Zeiträume vollständig sind, als eine
+ *          lückenlose Geschichte von `MIN_HISTORY_MONTHS` liefert.
  */
 export function returnHistory(points: HistoryPoint[]): ReturnHistory | null {
   const monthly = monthlyCloses(points)
-  if (monthly.length < MIN_HISTORY_MONTHS + 1) return null
-  const annualReturns: number[] = []
-  for (let start = 0; start + 12 < monthly.length; start += 1) {
-    annualReturns.push(monthly[start + 12]!.close / monthly[start]!.close - 1)
+  if (monthly.length === 0) return null
+  const from = monthly[0]!.date
+  const to = monthly[monthly.length - 1]!.date
+  const firstMonth = monthNumber(from)
+  const span = monthNumber(to) - firstMonth
+  const closes = new Map(monthly.map((point) => [monthNumber(point.date) - firstMonth, point]))
+
+  const annualReturns: (number | null)[] = []
+  for (let start = 0; start + 12 <= span; start += 1) {
+    annualReturns.push(annualReturn(closes.get(start), closes.get(start + 12)))
   }
-  const years = Math.round(((monthly.length - 1) / 12) * 10) / 10
+  if (annualReturns.filter((value) => value !== null).length < MIN_PERIODS) return null
   return {
     annualReturns,
-    from: monthly[0]!.date,
-    to: monthly[monthly.length - 1]!.date,
-    years,
-    solid: years >= SOLID_HISTORY_YEARS,
+    from,
+    to,
+    years: Math.round((span / 12) * 10) / 10,
+    missingMonths: span + 1 - monthly.length,
+    solid: monthly.length > SOLID_HISTORY_YEARS * 12,
   }
 }
 
@@ -126,26 +168,29 @@ export function returnHistory(points: HistoryPoint[]): ReturnHistory | null {
  * Strategie: Wer zwei Strategien vergleicht, rechnet beide über dieselben
  * Pfade, damit der Unterschied aus der Strategie kommt und nicht vom Zufall.
  *
- * @param annualReturns Zwölf-Monats-Renditen, monatlich versetzt.
+ * @param annualReturns Zwölf-Monats-Renditen je Kalendermonat; `null` wird nie
+ *                      gezogen und beendet einen Block.
  * @param runs          Zahl der Pfade.
  * @param years         Jahre je Pfad.
  * @param random        Zufallsquelle.
  */
 export function sampleReturnPaths(
-  annualReturns: number[],
+  annualReturns: (number | null)[],
   runs: number,
   years: number,
   random: Random,
 ): number[][] {
-  if (annualReturns.length === 0) return []
+  const starts = annualReturns.flatMap((value, index) => (value === null ? [] : [index]))
+  if (starts.length === 0) return []
   const paths: number[][] = []
   for (let run = 0; run < runs; run += 1) {
     const path: number[] = []
-    let cursor = pick(random, annualReturns.length)
+    let cursor = starts[pick(random, starts.length)]!
     let inBlock = 0
     for (let year = 0; year < years; year += 1) {
-      if (inBlock === BLOCK_YEARS || cursor >= annualReturns.length) {
-        cursor = pick(random, annualReturns.length)
+      // Hinter dem Ende der Daten und in einer Lücke gibt es keinen Zeitraum.
+      if (inBlock === BLOCK_YEARS || (annualReturns[cursor] ?? null) === null) {
+        cursor = starts[pick(random, starts.length)]!
         inBlock = 0
       }
       path.push(annualReturns[cursor]!)

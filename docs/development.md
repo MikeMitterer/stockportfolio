@@ -324,7 +324,8 @@ Mit `--demo-details` behält **Aktualisieren** die Demo-Detailwerte: Die
 eigene Testquelle liefert sie bei jedem Kursabruf aus der Datei. Ohne die Option
 liefert der Testserver Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol
 und Listing ohne ISIN. Dazu kommt „T177 Langreihe Welt“ (`LONG.DE`) mit 25
-Jahren Monatskursen für die Entnahme-Simulation; es liegt in keinem Testdepot.
+Jahren Monatskursen für die Entnahme-Simulation; ein Monat fehlt darin
+absichtlich. Es liegt in keinem Testdepot.
 
 ### StockInfo im Teststack
 

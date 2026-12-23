@@ -839,14 +839,16 @@ export const en: MessageSchema = {
     loading: 'Loading price history …',
     historyFailed: 'The price history of {name} could not be loaded: {reason}',
     historyTooShort:
-      'The price history of {name} is too short: the simulation needs at least three years.',
+      'The price history of {name} is too short or has too many gaps: the simulation needs prices from at least three years.',
     basisLine: 'Data basis: {name}, price history {from} to {to} ({years} years), {runs} runs.',
+    historyGaps:
+      'The price history has no prices for {count} month. The simulation does not draw twelve-month periods that start or end there. | The price history has no prices for {count} months. The simulation does not draw twelve-month periods that start or end there.',
     shortHistory:
-      'The price history covers less than {solid} years. It may not contain a full cycle of crash and recovery; the range may come out too narrow or too favourable.',
+      'The price history contains prices from less than {solid} years. It may not contain a full cycle of crash and recovery; the range may come out too narrow or too favourable.',
     currencyNote:
       '{name} is quoted in {currency}, your portfolio in {base}. The returns contain no exchange rate movements.',
     kpiSuccess: 'Lasts until {age}',
-    kpiSuccessHint: 'Share of runs in which every planned withdrawal was paid in full',
+    kpiSuccessHint: 'In {count} of {runs} runs every planned withdrawal was paid in full',
     kpiFirst: 'Withdrawal in the first year',
     kpiFirstHint: 'about {amount} per month',
     kpiEnd: 'Portfolio value at {age}',

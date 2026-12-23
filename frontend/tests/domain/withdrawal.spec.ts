@@ -59,6 +59,43 @@ describe('Renditen aus der Kursgeschichte', () => {
     const closes = Array.from({ length: 15 * 12 + 1 }, () => 100)
     expect(returnHistory(monthlySeries(closes))!.solid).toBe(true)
   })
+
+  it('misst bei einem fehlenden Monat weiter zwölf Kalendermonate, nicht dreizehn', () => {
+    // 5 % im Jahr, gleichmäßig verteilt; der 21. Monat fehlt.
+    const series = monthlySeries(Array.from({ length: 61 }, (_, i) => 100 * 1.05 ** (i / 12)))
+    const history = returnHistory(series.filter((_, index) => index !== 20))!
+    expect(history.annualReturns).toHaveLength(61 - 12)
+    // Der fehlende Monat fällt als Anfang (20) und als Ende (8) aus.
+    const gaps = history.annualReturns.flatMap((value, index) => (value === null ? [index] : []))
+    expect(gaps).toEqual([8, 20])
+    for (const value of history.annualReturns)
+      if (value !== null) expect(value).toBeCloseTo(0.05, 10)
+    expect(history.years).toBe(5)
+    expect(history.missingMonths).toBe(1)
+  })
+
+  it('wertet den gerade begonnenen Monat nicht als vollen Monatsschluss', () => {
+    // Monatsende auf Monatsende; der letzte Kurs stammt vom Monatsersten.
+    const series = Array.from({ length: 61 }, (_, index) => ({
+      date: `${2000 + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}-28`,
+      close: 100,
+    }))
+    series[60] = { date: '2005-01-01', close: 90 }
+    const history = returnHistory(series)!
+    expect(history.annualReturns[47]).toBe(0)
+    expect(history.annualReturns[48]).toBeNull()
+  })
+
+  it('verweigert eine lange Spanne, in der kaum ein Zeitraum vollständig ist', () => {
+    // Zwei Abschnitte zu je 20 Monaten, dazwischen zehn Jahre ohne Kurs.
+    const series = monthlySeries(Array.from({ length: 160 }, () => 100))
+    expect(returnHistory(series.filter((_, i) => i < 20 || i >= 140))).toBeNull()
+  })
+
+  it('zählt für die Belastbarkeit vorhandene Monate, nicht die Spanne', () => {
+    const series = monthlySeries(Array.from({ length: 20 * 12 }, () => 100))
+    expect(returnHistory(series.filter((_, i) => i < 60 || i >= 150))!.solid).toBe(false)
+  })
 })
 
 describe('Ziehen der Renditepfade', () => {
@@ -86,6 +123,17 @@ describe('Ziehen der Renditepfade', () => {
     let call = 0
     const [path] = sampleReturnPaths(returns, 1, 4, () => draws[call++] ?? 0)
     expect(path).toEqual([15, 27, 0, 12])
+  })
+
+  it('bricht einen Block an einer Lücke ab und zieht nie einen fehlenden Zeitraum', () => {
+    const returns = Array.from({ length: 40 }, (_, index) => (index === 12 ? null : index))
+    // Ab Monat 0 käme Monat 12, der fehlt → neuer Zug: der 13. vorhandene ist Monat 13.
+    const draws = [0, 12 / 39, 0]
+    let call = 0
+    const [path] = sampleReturnPaths(returns, 1, 4, () => draws[call++] ?? 0)
+    expect(path).toEqual([0, 13, 25, 37])
+    for (const drawn of sampleReturnPaths(returns, 50, 30, seededRandom(3)))
+      for (const value of drawn) expect(value).not.toBeNull()
   })
 
   it('ergibt mit demselben Startwert dieselben Pfade', () => {

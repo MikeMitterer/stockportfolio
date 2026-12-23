@@ -262,15 +262,17 @@ und führt mit einem Knopf zu den Einstellungen.
 **So rechnet die Simulation:** Sie spielt 2.000 mögliche Verläufe durch. Für
 jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der
 Kursgeschichte, höchstens fünf Jahre am Stück, dann ab einem neuen zufälligen
-Monat. Es gibt also keine angenommene Normalverteilung; Einbrüche und
-schwache Jahre in Folge kommen so vor, wie sie stattgefunden haben. Entnommen
-wird zu Jahresbeginn, danach wirkt die Rendite auf den Rest. Alle Beträge sind
+Monat. Fehlen in der Kursgeschichte Monate, zieht sie keinen Zeitraum, der
+dort beginnt oder endet, und die Seite nennt die Zahl der fehlenden Monate.
+Es gibt keine angenommene Normalverteilung; Einbrüche und schwache Jahre in
+Folge kommen so vor, wie sie stattgefunden haben. Entnommen wird zu
+Jahresbeginn, danach wirkt die Rendite auf den Rest. Alle Beträge sind
 nominal, also in Geld des jeweiligen Jahres.
 
 **Ergebnis:**
 
-- _Reicht bis …_: Anteil der Verläufe, in denen jede geplante Entnahme voll
-  ausgezahlt wurde.
+- _Reicht bis …_: Anteil und Zahl der Verläufe, in denen jede geplante
+  Entnahme voll ausgezahlt wurde.
 - _Entnahme im ersten Jahr_ samt Monatsbetrag und _Depotwert_ am Ende als
   Median.
 - Zwei Diagramme für Depotwert und Entnahme je Alter. Die Fläche zeigt, wo
@@ -279,9 +281,10 @@ nominal, also in Geld des jeweiligen Jahres.
 Unter dem Ergebnis steht die Datenbasis: Wertpapier, Zeitraum der
 Kursgeschichte und Zahl der Durchläufe. Unter drei Jahren Kursgeschichte
 rechnet die Seite nicht. Unter 15 Jahren rechnet sie, warnt aber, weil ein
-voller Zyklus aus Einbruch und Erholung fehlen kann. Notiert das Papier in
-einer anderen Währung als das Depot, sagt ein Hinweis, dass
-Wechselkursbewegungen nicht enthalten sind.
+voller Zyklus aus Einbruch und Erholung fehlen kann. Fehlen Monate, muss die
+Kursgeschichte entsprechend weiter zurückreichen. Notiert das Papier in einer
+anderen Währung als das Depot, sagt ein Hinweis, dass Wechselkursbewegungen
+nicht enthalten sind.
 
 > [!NOTE]
 > Die Simulation zeigt eine Spanne, keine Vorhersage. Die Zukunft muss keinem

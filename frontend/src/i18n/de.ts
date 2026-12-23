@@ -865,15 +865,18 @@ export const de = {
     loading: 'Kursgeschichte wird geladen …',
     historyFailed: 'Die Kursgeschichte von {name} ließ sich nicht laden: {reason}',
     historyTooShort:
-      'Die Kursgeschichte von {name} ist zu kurz: Die Simulation braucht mindestens drei Jahre.',
+      'Die Kursgeschichte von {name} ist zu kurz oder zu lückenhaft: Die Simulation braucht Kurse aus mindestens drei Jahren.',
     basisLine:
       'Datenbasis: {name}, Kursgeschichte {from} bis {to} ({years} Jahre), {runs} Durchläufe.',
+    historyGaps:
+      'In der Kursgeschichte fehlen Kurse für {count} Monat. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | In der Kursgeschichte fehlen Kurse für {count} Monate. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
     shortHistory:
-      'Die Kursgeschichte umfasst weniger als {solid} Jahre. Sie enthält womöglich keinen vollen Zyklus aus Einbruch und Erholung; die Spanne kann zu eng oder zu günstig ausfallen.',
+      'Die Kursgeschichte enthält Kurse aus weniger als {solid} Jahren. Sie enthält womöglich keinen vollen Zyklus aus Einbruch und Erholung; die Spanne kann zu eng oder zu günstig ausfallen.',
     currencyNote:
       '{name} notiert in {currency}, dein Depot in {base}. Die Renditen enthalten keine Wechselkursbewegungen.',
     kpiSuccess: 'Reicht bis {age}',
-    kpiSuccessHint: 'Anteil der Durchläufe, in denen jede geplante Entnahme voll ausgezahlt wurde',
+    kpiSuccessHint:
+      'In {count} von {runs} Durchläufen wurde jede geplante Entnahme voll ausgezahlt',
     kpiFirst: 'Entnahme im ersten Jahr',
     kpiFirstHint: 'rund {amount} im Monat',
     kpiEnd: 'Depotwert mit {age}',
