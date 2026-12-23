@@ -51,6 +51,35 @@ export function fixedPercentStrategy(
   }
 }
 
+/**
+ * Vanguard Dynamic Spending: jedes Jahr dieselbe Quote vom aktuellen Depotwert,
+ * aber nur innerhalb einer Ober- und Untergrenze (T-178).
+ *
+ * Beide Grenzen beziehen sich auf den an die Inflation angepassten Betrag des
+ * Vorjahres, also auf seine Kaufkraft. Steigt das Depot stark, wächst die
+ * Entnahme höchstens um die Obergrenze; bricht es ein, sinkt sie höchstens um
+ * die Untergrenze. Ein lange fallendes Depot kann damit trotzdem ausgehen:
+ * Die Untergrenze hält die Entnahme dann über dem, was die Quote erlaubt.
+ *
+ * @param ratePercent    Quote in Prozent des Depotwerts zu Jahresbeginn.
+ * @param ceilingPercent Höchster Anstieg gegenüber dem Vorjahr in Prozent.
+ * @param floorPercent   Höchster Rückgang gegenüber dem Vorjahr in Prozent, positiv.
+ */
+export function dynamicSpendingStrategy(
+  ratePercent: number,
+  ceilingPercent: number,
+  floorPercent: number,
+): WithdrawalStrategy {
+  return ({ value, previous, inflation }) => {
+    const target = (value * ratePercent) / 100
+    if (previous === null) return target
+    const adjusted = previous * (1 + inflation)
+    const ceiling = adjusted * (1 + ceilingPercent / 100)
+    const floor = adjusted * (1 - floorPercent / 100)
+    return Math.min(ceiling, Math.max(floor, target))
+  }
+}
+
 /** Verlauf eines Pfades: Depotwert zu Jahresbeginn und tatsächlich Entnommenes. */
 interface PathOutcome {
   /** Ein Wert mehr als Jahre: der letzte ist der Stand am Ende. */
@@ -148,6 +177,19 @@ export function evaluateStrategy(
       strategy({ year: 0, value: base, previous: null, base, inflation }),
     ),
     runs: outcomes.length,
+  }
+}
+
+/**
+ * Spanne der Jahresentnahme: vom niedrigsten 10. bis zum höchsten 90.
+ * Perzentil aller Jahre — dieselben Ränder wie die Fläche im Diagramm.
+ */
+export function withdrawalRange(outcome: WithdrawalOutcome): { low: number; high: number } {
+  const bands = outcome.years.flatMap((year) => (year.withdrawal ? [year.withdrawal] : []))
+  if (bands.length === 0) return { low: 0, high: 0 }
+  return {
+    low: Math.min(...bands.map((entry) => entry.p10)),
+    high: Math.max(...bands.map((entry) => entry.p90)),
   }
 }
 

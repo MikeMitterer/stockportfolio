@@ -16,7 +16,13 @@ import {
   sampleReturnPaths,
   seededRandom,
 } from '@/domain/montecarlo'
-import { ageOn, evaluateStrategy, fixedPercentStrategy } from '@/domain/withdrawal'
+import {
+  ageOn,
+  dynamicSpendingStrategy,
+  evaluateStrategy,
+  fixedPercentStrategy,
+  withdrawalRange,
+} from '@/domain/withdrawal'
 import type { HistoryPoint } from '@/domain/sparkline'
 
 /** Ein Schlusskurs am 15. jedes Monats ab Januar 2000, aus einer Liste von Kursen. */
@@ -198,6 +204,51 @@ describe('x%-Strategie', () => {
     expect(last.age).toBe(95)
     expect(last.value.p10).toBeLessThanOrEqual(last.value.p50)
     expect(last.value.p50).toBeLessThanOrEqual(last.value.p90)
+  })
+})
+
+describe('Vanguard Dynamic Spending', () => {
+  const base = 100_000
+
+  /** Entnahmen eines einzelnen Pfades bei 4 % Quote, +5 % und −2,5 %. */
+  function amounts(returns: number[], inflation = 0): number[] {
+    const strategy = dynamicSpendingStrategy(4, 5, 2.5)
+    return evaluateStrategy([returns], strategy, base, inflation, 60).years.flatMap((year) =>
+      year.withdrawal ? [year.withdrawal.p50] : [],
+    )
+  }
+
+  it('folgt innerhalb der Grenzen dem Depotwert, nach oben wie nach unten', () => {
+    // Nach der Entnahme bleiben 96.000; +7 % und dann +2 % liegen in den Grenzen.
+    const [first, second, third] = amounts([0.07, 0.02, 0])
+    expect(first).toBe(4000)
+    expect(second).toBeCloseTo(96_000 * 1.07 * 0.04, 6)
+    expect(third).toBeCloseTo(96_000 * 1.07 * 0.96 * 1.02 * 0.04, 6)
+    expect(second).toBeGreaterThan(first!)
+    expect(third).toBeLessThan(second!)
+  })
+
+  it('steigt nach einem starken Jahr höchstens um die Obergrenze', () => {
+    expect(amounts([0.5, 0])[1]).toBeCloseTo(4000 * 1.05, 6)
+  })
+
+  it('sinkt nach einem Einbruch höchstens um die Untergrenze', () => {
+    expect(amounts([-0.4, 0])[1]).toBeCloseTo(4000 * 0.975, 6)
+  })
+
+  it('misst beide Grenzen am inflationsangepassten Vorjahr', () => {
+    expect(amounts([0.5, 0], 0.03)[1]).toBeCloseTo(4000 * 1.03 * 1.05, 6)
+    expect(amounts([-0.4, 0], 0.03)[1]).toBeCloseTo(4000 * 1.03 * 0.975, 6)
+  })
+
+  it('gilt als gescheitert, wenn das Depot die Untergrenze nicht mehr deckt', () => {
+    const strategy = dynamicSpendingStrategy(30, 5, 2.5)
+    const outcome = evaluateStrategy([[-0.9, 0]], strategy, base, 0, 60)
+    expect(outcome.successRate).toBe(0)
+    // Erstes Jahr 30.000, im zweiten sind nur noch 7.000 da.
+    const range = withdrawalRange(outcome)
+    expect(range.low).toBeCloseTo(7000, 6)
+    expect(range.high).toBe(30_000)
   })
 })
 

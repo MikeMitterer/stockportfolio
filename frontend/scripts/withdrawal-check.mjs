@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -20,9 +20,14 @@
 //      genannt, und die Erfolgsquote nennt die Zahl der Durchläufe.
 //   6. Inflationsanpassung aus: Die Entnahme bleibt gleich; an: Sie steigt.
 //      Eine höhere Quote ändert die erste Entnahme.
-//   7. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
-//   8. Mobilansicht: kein waagrechtes Scrollen.
-//   9. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
+//   7. Vergleich: Beide Strategien stehen in Kennzahlen, Diagrammen und Legende.
+//      Mit Ober- und Untergrenze 0 % ist Dynamic Spending die x%-Strategie mit
+//      Inflationsanpassung; gleiche Kennzahlen belegen dieselben Durchläufe.
+//      Die Vorgaben lassen sich wiederherstellen, einzeln gewählt zeigt die
+//      Seite nur diese Strategie, und die Wahl übersteht das Neuladen.
+//   8. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
+//   9. Mobilansicht im Vergleich: kein waagrechtes Scrollen.
+//  10. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -75,7 +80,7 @@ function pathYs(path) {
   )
 }
 
-/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 9). */
+/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 10). */
 const foreignRequests = new Set()
 
 const browser = await chromium.launch({
@@ -151,7 +156,7 @@ try {
 
   async function firstWithdrawal() {
     return (
-      await page.locator('.withdrawal__kpis .kpi').nth(1).locator('.kpi__value').innerText()
+      await page.locator('.withdrawal__kpis--fixed .kpi').nth(1).locator('.kpi__value').innerText()
     ).trim()
   }
 
@@ -261,7 +266,7 @@ try {
       fail(basisLabel, `Ergebnis ohne Basis: „${resultText.slice(0, 120)}“`)
 
     await chooseBasis(longBasis)
-    await page.locator('.withdrawal__kpis').waitFor({ timeout: 30000 })
+    await page.locator('.withdrawal-kpis').first().waitFor({ timeout: 30000 })
     const line = await page.locator('.withdrawal__basis-line').innerText()
     if (!line.includes(longBasis) || !line.includes('Durchläufe'))
       fail(basisLabel, `Datenbasis „${line}“`)
@@ -280,7 +285,8 @@ try {
       if (!area || !median) fail(basisLabel, `Diagramm ${chart}: Fläche oder Median fehlt`)
     }
     // Die Beschriftung steht per CSS in Großbuchstaben; verglichen wird der Text.
-    const success = (await page.locator('.withdrawal__kpis .kpi').first().textContent()) ?? ''
+    const success =
+      (await page.locator('.withdrawal__kpis--fixed .kpi').first().textContent()) ?? ''
     if (!success.includes('Reicht bis 95') || !/von 2\s000 Durchläufen/.test(success))
       fail(basisLabel, `Kennzahl „${success.replace(/\s+/g, ' ')}“`)
     if (passed(basisLabel)) console.log(`OK  ${basisLabel}: ${line}`)
@@ -289,7 +295,7 @@ try {
     await fillNumber(base.locator('input'), '500000')
     if (!(await base.innerText()).includes('Selbst festgelegt'))
       fail(baseLabel, 'Überschreiben wird nicht genannt')
-    await fillNumber(page.locator('.withdrawal__rate input'), '4')
+    await fillNumber(page.locator('.strategy__rate input'), '4')
     const first = await firstWithdrawal()
     if (!first.includes('20.000')) fail(baseLabel, `erste Entnahme „${first}“ statt 20.000`)
     if (imageDir)
@@ -310,9 +316,9 @@ try {
   // 6 · Inflationsanpassung und Quote.
   const strategyLabel = 'Strategie'
   try {
-    const label = page.locator('.withdrawal__switch-label')
+    const label = page.locator('.strategy__switch-label')
     const switchState = async () =>
-      (await page.locator('.withdrawal__switch [role="switch"]').getAttribute('aria-checked')) ===
+      (await page.locator('.strategy__switch [role="switch"]').getAttribute('aria-checked')) ===
       'true'
     if (!(await switchState())) await label.click()
     let ys = await withdrawalMedian()
@@ -320,19 +326,15 @@ try {
     await label.click()
     await page.waitForTimeout(300)
     if (await switchState()) fail(strategyLabel, 'Klick auf den Text schaltet nicht')
-    if (
-      !(await page.locator('.withdrawal__strategy').innerText()).includes(
-        'Jedes Jahr derselbe Betrag',
-      )
-    )
+    if (!(await page.locator('.strategy').innerText()).includes('Jedes Jahr derselbe Betrag'))
       fail(strategyLabel, 'Hinweis ohne Anpassung fehlt')
     ys = await withdrawalMedian()
     if (Math.abs(ys[1] - ys[0]) > 0.05)
       fail(strategyLabel, 'ohne Anpassung ändert sich die Entnahme')
-    await fillNumber(page.locator('.withdrawal__rate input'), '5')
+    await fillNumber(page.locator('.strategy__rate input'), '5')
     const raised = await firstWithdrawal()
     if (!raised.includes('25.000')) fail(strategyLabel, `bei 5 % „${raised}“ statt 25.000`)
-    await fillNumber(page.locator('.withdrawal__rate input'), '4')
+    await fillNumber(page.locator('.strategy__rate input'), '4')
     await label.click()
     if (passed(strategyLabel))
       console.log(`OK  ${strategyLabel}: Anpassung an/aus über den Text, 5 % → ${raised}`)
@@ -340,7 +342,73 @@ try {
     fail(strategyLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // 7 · Zu kurze Geschichte.
+  // 7 · Vergleich und Dynamic Spending mit geänderten Grenzen.
+  const compareLabel = 'Vergleich'
+  try {
+    const choose = (name) => page.locator('.strategy__choice .n-radio', { hasText: name }).click()
+    const ceiling = page.locator('.strategy__ceiling input')
+    const floor = page.locator('.strategy__floor input')
+    const reset = page.getByRole('button', { name: 'Vorgaben wiederherstellen' })
+    const figures = async (strategy) =>
+      (
+        await page.locator(`.withdrawal__kpis--${strategy} .withdrawal-kpis__grid`).innerText()
+      ).replace(/\s+/g, ' ')
+
+    await choose('Vergleich')
+    if (await reset.isVisible()) await reset.click()
+    await page.locator('.withdrawal__kpis--dynamic').waitFor({ timeout: 10000 })
+    for (const chart of ['value', 'withdrawal']) {
+      const root = page.locator(`.withdrawal__chart--${chart}`)
+      for (const tone of ['primary', 'secondary'])
+        for (const part of ['area', 'median'])
+          if (!(await root.locator(`.band-chart__${part}--${tone}`).getAttribute('d')))
+            fail(compareLabel, `Diagramm ${chart}: ${part} ${tone} fehlt`)
+      const legend = await root.locator('.band-chart__legend').innerText()
+      for (const name of ['x%-Strategie: Median', 'Vanguard Dynamic Spending: Median'])
+        if (!legend.includes(name)) fail(compareLabel, `Legende ${chart} ohne „${name}“`)
+    }
+    const byDefault = await figures('dynamic')
+    if (!byDefault.toLowerCase().includes('spanne der jahresentnahme'))
+      fail(compareLabel, 'Spanne der Jahresentnahme fehlt')
+    if (byDefault === (await figures('fixed')))
+      fail(compareLabel, 'mit Vorgaben gleichen sich beide Strategien')
+
+    await fillNumber(ceiling, '0')
+    await fillNumber(floor, '0')
+    const [fixed, dynamic] = [await figures('fixed'), await figures('dynamic')]
+    if (fixed !== dynamic) fail(compareLabel, `Grenzen 0 %: „${dynamic}“ statt „${fixed}“`)
+
+    await reset.click()
+    await page.waitForTimeout(300)
+    const limits = [await ceiling.inputValue(), await floor.inputValue()]
+    if (Number(limits[0]) !== 5 || Number(limits[1]) !== 2.5)
+      fail(compareLabel, `Vorgaben nach Wiederherstellen: ${limits.join(' / ')}`)
+    if (await reset.isVisible()) fail(compareLabel, 'Knopf bleibt trotz Vorgaben stehen')
+    if ((await figures('dynamic')) !== byDefault)
+      fail(compareLabel, 'Wiederherstellen ergibt andere Kennzahlen')
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-compare.png') })
+
+    await choose('Dynamic Spending')
+    await page.waitForTimeout(300)
+    await openWithdrawal()
+    await page.reload()
+    await page.locator('.withdrawal__kpis--dynamic').waitFor({ timeout: 30000 })
+    if (await page.locator('.withdrawal__kpis--fixed').count())
+      fail(compareLabel, 'einzeln gewählt steht die x%-Strategie noch da')
+    if (await page.locator('.strategy__rate').count())
+      fail(compareLabel, 'einzeln gewählt stehen die Felder der x%-Strategie noch da')
+    await choose('Vergleich')
+    await page.locator('.withdrawal__kpis--fixed').waitFor({ timeout: 10000 })
+    if (passed(compareLabel))
+      console.log(`OK  ${compareLabel}: beide Strategien, Grenzen 0 % gleich, Vorgaben zurück`)
+  } catch (error) {
+    fail(compareLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 8 · Zu kurze Geschichte.
   const shortLabel = 'Kurze Geschichte'
   try {
     await chooseBasis(shortBasis)
@@ -349,20 +417,20 @@ try {
       undefined,
       { timeout: 20000 },
     )
-    if (await page.locator('.withdrawal__kpis').count()) fail(shortLabel, 'Kennzahlen trotzdem da')
+    if (await page.locator('.withdrawal-kpis').count()) fail(shortLabel, 'Kennzahlen trotzdem da')
     await chooseBasis(longBasis)
-    await page.locator('.withdrawal__kpis').waitFor({ timeout: 30000 })
+    await page.locator('.withdrawal-kpis').first().waitFor({ timeout: 30000 })
     if (passed(shortLabel)) console.log(`OK  ${shortLabel}: ${shortBasis} abgewiesen`)
   } catch (error) {
     fail(shortLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // 8 · Mobilansicht.
+  // 9 · Mobilansicht.
   const mobileLabel = 'Mobilansicht'
   try {
     await page.setViewportSize(mobileViewport)
     await openWithdrawal()
-    await page.locator('.withdrawal__kpis').waitFor({ timeout: 30000 })
+    await page.locator('.withdrawal-kpis').first().waitFor({ timeout: 30000 })
     await page.waitForTimeout(500)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -382,7 +450,7 @@ try {
   await browser.close()
 }
 
-// 9 · Nur Anfragen an StockPortfolio.
+// 10 · Nur Anfragen an StockPortfolio.
 const requestLabel = 'Anfragen des Browsers'
 for (const entry of foreignRequests) fail(requestLabel, `nicht an StockPortfolio: ${entry}`)
 if (passed(requestLabel)) console.log(`OK  ${requestLabel}: nur ${origin}`)

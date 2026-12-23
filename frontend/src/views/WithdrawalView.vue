@@ -4,28 +4,32 @@
  * Entnahme?
  *
  * Oben die Annahmen (Basisbetrag, Renditebasis, Quote, Inflation), darunter
- * das Ergebnis der Simulation: Kennzahlen, Datenbasis und zwei Banddiagramme.
- * Gerechnet wird im View-Model `useWithdrawalSimulation`; hier wird nur
- * angezeigt und eingegeben.
+ * das Ergebnis der Simulation: Kennzahlen je Strategie, Datenbasis und zwei
+ * Banddiagramme, im Vergleich mit beiden Strategien (T-178). Gerechnet wird im
+ * View-Model `useWithdrawalSimulation`; hier wird nur angezeigt und eingegeben.
  */
-import { computed, inject, onMounted, useId, watch } from 'vue'
+import { computed, inject, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { NAlert, NButton, NCard, NInputNumber, NSelect, NSwitch, NText } from 'naive-ui'
-import KpiCard from '@/components/KpiCard.vue'
-import WithdrawalBandChart, { type BandSeries } from '@/components/WithdrawalBandChart.vue'
+import { NAlert, NButton, NCard, NInputNumber, NSelect, NText } from 'naive-ui'
+import WithdrawalBandChart, {
+  type BandSeries,
+  type BandTone,
+} from '@/components/WithdrawalBandChart.vue'
+import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
+import WithdrawalStrategyFields from '@/components/WithdrawalStrategyFields.vue'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import { usePortfolioCurrency } from '@/composables/usePortfolioCurrency'
 import { usePortfolioValuation } from '@/composables/usePortfolioValuation'
 import { RUNS, useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
-import { integer, percentInt, shortDate } from '@/domain/formatters'
+import { integer, shortDate } from '@/domain/formatters'
 import { majorCurrency } from '@/domain/fx'
 import { BLOCK_YEARS, SOLID_HISTORY_YEARS } from '@/domain/montecarlo'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { usePortfolioStore } from '@/stores/portfolio'
 import { useQuotesStore } from '@/stores/quotes'
 import { useSettingsStore } from '@/stores/settings'
-import type { WithdrawalSettings } from '@/types/portfolio'
+import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -41,10 +45,13 @@ const { baseCurrency, formatMoney } = usePortfolioCurrency()
 const total = computed(() => valuation.value?.total ?? 0)
 
 const simulation = useWithdrawalSimulation(client, total, baseCurrency)
-const { withdrawal, lifeIssue, history, series, outcome } = simulation
+const { withdrawal, lifeIssue, history, series, outcomes } = simulation
 
-// NSwitch ist ein div mit role="switch"; der Text benennt ihn über die Kennung (T-167).
-const inflationLabelId = useId()
+/** Der Ton gehört zur Strategie, nicht zur Reihenfolge — einzeln wie im Vergleich. */
+const STRATEGY_TONES: Record<WithdrawalStrategyKey, BandTone> = {
+  fixed: 'primary',
+  dynamic: 'secondary',
+}
 
 onMounted(async () => {
   if (!portfolioStore.loaded) await portfolioStore.load()
@@ -66,18 +73,6 @@ async function update(changes: Partial<WithdrawalSettings>): Promise<void> {
 
 async function setBaseAmount(value: number | null): Promise<void> {
   await update({ baseAmount: value })
-}
-
-async function setRate(value: number | null): Promise<void> {
-  if (value !== null) await update({ ratePercent: value })
-}
-
-async function setInflation(value: number | null): Promise<void> {
-  if (value !== null) await update({ inflationPercent: value })
-}
-
-async function toggleInflation(): Promise<void> {
-  await update({ inflationAdjusted: !withdrawal.value.inflationAdjusted })
 }
 
 function openLifeSettings(): void {
@@ -136,38 +131,28 @@ const currencyNote = computed(() => {
   })
 })
 
-const endYear = computed(() => outcome.value?.years[outcome.value.years.length - 1] ?? null)
-
-const successTone = computed(() => {
-  const rate = outcome.value?.successRate ?? 0
-  if (rate >= 0.9) return 'positive'
-  return rate >= 0.75 ? 'warning' : 'danger'
-})
+function strategyLabel(strategy: WithdrawalStrategyKey): string {
+  return strategy === 'fixed' ? t('withdrawal.strategyFixed') : t('withdrawal.strategyDynamic')
+}
 
 const valueSeries = computed<BandSeries[]>(() =>
-  outcome.value
-    ? [
-        {
-          key: 'fixed',
-          label: t('withdrawal.strategyHeading'),
-          points: outcome.value.years.map((year) => ({ age: year.age, band: year.value })),
-        },
-      ]
-    : [],
+  outcomes.value.map(({ strategy, outcome }) => ({
+    key: strategy,
+    label: strategyLabel(strategy),
+    tone: STRATEGY_TONES[strategy],
+    points: outcome.years.map((year) => ({ age: year.age, band: year.value })),
+  })),
 )
 
 const withdrawalSeries = computed<BandSeries[]>(() =>
-  outcome.value
-    ? [
-        {
-          key: 'fixed',
-          label: t('withdrawal.strategyHeading'),
-          points: outcome.value.years
-            .filter((year) => year.withdrawal !== null)
-            .map((year) => ({ age: year.age, band: year.withdrawal! })),
-        },
-      ]
-    : [],
+  outcomes.value.map(({ strategy, outcome }) => ({
+    key: strategy,
+    label: strategyLabel(strategy),
+    tone: STRATEGY_TONES[strategy],
+    points: outcome.years.flatMap((year) =>
+      year.withdrawal ? [{ age: year.age, band: year.withdrawal }] : [],
+    ),
+  })),
 )
 </script>
 
@@ -247,59 +232,7 @@ const withdrawalSeries = computed<BandSeries[]>(() =>
         </label>
       </div>
 
-      <div class="settings__below">
-        <span class="settings__card-title">{{ t('withdrawal.strategyHeading') }}</span>
-        <div class="settings__pair withdrawal__strategy">
-          <label class="settings__field withdrawal__rate">
-            <span class="settings__label">{{ t('withdrawal.rate') }}</span>
-            <NInputNumber
-              :value="withdrawal.ratePercent"
-              :min="0.1"
-              :max="100"
-              :step="0.1"
-              :precision="1"
-              @update:value="setRate"
-            />
-            <span class="settings__hint">{{ t('withdrawal.rateHint') }}</span>
-          </label>
-
-          <div class="settings__field">
-            <!-- Schalter vor der Bezeichnung; ein Klick auf sie schaltet ebenfalls (T-167). -->
-            <div class="withdrawal__switch">
-              <NSwitch
-                :value="withdrawal.inflationAdjusted"
-                :aria-labelledby="inflationLabelId"
-                @update:value="toggleInflation"
-              />
-              <span
-                :id="inflationLabelId"
-                class="withdrawal__switch-label"
-                @click="toggleInflation"
-              >
-                {{ t('withdrawal.inflationAdjusted') }}
-              </span>
-            </div>
-            <span class="settings__hint">
-              {{
-                withdrawal.inflationAdjusted
-                  ? t('withdrawal.inflationAdjustedOn')
-                  : t('withdrawal.inflationAdjustedOff')
-              }}
-            </span>
-            <label class="settings__field withdrawal__inflation">
-              <span class="settings__label">{{ t('withdrawal.inflation') }}</span>
-              <NInputNumber
-                :value="withdrawal.inflationPercent"
-                :min="-10"
-                :max="50"
-                :step="0.1"
-                :precision="1"
-                @update:value="setInflation"
-              />
-            </label>
-          </div>
-        </div>
-      </div>
+      <WithdrawalStrategyFields class="settings__below" :settings="withdrawal" @change="update" />
     </NCard>
 
     <NCard :bordered="false" class="settings__card withdrawal__result">
@@ -309,36 +242,15 @@ const withdrawalSeries = computed<BandSeries[]>(() =>
 
       <p v-if="resultNote" class="withdrawal__note">{{ resultNote }}</p>
 
-      <div v-else-if="outcome && endYear" class="withdrawal__outcome">
-        <section class="withdrawal__kpis">
-          <KpiCard
-            :label="t('withdrawal.kpiSuccess', { age: endYear.age })"
-            :value="percentInt(outcome.successRate * 100)"
-            :hint="
-              t('withdrawal.kpiSuccessHint', {
-                count: integer(Math.round(outcome.successRate * RUNS)),
-                runs: integer(RUNS),
-              })
-            "
-            :tone="successTone"
-          />
-          <KpiCard
-            :label="t('withdrawal.kpiFirst')"
-            :value="formatMoney(outcome.firstWithdrawal)"
-            :hint="
-              t('withdrawal.kpiFirstHint', { amount: formatMoney(outcome.firstWithdrawal / 12) })
-            "
-          />
-          <KpiCard
-            :label="t('withdrawal.kpiEnd', { age: endYear.age })"
-            :value="formatMoney(endYear.value.p50)"
-            :hint="
-              endYear.value.p10 > 0
-                ? t('withdrawal.kpiEndHint', { amount: formatMoney(endYear.value.p10) })
-                : t('withdrawal.kpiEndHintDepleted')
-            "
-          />
-        </section>
+      <div v-else-if="outcomes.length > 0" class="withdrawal__outcome">
+        <WithdrawalKpis
+          v-for="{ strategy, outcome } in outcomes"
+          :key="strategy"
+          :class="`withdrawal__kpis--${strategy}`"
+          :outcome="outcome"
+          :format-money="formatMoney"
+          :heading="outcomes.length > 1 ? strategyLabel(strategy) : undefined"
+        />
 
         <p class="withdrawal__basis-line">{{ basisLine }}</p>
         <NAlert
@@ -376,7 +288,6 @@ const withdrawalSeries = computed<BandSeries[]>(() =>
 
 <style scoped lang="scss">
 @use '@/assets/settings-form' as *;
-@use '@/assets/kpi-grid' as *;
 
 @include settings-form;
 
@@ -417,30 +328,8 @@ const withdrawalSeries = computed<BandSeries[]>(() =>
     flex: 1 1 12rem;
   }
 
-  &__switch {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  &__switch-label {
-    cursor: pointer;
-  }
-
-  &__inflation {
-    margin-top: var(--space-3);
-  }
-
-  &__strategy {
-    margin-top: var(--space-3);
-  }
-
   &__outcome {
     @include stack(var(--space-4));
-  }
-
-  &__kpis {
-    @include kpi-grid;
   }
 
   &__note,

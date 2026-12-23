@@ -14,6 +14,7 @@ import type {
   InstrumentRef,
   LifeData,
   Settings,
+  WithdrawalSelection,
   WithdrawalSettings,
 } from '@/types/portfolio'
 
@@ -99,14 +100,22 @@ export function defaultSettings(activePortfolioId: string): Settings {
  * Ausgangspunkt, an dem sich jeder orientiert; 2 % Inflation ist das Ziel der
  * EZB. Ein Papier als Renditebasis gibt es nicht vorab — welches taugt, hängt
  * am Depot, und eine fest verdrahtete ISIN wäre eine Annahme darüber.
+ *
+ * 5 % nach oben und 2,5 % nach unten sind die Grenzen, mit denen Vanguard seine
+ * Dynamic-Spending-Regel beschreibt. Eine feste Startquote nennt Vanguard nicht;
+ * 4 % ist dort das übliche Beispiel und macht beide Strategien vergleichbar.
  */
 export function defaultWithdrawal(): WithdrawalSettings {
   return {
     basis: null,
     baseAmount: null,
+    strategy: 'compare',
     ratePercent: 4,
     inflationAdjusted: true,
     inflationPercent: 2,
+    dynamicRatePercent: 4,
+    ceilingPercent: 5,
+    floorPercent: 2.5,
   }
 }
 
@@ -184,6 +193,8 @@ export function readLifeData(value: unknown): LifeData {
   return { birthDate, lifeExpectancy: numberWithin(entry.lifeExpectancy, 1, 130) }
 }
 
+const SELECTIONS: WithdrawalSelection[] = ['fixed', 'dynamic', 'compare']
+
 /** Liest die Annahmen der Entnahmeseite typgeprüft; Ungültiges fällt auf die Vorgabe. */
 export function readWithdrawal(value: unknown): WithdrawalSettings {
   const base = defaultWithdrawal()
@@ -194,12 +205,16 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
   return {
     basis: readInstrumentRef(entry.basis),
     baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
+    strategy: SELECTIONS.find((key) => key === entry.strategy) ?? base.strategy,
     ratePercent: numberWithin(entry.ratePercent, 0, 100) ?? base.ratePercent,
     inflationAdjusted:
       typeof entry.inflationAdjusted === 'boolean'
         ? entry.inflationAdjusted
         : base.inflationAdjusted,
     inflationPercent: numberWithin(entry.inflationPercent, -10, 50) ?? base.inflationPercent,
+    dynamicRatePercent: numberWithin(entry.dynamicRatePercent, 0, 100) ?? base.dynamicRatePercent,
+    ceilingPercent: numberWithin(entry.ceilingPercent, 0, 100) ?? base.ceilingPercent,
+    floorPercent: numberWithin(entry.floorPercent, 0, 100) ?? base.floorPercent,
   }
 }
 

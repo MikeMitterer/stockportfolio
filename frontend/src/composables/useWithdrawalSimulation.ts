@@ -15,13 +15,20 @@ import { computed, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 import { majorCurrency } from '@/domain/fx'
 import { returnHistory, sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
-import { ageOn, evaluateStrategy, fixedPercentStrategy } from '@/domain/withdrawal'
+import {
+  ageOn,
+  dynamicSpendingStrategy,
+  evaluateStrategy,
+  fixedPercentStrategy,
+  type WithdrawalOutcome,
+  type WithdrawalStrategy,
+} from '@/domain/withdrawal'
 import { useHistoryStore } from '@/stores/history'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { usePortfolioStore } from '@/stores/portfolio'
 import { useSettingsStore } from '@/stores/settings'
 import type { InstrumentSummary } from '@/api/stockinfo/types'
-import type { InstrumentRef } from '@/types/portfolio'
+import type { InstrumentRef, WithdrawalStrategyKey } from '@/types/portfolio'
 
 /** Zahl der Durchläufe: genug für ruhige Perzentile, schnell genug für jede Eingabe. */
 export const RUNS = 2000
@@ -43,6 +50,12 @@ export interface BasisOption {
   label: string
   held: boolean
   instrument: InstrumentRef
+}
+
+/** Ergebnis einer Strategie; im Vergleich gibt es zwei über dieselben Pfade. */
+export interface StrategyOutcome {
+  strategy: WithdrawalStrategyKey
+  outcome: WithdrawalOutcome
 }
 
 /** Katalogeintrag als gewähltes Papier; ohne Währung nicht wählbar. */
@@ -160,16 +173,36 @@ export function useWithdrawalSimulation(
     return sampleReturnPaths(history.value.annualReturns, RUNS, horizon.value, seededRandom(SEED))
   })
 
-  const outcome = computed(() => {
-    if (paths.value.length === 0 || startAge.value === null || baseAmount.value <= 0) return null
-    const { ratePercent, inflationAdjusted, inflationPercent } = withdrawal.value
-    return evaluateStrategy(
-      paths.value,
-      fixedPercentStrategy(ratePercent, inflationAdjusted),
-      baseAmount.value,
-      inflationPercent / 100,
-      startAge.value,
-    )
+  /** Rechenregel je Strategie mit den Annahmen der Seite. */
+  const rules = computed<Record<WithdrawalStrategyKey, WithdrawalStrategy>>(() => {
+    const settings = withdrawal.value
+    return {
+      fixed: fixedPercentStrategy(settings.ratePercent, settings.inflationAdjusted),
+      dynamic: dynamicSpendingStrategy(
+        settings.dynamicRatePercent,
+        settings.ceilingPercent,
+        settings.floorPercent,
+      ),
+    }
+  })
+
+  /** Ergebnis je gewählter Strategie; leer, solange eine Angabe fehlt. */
+  const outcomes = computed<StrategyOutcome[]>(() => {
+    const age = startAge.value
+    if (paths.value.length === 0 || age === null || baseAmount.value <= 0) return []
+    const { strategy: selection, inflationPercent } = withdrawal.value
+    const shown: WithdrawalStrategyKey[] =
+      selection === 'compare' ? ['fixed', 'dynamic'] : [selection]
+    return shown.map((strategy) => ({
+      strategy,
+      outcome: evaluateStrategy(
+        paths.value,
+        rules.value[strategy],
+        baseAmount.value,
+        inflationPercent / 100,
+        age,
+      ),
+    }))
   })
 
   /** Lädt die Kursgeschichte der gewählten Basis. */
@@ -199,7 +232,7 @@ export function useWithdrawalSimulation(
     series,
     history,
     currencyMismatch,
-    outcome,
+    outcomes,
     loadHistory,
     chooseBasis,
   }

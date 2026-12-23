@@ -205,18 +205,32 @@ export interface LifeData {
   lifeExpectancy: number | null
 }
 
+/** Entnahmestrategien der Simulation. */
+export type WithdrawalStrategyKey = 'fixed' | 'dynamic'
+
+/** Was die Entnahmeseite zeigt: eine Strategie oder beide im Vergleich. */
+export type WithdrawalSelection = WithdrawalStrategyKey | 'compare'
+
 /** Annahmen der Entnahme-Simulation. */
 export interface WithdrawalSettings {
   /** Papier, aus dessen Kursgeschichte die Renditen gezogen werden. */
   basis: InstrumentRef | null
   /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
   baseAmount: number | null
+  /** Gezeigte Strategie oder der Vergleich beider. */
+  strategy: WithdrawalSelection
   /** Entnahmequote der x%-Strategie in Prozent des Basisbetrags. */
   ratePercent: number
   /** Betrag jährlich um die Inflation erhöhen? */
   inflationAdjusted: boolean
-  /** Angenommene Inflation je Jahr in Prozent. */
+  /** Angenommene Inflation je Jahr in Prozent; gilt für beide Strategien. */
   inflationPercent: number
+  /** Dynamic Spending: Quote in Prozent des Depotwerts zu Jahresbeginn. */
+  dynamicRatePercent: number
+  /** Dynamic Spending: höchster Anstieg gegenüber dem inflationsangepassten Vorjahr in Prozent. */
+  ceilingPercent: number
+  /** Dynamic Spending: höchster Rückgang gegenüber dem inflationsangepassten Vorjahr, positiv. */
+  floorPercent: number
 }
 
 /** Handlungsrichtung eines Status-Badges: ↓ kaufen, ↑ verkaufen, ✓ und → halten. */
