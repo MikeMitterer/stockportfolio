@@ -31,6 +31,7 @@ StockPortfolio was built as a companion to [StockInfo](https://github.com/MikeMi
 - Value positions in your portfolio's base currency, with currency conversion.
 - View price history, asset information and your own position notes.
 - Plan rebalancing trades using tolerance bands or a schedule.
+- See how long a regular withdrawal lasts: the x% rule, simulated over the real price history of a security you choose, up to your life expectancy.
 - Read the short note below both tables: buy and sell amounts are calculated from your own targets; the app does not check whether a trade suits you and places no orders.
 - Use the responsive interface in English or German, with light and dark themes.
 - Export and restore portfolios and settings as JSON backups.

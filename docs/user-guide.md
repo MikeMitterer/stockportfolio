@@ -15,6 +15,7 @@ Seiten funktionieren. Installation und Betrieb stehen im
 - [Sicherheitspuffer und Investitionsreserve](#sicherheitspuffer-und-investitionsreserve)
 - [Rebalancing-Simulation](#rebalancing-simulation)
 - [Wertverlauf und Kursverlauf](#wertverlauf-und-kursverlauf)
+- [Entnahme](#entnahme)
 - [Basiswährung und Wechselkurse](#basiswährung-und-wechselkurse)
 - [Mehrere Depots](#mehrere-depots)
 - [Konten, Anmeldung und Live-Abgleich](#konten-anmeldung-und-live-abgleich)
@@ -236,6 +237,56 @@ _Einstellungen → Daten_. „Ein Tag“ zeigt keine Linie, sondern die Verände
 seit dem letzten Handelstag. Tagesschlusskurse werden im Browser
 zwischengespeichert und höchstens einmal täglich je Wertpapier abgerufen.
 
+## Entnahme
+
+Die Seite **Entnahme** zeigt, wie lange dein Depot eine regelmäßige Entnahme
+trägt. Gerechnet wird ab deinem heutigen Alter bis zur Lebenserwartung, die
+du unter _Einstellungen → Lebensdaten_ einträgst: Geburtsdatum und
+Lebenserwartung im 90. Perzentil, also das Alter, das nur jede zehnte Person
+deines Jahrgangs erreicht. Fehlt eine der beiden Angaben, nennt die Seite sie
+und führt mit einem Knopf zu den Einstellungen.
+
+**Annahmen:**
+
+- **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
+  eigenen Betrag eintragen; _Depotwert übernehmen_ stellt den Vorschlag
+  wieder her.
+- **Renditebasis:** ein Wertpapier aus deinen Assets, Papiere im Depot stehen
+  oben in der Liste. Aus seiner Kursgeschichte stammen die Renditen der
+  Simulation.
+- **x%-Strategie:** Im ersten Jahr wird die Entnahmequote vom Basisbetrag
+  entnommen, voreingestellt 4 %. Mit _Jährlich an die Inflation anpassen_
+  steigt der Betrag jedes Jahr um die angenommene Inflation (Vorgabe 2 %);
+  ohne bleibt er gleich und verliert an Kaufkraft.
+
+**So rechnet die Simulation:** Sie spielt 2.000 mögliche Verläufe durch. Für
+jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der
+Kursgeschichte, höchstens fünf Jahre am Stück, dann ab einem neuen zufälligen
+Monat. Es gibt also keine angenommene Normalverteilung; Einbrüche und
+schwache Jahre in Folge kommen so vor, wie sie stattgefunden haben. Entnommen
+wird zu Jahresbeginn, danach wirkt die Rendite auf den Rest. Alle Beträge sind
+nominal, also in Geld des jeweiligen Jahres.
+
+**Ergebnis:**
+
+- _Reicht bis …_: Anteil der Verläufe, in denen jede geplante Entnahme voll
+  ausgezahlt wurde.
+- _Entnahme im ersten Jahr_ samt Monatsbetrag und _Depotwert_ am Ende als
+  Median.
+- Zwei Diagramme für Depotwert und Entnahme je Alter. Die Fläche zeigt, wo
+  80 % der Verläufe liegen (10. bis 90. Perzentil), die Linie den Median.
+
+Unter dem Ergebnis steht die Datenbasis: Wertpapier, Zeitraum der
+Kursgeschichte und Zahl der Durchläufe. Unter drei Jahren Kursgeschichte
+rechnet die Seite nicht. Unter 15 Jahren rechnet sie, warnt aber, weil ein
+voller Zyklus aus Einbruch und Erholung fehlen kann. Notiert das Papier in
+einer anderen Währung als das Depot, sagt ein Hinweis, dass
+Wechselkursbewegungen nicht enthalten sind.
+
+> [!NOTE]
+> Die Simulation zeigt eine Spanne, keine Vorhersage. Die Zukunft muss keinem
+> Abschnitt der Vergangenheit gleichen.
+
 ## Basiswährung und Wechselkurse
 
 Jedes Depot hat eine eigene Währung, einstellbar unter
@@ -367,3 +418,4 @@ unter 768 px eine Bereichsauswahl.
 | Historische Rückschau mit Wechselkursen | nicht verfügbar – aktuelle Kurse ersetzen keine historischen |
 | Benachrichtigung bei Schwellen | bewusst nicht Teil der ersten Fassung |
 | Aufräumen des Kursverlauf-Zwischenspeichers | offen – er wächst nur |
+| Entnahme: Vanguard Dynamic Spending und Vergleich der Strategien | geplant, noch nicht verfügbar |

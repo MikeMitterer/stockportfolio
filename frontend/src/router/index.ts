@@ -12,6 +12,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/RebalancingView.vue'),
   },
   {
+    path: '/withdrawal',
+    name: 'withdrawal',
+    component: () => import('@/views/WithdrawalView.vue'),
+  },
+  {
     path: '/assets',
     name: 'instruments',
     component: () => import('@/views/InstrumentsView.vue'),

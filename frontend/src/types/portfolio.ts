@@ -156,7 +156,11 @@ export interface Settings {
   refresh: { autoOnLoad: boolean; staleAfterMinutes: number }
   links: ExternalLink[]
   /** Vergleichslinie im Gesamtwert-Diagramm; `null` heißt: keine (T-143). */
-  referenceIndex: ReferenceIndex | null
+  referenceIndex: InstrumentRef | null
+  /** Lebensdaten für die Entnahmeplanung (T-177); je Konto, nicht je Depot. */
+  life: LifeData
+  /** Annahmen der Entnahmeseite (T-177). */
+  withdrawal: WithdrawalSettings
   ui: {
     /**
      * Sekunden, nach denen sich eine Meldung von selbst ausblendet.
@@ -183,6 +187,38 @@ export interface Settings {
   }
 }
 
+/**
+ * Lebensdaten: bis zu welchem Alter eine Entnahme reichen soll.
+ *
+ * Das Geburtsdatum ist eine personenbezogene Angabe; es liegt wie alle
+ * Einstellungen in der Konto-API (siehe Sicherheitsprofil).
+ */
+export interface LifeData {
+  /** ISO-Datum `YYYY-MM-DD`; `null` heißt: noch nicht erfasst. */
+  birthDate: string | null
+  /**
+   * Lebenserwartung im 90. Perzentil, als Alter in Jahren.
+   *
+   * Das Alter, das nur jede zehnte Person erreicht — wer damit plant, rechnet
+   * lieber zu lang als zu kurz.
+   */
+  lifeExpectancy: number | null
+}
+
+/** Annahmen der Entnahme-Simulation. */
+export interface WithdrawalSettings {
+  /** Papier, aus dessen Kursgeschichte die Renditen gezogen werden. */
+  basis: InstrumentRef | null
+  /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
+  baseAmount: number | null
+  /** Entnahmequote der x%-Strategie in Prozent des Basisbetrags. */
+  ratePercent: number
+  /** Betrag jährlich um die Inflation erhöhen? */
+  inflationAdjusted: boolean
+  /** Angenommene Inflation je Jahr in Prozent. */
+  inflationPercent: number
+}
+
 /** Handlungsrichtung eines Status-Badges: ↓ kaufen, ↑ verkaufen, ✓ und → halten. */
 export type StatusDirection = 'buy' | 'sell' | 'hold'
 
@@ -190,14 +226,14 @@ export type StatusDirection = 'buy' | 'sell' | 'hold'
 export type StatusLabels = Record<StatusDirection, string>
 
 /**
- * Referenzindex für das Gesamtwert-Diagramm (T-143).
+ * Ein gewähltes Papier aus StockInfo, das nicht im Depot liegen muss.
  *
- * Ein Papier aus StockInfo, das nicht im Depot liegen muss. Abgerufen wird es
- * wie eine Position: über die ISIN, wenn es per ISIN gewählt wurde, sonst über
- * das vollständige Symbol — so trifft der Verlauf dasselbe Listing wie die
- * Prüfung beim Festlegen.
+ * Verwendet für den Referenzindex des Gesamtwert-Diagramms (T-143) und die
+ * Renditebasis der Entnahme-Simulation (T-177). Abgerufen wird es wie eine
+ * Position: über die ISIN, wenn eine bekannt ist, sonst über das vollständige
+ * Symbol.
  */
-export interface ReferenceIndex {
+export interface InstrumentRef {
   isin: string | null
   symbol: string
   name: string

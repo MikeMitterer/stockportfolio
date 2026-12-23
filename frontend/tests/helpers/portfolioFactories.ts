@@ -6,6 +6,7 @@
  * ihn per `overrides` auf seinen Fall zu und nennt dabei nur, worauf es ankommt.
  */
 
+import { defaultWithdrawal } from '@/stores/settings'
 import type { Portfolio, Position, QuoteCacheEntry, Settings } from '@/types/portfolio'
 
 export function makeQuote(overrides: Partial<QuoteCacheEntry> = {}): QuoteCacheEntry {
@@ -54,6 +55,8 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     refresh: { autoOnLoad: true, staleAfterMinutes: 60 },
     links: [],
     referenceIndex: null,
+    life: { birthDate: null, lifeExpectancy: null },
+    withdrawal: defaultWithdrawal(),
     ui: {
       notificationSeconds: 0,
       historyPeriod: 'month',

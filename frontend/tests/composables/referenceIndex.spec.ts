@@ -23,7 +23,7 @@ import { closeDb, DB_NAME } from '@/db/schema'
 import { referenceLine, withinDays } from '@/domain/portfolioHistory'
 import type { HistoryPoint } from '@/domain/sparkline'
 import { useSettingsStore } from '@/stores/settings'
-import type { ReferenceIndex } from '@/types/portfolio'
+import type { InstrumentRef } from '@/types/portfolio'
 import instrumentsFixture from '../fixtures/stockinfo/instruments-200.json'
 import quoteFixture from '../fixtures/stockinfo/quote-200.json'
 
@@ -138,7 +138,7 @@ describe('Referenzindex festlegen', () => {
 })
 
 describe('Referenzindex im Diagramm', () => {
-  const selected: ReferenceIndex = {
+  const selected: InstrumentRef = {
     isin: ISIN,
     symbol: 'EUNL.DE',
     name: 'iShares Core MSCI World UCITS ETF',

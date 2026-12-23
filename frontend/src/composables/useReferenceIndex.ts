@@ -16,7 +16,7 @@ import { majorCurrency } from '@/domain/fx'
 import type { HistoryPoint } from '@/domain/sparkline'
 import { useHistoryStore } from '@/stores/history'
 import { useSettingsStore } from '@/stores/settings'
-import type { ReferenceIndex } from '@/types/portfolio'
+import type { InstrumentRef } from '@/types/portfolio'
 
 /** Der Vergleich braucht den ganzen Verlauf; das Diagramm schneidet daraus zu. */
 const REFERENCE_PERIOD = 'max' as const
@@ -26,7 +26,7 @@ const ISIN_PATTERN = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/
 
 /** Ergebnis der Prüfung einer Eingabe. */
 export type ReferenceResolution =
-  | { ok: true; value: ReferenceIndex }
+  | { ok: true; value: InstrumentRef }
   | { ok: false; reason: 'empty' | 'unknown' | 'ambiguous' | 'quote'; detail?: string }
 
 /**

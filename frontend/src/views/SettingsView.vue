@@ -8,6 +8,7 @@ import ExternalLinkEditor from '@/components/ExternalLinkEditor.vue'
 import SettingsAboutTab from '@/components/SettingsAboutTab.vue'
 import SettingsCalculationTab from '@/components/SettingsCalculationTab.vue'
 import SettingsDataTab from '@/components/SettingsDataTab.vue'
+import SettingsLifeTab from '@/components/SettingsLifeTab.vue'
 import SettingsThemeTab from '@/components/SettingsThemeTab.vue'
 import StatusLabelSetting from '@/components/StatusLabelSetting.vue'
 import { usePortfolioValuation } from '@/composables/usePortfolioValuation'
@@ -26,6 +27,7 @@ const router = useRouter()
 /** Namen der Reiter — Reihenfolge wie in der Anzeige. */
 const SETTINGS_TABS = [
   'calc',
+  'life',
   'links',
   'theme',
   'data',
@@ -142,6 +144,10 @@ watch(
     >
       <NTabPane name="calc" :tab="t('settings.tabs.calc')">
         <SettingsCalculationTab :total="total" />
+      </NTabPane>
+
+      <NTabPane name="life" :tab="t('settings.tabs.life')">
+        <SettingsLifeTab />
       </NTabPane>
 
       <NTabPane name="links" :tab="t('settings.tabs.links')">

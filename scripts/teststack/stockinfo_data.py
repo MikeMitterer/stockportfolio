@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -108,6 +108,22 @@ EDGE_CASE_SEEDS = [
         for mic in ["XNAS", "XNYS"]
     ],
 ]
+# Papier mit langer Kursgeschichte für die Entnahme-Simulation (T-177). Nur im
+# normalen Start, in keinem Testdepot: Die Simulation braucht Jahre, die übrigen
+# Abläufe bleiben bei ihrer kurzen Tagesreihe.
+SIMULATION_SEEDS = [
+    {
+        **BASE,
+        "identity": {"kind": "listed", "ticker": "LONG", "mic": "XETR"},
+        "symbol": "LONG.DE",
+        "name": "T177 Langreihe Welt",
+        "price": 100.0,
+        "history_years": 25,
+    },
+]
+# Jahresrenditen der langen Reihe, Jahr für Jahr wiederholt: gute und schlechte
+# Jahre und ein Einbruch, damit die Bänder der Simulation Streuung zeigen.
+LONG_HISTORY_RETURNS = [0.18, 0.09, -0.12, 0.22, -0.35, 0.25, 0.07, 0.12, -0.04, 0.15]
 # Kurse je Währung in EUR; jedes Paar daraus steht in `fx_rates` (wie bisher).
 EUR_PER_UNIT = {"EUR": 1.0, "USD": 0.8, "GBP": 1.2, "CAD": 1 / 1.5}
 # Tage der künstlichen Tagesreihe: fällt um 0,1 % je Tag bis heute.
@@ -140,6 +156,7 @@ def load_seeds(demo: dict[str, Any], demo_details: bool) -> list[dict[str, Any]]
     """
     seeds = [
         *EDGE_CASE_SEEDS,
+        *SIMULATION_SEEDS,
         *[{**BASE, **item} for item in json.loads((FIXTURES / "demo-quotes.json").read_text())],
     ]
     if not demo_details:
@@ -166,17 +183,38 @@ def is_dual(seed: dict[str, Any]) -> bool:
 
 
 def history(seed: dict[str, Any], today: datetime) -> dict[str, Any]:
-    """Tagesreihe für die echte History- und Diagrammkette."""
+    """Tagesreihe für die echte History- und Diagrammkette.
+
+    Mit `history_years` stehen davor Monatsschlusskurse über so viele Jahre.
+    """
+    daily = [
+        {
+            "date": (today.date() - timedelta(days=day)).isoformat(),
+            "value": round(seed["price"] * (1 - day / 1000), 4),
+        }
+        for day in range(HISTORY_DAYS, -1, -1)
+    ]
     return {
         "currency": seed["currency"],
-        "closes": [
-            {
-                "date": (today.date() - timedelta(days=day)).isoformat(),
-                "value": round(seed["price"] * (1 - day / 1000), 4),
-            }
-            for day in range(HISTORY_DAYS, -1, -1)
-        ],
+        "closes": [*long_closes(daily[0], seed.get("history_years", 0)), *daily],
     }
+
+
+def long_closes(first: dict[str, Any], years: int) -> list[dict[str, Any]]:
+    """Monatsschlusskurse vor der Tagesreihe, vom ersten Tageskurs rückwärts gerechnet."""
+    start = date.fromisoformat(first["date"])
+    value = first["value"]
+    closes = []
+    for month in range(1, years * 12 + 1):
+        annual = LONG_HISTORY_RETURNS[(month - 1) // 12 % len(LONG_HISTORY_RETURNS)]
+        value /= (1 + annual) ** (1 / 12)
+        closes.append(
+            {
+                "date": (start - timedelta(days=round(month * 30.44))).isoformat(),
+                "value": round(value, 4),
+            }
+        )
+    return closes[::-1]
 
 
 def yaml_file_entry(seed: dict[str, Any], now: datetime) -> dict[str, Any]:

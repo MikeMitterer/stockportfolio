@@ -39,6 +39,11 @@ const navItems = computed<{ name: string; label: string; icon: NavIconName }[]>(
   { name: 'dashboard', label: t('nav.dashboard'), icon: 'dashboard' },
   { name: 'rebalancing', label: t('nav.rebalancing'), icon: 'rebalancing' },
   { name: 'instruments', label: t('nav.instruments'), icon: 'instruments' },
+  /*
+   * Das Fundament hat (noch) kein eigenes Entnahme-Symbol; die Lupe mit
+   * Zeiger steht für „Auswerten“ und trifft eine Simulation am ehesten.
+   */
+  { name: 'withdrawal', label: t('nav.withdrawal'), icon: 'analysis' },
   { name: 'settings', label: t('nav.settings'), icon: 'settings' },
 ])
 

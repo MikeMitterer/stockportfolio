@@ -1,0 +1,173 @@
+/**
+ * Unit-Tests für die Entnahme-Simulation (T-177): src/domain/montecarlo.ts
+ * und src/domain/withdrawal.ts.
+ *
+ * Fokus: dass die Renditen wirklich aus der Geschichte stammen, dass dieselben
+ * Eingaben dasselbe Ergebnis ergeben und dass die x%-Strategie so rechnet, wie
+ * man sie von Hand nachrechnet.
+ */
+
+import { describe, expect, it } from 'vitest'
+import {
+  BLOCK_YEARS,
+  band,
+  monthlyCloses,
+  returnHistory,
+  sampleReturnPaths,
+  seededRandom,
+} from '@/domain/montecarlo'
+import { ageOn, evaluateStrategy, fixedPercentStrategy } from '@/domain/withdrawal'
+import type { HistoryPoint } from '@/domain/sparkline'
+
+/** Ein Schlusskurs am 15. jedes Monats ab Januar 2000, aus einer Liste von Kursen. */
+function monthlySeries(closes: number[]): HistoryPoint[] {
+  return closes.map((close, index) => {
+    const year = 2000 + Math.floor(index / 12)
+    const month = String((index % 12) + 1).padStart(2, '0')
+    return { date: `${year}-${month}-15`, close }
+  })
+}
+
+describe('Renditen aus der Kursgeschichte', () => {
+  it('nimmt je Monat den letzten Schlusskurs', () => {
+    const points: HistoryPoint[] = [
+      { date: '2020-01-31', close: 12 },
+      { date: '2020-01-02', close: 10 },
+      { date: '2020-02-28', close: 14 },
+    ]
+    expect(monthlyCloses(points).map((point) => point.close)).toEqual([12, 14])
+  })
+
+  it('bildet aus jedem Monat einen Zwölf-Monats-Zeitraum', () => {
+    // Jeden Monat 1 % höher: jeder Zeitraum bringt 1,01^12 − 1.
+    const closes = Array.from({ length: 49 }, (_, index) => 100 * 1.01 ** index)
+    const history = returnHistory(monthlySeries(closes))!
+    expect(history.annualReturns).toHaveLength(49 - 12)
+    for (const value of history.annualReturns) expect(value).toBeCloseTo(1.01 ** 12 - 1, 10)
+    expect(history.from).toBe('2000-01-15')
+    expect(history.to).toBe('2004-01-15')
+    expect(history.years).toBe(4)
+    expect(history.solid).toBe(false)
+  })
+
+  it('verweigert eine Geschichte unter drei Jahren', () => {
+    const closes = Array.from({ length: 36 }, () => 100)
+    expect(returnHistory(monthlySeries(closes))).toBeNull()
+  })
+
+  it('nennt eine Geschichte ab fünfzehn Jahren belastbar', () => {
+    const closes = Array.from({ length: 15 * 12 + 1 }, () => 100)
+    expect(returnHistory(monthlySeries(closes))!.solid).toBe(true)
+  })
+})
+
+describe('Ziehen der Renditepfade', () => {
+  it('zieht nur Renditen, die in der Geschichte vorkommen', () => {
+    const returns = [0.1, -0.3, 0.05, 0.2]
+    const paths = sampleReturnPaths(returns, 50, 30, seededRandom(1))
+    expect(paths).toHaveLength(50)
+    for (const path of paths) {
+      expect(path).toHaveLength(30)
+      for (const value of path) expect(returns).toContain(value)
+    }
+  })
+
+  it('läuft innerhalb eines Blocks Jahr für Jahr durch die Geschichte', () => {
+    // Index = Rendite: Ein Pfad zeigt, welche Zeiträume er der Reihe nach zog.
+    const returns = Array.from({ length: 600 }, (_, index) => index)
+    const [path] = sampleReturnPaths(returns, 1, BLOCK_YEARS, () => 0)
+    expect(path).toEqual([0, 12, 24, 36, 48])
+  })
+
+  it('springt nach einem Block oder am Ende der Daten an einen neuen Monat', () => {
+    const returns = Array.from({ length: 30 }, (_, index) => index)
+    // Erster Zug Monat 15: danach 27, dann endet die Geschichte → neuer Zug.
+    const draws = [15 / 30, 0, 0]
+    let call = 0
+    const [path] = sampleReturnPaths(returns, 1, 4, () => draws[call++] ?? 0)
+    expect(path).toEqual([15, 27, 0, 12])
+  })
+
+  it('ergibt mit demselben Startwert dieselben Pfade', () => {
+    const returns = [0.1, -0.3, 0.05, 0.2, 0.07]
+    const first = sampleReturnPaths(returns, 20, 25, seededRandom(42))
+    const second = sampleReturnPaths(returns, 20, 25, seededRandom(42))
+    const other = sampleReturnPaths(returns, 20, 25, seededRandom(43))
+    expect(second).toEqual(first)
+    expect(other).not.toEqual(first)
+  })
+})
+
+describe('x%-Strategie', () => {
+  const base = 100_000
+
+  it('entnimmt ohne Inflationsanpassung jedes Jahr denselben Betrag', () => {
+    const outcome = evaluateStrategy([[0, 0, 0]], fixedPercentStrategy(4, false), base, 0.02, 60)
+    expect(outcome.years.slice(0, 3).map((year) => year.withdrawal!.p50)).toEqual([
+      4000, 4000, 4000,
+    ])
+    expect(outcome.years.map((year) => year.value.p50)).toEqual([100_000, 96_000, 92_000, 88_000])
+    expect(outcome.years.map((year) => year.age)).toEqual([60, 61, 62, 63])
+  })
+
+  it('erhöht mit Inflationsanpassung den Betrag jährlich um die Inflation', () => {
+    const outcome = evaluateStrategy([[0, 0, 0]], fixedPercentStrategy(4, true), base, 0.02, 60)
+    const amounts = outcome.years.slice(0, 3).map((year) => year.withdrawal!.p50)
+    expect(amounts[0]).toBeCloseTo(4000, 6)
+    expect(amounts[1]).toBeCloseTo(4080, 6)
+    expect(amounts[2]).toBeCloseTo(4161.6, 6)
+  })
+
+  it('entnimmt vor der Rendite: Einbruch im ersten Jahr wirkt auf den Rest', () => {
+    const outcome = evaluateStrategy([[-0.5]], fixedPercentStrategy(10, false), base, 0, 60)
+    expect(outcome.years[1]!.value.p50).toBe(45_000)
+  })
+
+  it('zählt einen Pfad als gescheitert, sobald ein Betrag nicht voll gedeckt ist', () => {
+    const paths = [
+      [0, 0, 0],
+      [-0.9, 0, 0],
+    ]
+    const outcome = evaluateStrategy(paths, fixedPercentStrategy(30, false), base, 0, 60)
+    // Pfad 2: 70.000 × 0,1 = 7.000 — der zweite Betrag von 30.000 reicht nicht.
+    expect(outcome.successRate).toBe(0.5)
+    expect(outcome.firstWithdrawal).toBe(30_000)
+  })
+
+  it('liefert für eine feste Simulation reproduzierbare Bänder', () => {
+    const returns = [0.25, -0.35, 0.08, 0.12, -0.05, 0.3, 0.02]
+    const run = () =>
+      evaluateStrategy(
+        sampleReturnPaths(returns, 500, 30, seededRandom(7)),
+        fixedPercentStrategy(4, true),
+        base,
+        0.02,
+        65,
+      )
+    const first = run()
+    expect(run()).toEqual(first)
+    const last = first.years[first.years.length - 1]!
+    expect(last.age).toBe(95)
+    expect(last.value.p10).toBeLessThanOrEqual(last.value.p50)
+    expect(last.value.p50).toBeLessThanOrEqual(last.value.p90)
+  })
+})
+
+describe('band', () => {
+  it('liest 10., 50. und 90. Perzentil linear zwischen den Nachbarn', () => {
+    const values = Array.from({ length: 11 }, (_, index) => index * 10)
+    expect(band(values)).toEqual({ p10: 10, p50: 50, p90: 90 })
+  })
+})
+
+describe('ageOn', () => {
+  it('zählt vollendete Lebensjahre, der Geburtstag selbst zählt mit', () => {
+    expect(ageOn('1965-06-15', new Date(2026, 5, 14))).toBe(60)
+    expect(ageOn('1965-06-15', new Date(2026, 5, 15))).toBe(61)
+  })
+
+  it('weist ungültige und künftige Daten ab', () => {
+    expect(ageOn('15.06.1965', new Date(2026, 0, 1))).toBeNull()
+    expect(ageOn('2030-01-01', new Date(2026, 0, 1))).toBeNull()
+  })
+})

@@ -332,7 +332,8 @@ ETF und ETC; Volatilität für alle Listings; eine manuelle Fondsgröße in USD)
 „Aktualisieren“ behält die Demo-Detailwerte: Die eigene Testquelle liefert
 sie bei jedem Kursabruf aus der Datei (T-84). Ohne die Option
 bleiben die Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol und
-Listing ohne ISIN. Fehlerszenarien erzeugt ein Proxy des Teststacks vor
+Listing ohne ISIN, dazu ein Papier mit 25 Jahren Kursgeschichte für die
+Entnahme-Simulation. Fehlerszenarien erzeugt ein Proxy des Teststacks vor
 StockInfo (`POST /__test/scenario`), nicht StockInfo selbst. Stop entfernt eigene Prozesse und Testdaten; `.env`, `.local-data`,
 Makefiles und StockInfo-Dateien bleiben unverändert. Die Portbelegung wird vor
 dem Start geprüft, fremde Prozesse werden nicht beendet. `ps` dient zur
@@ -377,7 +378,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Statusbadge statt des Punkts, einzeilige Statusleiste in der Mobilansicht)
   und `rebalancing-switch-check.mjs` (T-163, T-164: Schalter „Rebalancing“ je
   Position; bei Cash ohne Zutun aus, im Dialog wie in der Anzeige; aus zeigt ↔
-  und neutrales Delta in Tabelle, Gruppenkopf, Plan und Karte).
+  und neutrales Delta in Tabelle, Gruppenkopf, Plan und Karte) und
+  `withdrawal-check.mjs` (T-177: Seite „Entnahme“ mit Lebensdaten,
+  Basisbetrag, Renditebasis, x%-Strategie und Banddiagrammen; braucht
+  `--demo-accounts` ohne `--demo-details`).
   Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
