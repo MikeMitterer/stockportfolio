@@ -22,6 +22,7 @@
     "check:own-password": "node scripts/own-password-check.mjs",
     "check:rebalancing-switch": "node scripts/rebalancing-switch-check.mjs",
     "check:status-labels": "node scripts/status-label-check.mjs",
+    "check:withdrawal": "node scripts/withdrawal-check.mjs",
     "lint": "eslint . --cache",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{vue,ts,tsx,css,json}\"",

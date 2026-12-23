@@ -130,6 +130,7 @@ export const en: MessageSchema = {
     dashboard: 'Dashboard',
     rebalancing: 'Rebalancing',
     instruments: 'Assets',
+    withdrawal: 'Withdrawal',
     settings: 'Settings',
     users: 'Users',
   },
@@ -473,6 +474,7 @@ export const en: MessageSchema = {
     sectionLabel: 'Settings section',
     tabs: {
       calc: 'Calculation',
+      life: 'Personal data',
       theme: 'Theme',
       language: 'Language',
       links: 'Links',
@@ -789,6 +791,82 @@ export const en: MessageSchema = {
     confirmResetShort: 'Replace all links with the defaults?',
   },
 
+  /** Life data in the settings (T-177). */
+  life: {
+    heading: 'Personal data',
+    birthDate: 'Date of birth',
+    birthDateHint: 'The Withdrawal page calculates from your current age.',
+    ageToday: 'You are {age} years old today.',
+    lifeExpectancy: 'Life expectancy (90th percentile)',
+    lifeExpectancyHint:
+      'The age only one in ten people of your birth year reaches. Planning with it errs on the side of too long rather than too short. Values are in the life tables of your country.',
+    years: 'years',
+  },
+  /** Withdrawal page (T-177). */
+  withdrawal: {
+    title: 'Withdrawal',
+    intro:
+      'How long will your portfolio carry a regular withdrawal? The simulation replays the real price history of a security many times in random order and shows how far the outcomes spread.',
+    lifeMissing: 'The calculation period still needs details in the settings:',
+    missingBirthDate: 'Date of birth',
+    missingLifeExpectancy: 'Life expectancy (90th percentile)',
+    openSettings: 'Enter personal data',
+    lifeReached:
+      'According to your personal data you are {age} and have reached the life expectancy of {expectancy}. Adjust it in the settings.',
+    assumptionsHeading: 'Assumptions',
+    baseAmount: 'Starting amount',
+    baseAmountSuggested: 'Suggested: current portfolio value.',
+    baseAmountOverridden: 'Set by you. The current portfolio value is {amount}.',
+    useSuggestion: 'Use portfolio value',
+    basis: 'Return basis',
+    basisPlaceholder: 'Choose a security',
+    basisHint: 'The annual returns of the simulation come from the price history of this security.',
+    basisHeld: 'In the portfolio',
+    basisOther: 'Other assets',
+    basisMissing: 'Choose a security whose price history the simulation should use.',
+    catalogueFailed: 'The list of assets could not be loaded: {reason}',
+    strategyHeading: 'x% strategy',
+    rate: 'Withdrawal rate (%)',
+    rateHint: 'This share of the starting amount in the first year.',
+    inflationAdjusted: 'Adjust for inflation every year',
+    inflationAdjustedOn:
+      'The amount rises with inflation every year; its purchasing power stays the same.',
+    inflationAdjustedOff: 'The same amount every year; its purchasing power falls with inflation.',
+    inflation: 'Inflation (% per year)',
+    needsLife: 'The result appears here once your personal data is complete.',
+    needsBase: 'The calculation needs a starting amount above zero.',
+    resultHeading: 'Result',
+    loading: 'Loading price history …',
+    historyFailed: 'The price history of {name} could not be loaded: {reason}',
+    historyTooShort:
+      'The price history of {name} is too short or has too many gaps: the simulation needs prices from at least three years.',
+    basisLine: 'Data basis: {name}, price history {from} to {to} ({years} years), {runs} runs.',
+    historyGaps:
+      'The price history has no prices for {count} month. The simulation does not draw twelve-month periods that start or end there. | The price history has no prices for {count} months. The simulation does not draw twelve-month periods that start or end there.',
+    shortHistory:
+      'The price history contains prices from less than {solid} years. It may not contain a full cycle of crash and recovery; the range may come out too narrow or too favourable.',
+    currencyNote:
+      '{name} is quoted in {currency}, your portfolio in {base}. The returns contain no exchange rate movements.',
+    kpiSuccess: 'Lasts until {age}',
+    kpiSuccessHint: 'In {count} of {runs} runs every planned withdrawal was paid in full',
+    kpiFirst: 'Withdrawal in the first year',
+    kpiFirstHint: 'about {amount} per month',
+    kpiEnd: 'Portfolio value at {age}',
+    kpiEndHint: 'median; below {amount} in 10 % of runs',
+    kpiEndHintDepleted: 'median; used up in at least 10 % of runs',
+    chartValue: 'Portfolio value at the start of the year',
+    chartWithdrawal: 'Withdrawal per year',
+    legendMedian: 'Median',
+    legendBand: '80 % of runs (10th to 90th percentile)',
+    ageAxis: '{age} y',
+    tipAge: 'At {age}',
+    tipMedian: 'Median {amount}',
+    tipBand: '10–90 %: {low} to {high}',
+    caption:
+      'Nominal amounts, i.e. in money of the respective year. The area shows where 80 % of runs lie, the line the middle course.',
+    method:
+      'How the simulation works: for every year it draws a real twelve-month period from the price history, at most {block} years in a row, then from a new random month. The withdrawal happens at the start of the year, then the return applies to the rest.',
+  },
   common: {
     edit: 'Click to edit',
     clear: 'Clear value',

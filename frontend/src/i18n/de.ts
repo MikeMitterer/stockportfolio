@@ -131,6 +131,7 @@ export const de = {
     dashboard: 'Dashboard',
     rebalancing: 'Rebalancing',
     instruments: 'Assets',
+    withdrawal: 'Entnahme',
     settings: 'Einstellungen',
     users: 'Benutzerverwaltung',
   },
@@ -494,6 +495,7 @@ export const de = {
     sectionLabel: 'Bereich der Einstellungen',
     tabs: {
       calc: 'Berechnung',
+      life: 'Lebensdaten',
       theme: 'Theme',
       language: 'Sprache',
       links: 'Links',
@@ -815,6 +817,84 @@ export const de = {
     confirmResetShort: 'Alle Links durch die Vorgaben ersetzen?',
   },
 
+  /** Lebensdaten in den Einstellungen (T-177). */
+  life: {
+    heading: 'Lebensdaten',
+    birthDate: 'Geburtsdatum',
+    birthDateHint: 'Ab deinem heutigen Alter rechnet die Seite „Entnahme“.',
+    ageToday: 'Heute bist du {age} Jahre alt.',
+    lifeExpectancy: 'Lebenserwartung (90. Perzentil)',
+    lifeExpectancyHint:
+      'Das Alter, das nur jede zehnte Person deines Jahrgangs erreicht. Wer damit plant, rechnet lieber zu lang als zu kurz. Werte stehen in den Sterbetafeln deines Landes.',
+    years: 'Jahre',
+  },
+  /** Seite „Entnahme“ (T-177). */
+  withdrawal: {
+    title: 'Entnahme',
+    intro:
+      'Wie lange trägt dein Depot eine regelmäßige Entnahme? Die Simulation spielt die echte Kursgeschichte eines Wertpapiers vielfach in zufälliger Reihenfolge durch und zeigt, wie weit die Ergebnisse auseinanderliegen.',
+    lifeMissing: 'Für den Zeitraum der Rechnung fehlen noch Angaben in den Einstellungen:',
+    missingBirthDate: 'Geburtsdatum',
+    missingLifeExpectancy: 'Lebenserwartung (90. Perzentil)',
+    openSettings: 'Lebensdaten eintragen',
+    lifeReached:
+      'Laut deinen Lebensdaten bist du {age} Jahre alt und hast die Lebenserwartung von {expectancy} Jahren erreicht. Passe sie in den Einstellungen an.',
+    assumptionsHeading: 'Annahmen',
+    baseAmount: 'Basisbetrag',
+    baseAmountSuggested: 'Vorschlag: aktueller Depotwert.',
+    baseAmountOverridden: 'Selbst festgelegt. Der aktuelle Depotwert beträgt {amount}.',
+    useSuggestion: 'Depotwert übernehmen',
+    basis: 'Renditebasis',
+    basisPlaceholder: 'Wertpapier wählen',
+    basisHint: 'Aus der Kursgeschichte dieses Papiers stammen die Jahresrenditen der Simulation.',
+    basisHeld: 'Im Depot',
+    basisOther: 'Weitere Assets',
+    basisMissing: 'Wähle ein Wertpapier, dessen Kursgeschichte die Simulation verwenden soll.',
+    catalogueFailed: 'Die Liste der Assets ließ sich nicht laden: {reason}',
+    strategyHeading: 'x%-Strategie',
+    rate: 'Entnahmequote (%)',
+    rateHint: 'Im ersten Jahr dieser Anteil des Basisbetrags.',
+    inflationAdjusted: 'Jährlich an die Inflation anpassen',
+    inflationAdjustedOn:
+      'Der Betrag steigt jedes Jahr um die Inflation; die Kaufkraft bleibt gleich.',
+    inflationAdjustedOff: 'Jedes Jahr derselbe Betrag; seine Kaufkraft sinkt mit der Inflation.',
+    inflation: 'Inflation (% pro Jahr)',
+    needsLife: 'Sobald die Lebensdaten stehen, erscheint hier das Ergebnis.',
+    needsBase: 'Für die Rechnung braucht es einen Basisbetrag über null.',
+    resultHeading: 'Ergebnis',
+    loading: 'Kursgeschichte wird geladen …',
+    historyFailed: 'Die Kursgeschichte von {name} ließ sich nicht laden: {reason}',
+    historyTooShort:
+      'Die Kursgeschichte von {name} ist zu kurz oder zu lückenhaft: Die Simulation braucht Kurse aus mindestens drei Jahren.',
+    basisLine:
+      'Datenbasis: {name}, Kursgeschichte {from} bis {to} ({years} Jahre), {runs} Durchläufe.',
+    historyGaps:
+      'In der Kursgeschichte fehlen Kurse für {count} Monat. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | In der Kursgeschichte fehlen Kurse für {count} Monate. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
+    shortHistory:
+      'Die Kursgeschichte enthält Kurse aus weniger als {solid} Jahren. Sie enthält womöglich keinen vollen Zyklus aus Einbruch und Erholung; die Spanne kann zu eng oder zu günstig ausfallen.',
+    currencyNote:
+      '{name} notiert in {currency}, dein Depot in {base}. Die Renditen enthalten keine Wechselkursbewegungen.',
+    kpiSuccess: 'Reicht bis {age}',
+    kpiSuccessHint:
+      'In {count} von {runs} Durchläufen wurde jede geplante Entnahme voll ausgezahlt',
+    kpiFirst: 'Entnahme im ersten Jahr',
+    kpiFirstHint: 'rund {amount} im Monat',
+    kpiEnd: 'Depotwert mit {age}',
+    kpiEndHint: 'Median; in 10 % der Durchläufe unter {amount}',
+    kpiEndHintDepleted: 'Median; in mindestens 10 % der Durchläufe aufgebraucht',
+    chartValue: 'Depotwert zu Jahresbeginn',
+    chartWithdrawal: 'Entnahme pro Jahr',
+    legendMedian: 'Median',
+    legendBand: '80 % der Durchläufe (10. bis 90. Perzentil)',
+    ageAxis: '{age} J.',
+    tipAge: 'Mit {age}',
+    tipMedian: 'Median {amount}',
+    tipBand: '10–90 %: {low} bis {high}',
+    caption:
+      'Nominale Beträge, also in Geld des jeweiligen Jahres. Die Fläche zeigt, wo 80 % der Durchläufe liegen, die Linie den mittleren Verlauf.',
+    method:
+      'So rechnet die Simulation: Für jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der Kursgeschichte, höchstens {block} Jahre am Stück, dann ab einem neuen zufälligen Monat. Entnommen wird zu Jahresbeginn, danach wirkt die Rendite auf den Rest.',
+  },
   common: {
     edit: 'Klicken zum Ändern',
     clear: 'Wert löschen',

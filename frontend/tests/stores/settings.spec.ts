@@ -296,3 +296,36 @@ describe('Einstellungen zum Aktualisieren', () => {
     expect(reloaded?.refresh).toEqual({ autoOnLoad: false, staleAfterMinutes: 15 })
   })
 })
+
+describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
+  it('übernimmt gültige Lebensdaten und Annahmen unverändert', () => {
+    const stored = {
+      ...defaultSettings('p1'),
+      life: { birthDate: '1965-06-15', lifeExpectancy: 95 },
+      withdrawal: {
+        basis: { isin: 'IE00BK5BQT80', symbol: 'VWCE.DE', name: 'FTSE All-World', currency: 'EUR' },
+        baseAmount: 500_000,
+        ratePercent: 3.5,
+        inflationAdjusted: false,
+        inflationPercent: 2.5,
+      },
+    }
+    const merged = withDefaults(stored)
+    expect(merged.life).toEqual(stored.life)
+    expect(merged.withdrawal).toEqual(stored.withdrawal)
+  })
+
+  it('liest Älteres und Ungültiges als „nicht erfasst“ bzw. als Vorgabe', () => {
+    const fromOlderVersion = withDefaults({ activePortfolioId: 'p1' } as Partial<Settings>)
+    expect(fromOlderVersion.life).toEqual({ birthDate: null, lifeExpectancy: null })
+    expect(fromOlderVersion.withdrawal).toEqual(defaultSettings('p1').withdrawal)
+
+    const broken = withDefaults({
+      activePortfolioId: 'p1',
+      life: { birthDate: '15.06.1965', lifeExpectancy: 400 },
+      withdrawal: { basis: { symbol: 'X' }, baseAmount: -1, ratePercent: 'vier' },
+    } as unknown as Partial<Settings>)
+    expect(broken.life).toEqual({ birthDate: null, lifeExpectancy: null })
+    expect(broken.withdrawal).toEqual(defaultSettings('p1').withdrawal)
+  })
+})

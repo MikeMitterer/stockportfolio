@@ -21,6 +21,7 @@ function mockRouter(): Router {
       { path: '/', name: 'dashboard', component: empty },
       { path: '/rebalancing', name: 'rebalancing', component: empty },
       { path: '/instruments', name: 'instruments', component: empty },
+      { path: '/withdrawal', name: 'withdrawal', component: empty },
       { path: '/settings', name: 'settings', component: empty },
       { path: '/admin/users', name: 'admin-users', component: empty },
     ],

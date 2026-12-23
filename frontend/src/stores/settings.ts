@@ -8,7 +8,14 @@ import { ref } from 'vue'
 import { consola } from 'consola'
 import { createSettingsRepository } from '@/data/repository'
 import { emptyStatusLabels, readStatusLabels } from '@/domain/statusLabels'
-import type { Bands, ExternalLink, ReferenceIndex, Settings } from '@/types/portfolio'
+import type {
+  Bands,
+  ExternalLink,
+  InstrumentRef,
+  LifeData,
+  Settings,
+  WithdrawalSettings,
+} from '@/types/portfolio'
 
 /**
  * Voreingestellte externe Verweise.
@@ -70,6 +77,9 @@ export function defaultSettings(activePortfolioId: string): Settings {
     // Keiner: Welcher Index als Maßstab taugt, hängt am Depot und seinem Markt.
     // Eine fest verdrahtete ISIN wäre eine Annahme über beides.
     referenceIndex: null,
+    // Leer: Geburtsdatum und Lebenserwartung kennt nur, wer sie einträgt.
+    life: { birthDate: null, lifeExpectancy: null },
+    withdrawal: defaultWithdrawal(),
     ui: {
       // Lang genug zum Lesen, kurz genug, um beim Tippen nicht zu stören.
       notificationSeconds: 8,
@@ -79,6 +89,24 @@ export function defaultSettings(activePortfolioId: string): Settings {
       // Leer: Der Punkt bleibt, bis jemand eigene Wörter einträgt (T-161).
       statusLabels: emptyStatusLabels(),
     },
+  }
+}
+
+/**
+ * Vorgaben der Entnahmeseite (T-177).
+ *
+ * 4 % mit Inflationsanpassung ist die bekannte Faustregel und damit der
+ * Ausgangspunkt, an dem sich jeder orientiert; 2 % Inflation ist das Ziel der
+ * EZB. Ein Papier als Renditebasis gibt es nicht vorab — welches taugt, hängt
+ * am Depot, und eine fest verdrahtete ISIN wäre eine Annahme darüber.
+ */
+export function defaultWithdrawal(): WithdrawalSettings {
+  return {
+    basis: null,
+    baseAmount: null,
+    ratePercent: 4,
+    inflationAdjusted: true,
+    inflationPercent: 2,
   }
 }
 
@@ -101,7 +129,9 @@ export function withDefaults(stored: Partial<Settings>): Settings {
     minTradeSize: stored.minTradeSize ?? base.minTradeSize,
     rebalancing: { ...base.rebalancing, ...stored.rebalancing },
     links: stored.links?.length ? stored.links : base.links,
-    referenceIndex: readReferenceIndex(stored.referenceIndex),
+    referenceIndex: readInstrumentRef(stored.referenceIndex),
+    life: readLifeData(stored.life),
+    withdrawal: readWithdrawal(stored.withdrawal),
     ui: {
       notificationSeconds: stored.ui?.notificationSeconds ?? base.ui.notificationSeconds,
       historyPeriod: stored.ui?.historyPeriod ?? base.ui.historyPeriod,
@@ -117,7 +147,7 @@ export function withDefaults(stored: Partial<Settings>): Settings {
  * Backup. Ein unvollständiger Eintrag gilt als „keiner“, statt das Diagramm
  * mit einer Linie ohne Namen oder Währung zu versorgen.
  */
-export function readReferenceIndex(value: unknown): ReferenceIndex | null {
+export function readInstrumentRef(value: unknown): InstrumentRef | null {
   if (typeof value !== 'object' || value === null) return null
   const entry = value as Record<string, unknown>
   const { isin, symbol, name, currency } = entry
@@ -126,6 +156,51 @@ export function readReferenceIndex(value: unknown): ReferenceIndex | null {
   if (typeof currency !== 'string' || !currency) return null
   if (isin !== null && isin !== undefined && typeof isin !== 'string') return null
   return { isin: isin || null, symbol, name, currency }
+}
+
+/** Endliche Zahl in einem Bereich, sonst `null`. */
+function numberWithin(value: unknown, min: number, max: number): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+    ? value
+    : null
+}
+
+/**
+ * Liest die Lebensdaten typgeprüft.
+ *
+ * Ein Geburtsdatum in anderer Form oder eine Lebenserwartung außerhalb von
+ * 1 bis 130 Jahren gilt als „nicht erfasst“: Die Entnahmeseite fragt dann
+ * danach, statt mit einem unsinnigen Zeitraum zu rechnen.
+ */
+export function readLifeData(value: unknown): LifeData {
+  const entry = (typeof value === 'object' && value !== null ? value : {}) as Record<
+    string,
+    unknown
+  >
+  const birthDate =
+    typeof entry.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.birthDate)
+      ? entry.birthDate
+      : null
+  return { birthDate, lifeExpectancy: numberWithin(entry.lifeExpectancy, 1, 130) }
+}
+
+/** Liest die Annahmen der Entnahmeseite typgeprüft; Ungültiges fällt auf die Vorgabe. */
+export function readWithdrawal(value: unknown): WithdrawalSettings {
+  const base = defaultWithdrawal()
+  const entry = (typeof value === 'object' && value !== null ? value : {}) as Record<
+    string,
+    unknown
+  >
+  return {
+    basis: readInstrumentRef(entry.basis),
+    baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
+    ratePercent: numberWithin(entry.ratePercent, 0, 100) ?? base.ratePercent,
+    inflationAdjusted:
+      typeof entry.inflationAdjusted === 'boolean'
+        ? entry.inflationAdjusted
+        : base.inflationAdjusted,
+    inflationPercent: numberWithin(entry.inflationPercent, -10, 50) ?? base.inflationPercent,
+  }
 }
 
 export const useSettingsStore = defineStore('settings', () => {
@@ -174,8 +249,18 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   /** Setzt oder entfernt (`null`) den Referenzindex. */
-  async function setReferenceIndex(referenceIndex: ReferenceIndex | null): Promise<void> {
+  async function setReferenceIndex(referenceIndex: InstrumentRef | null): Promise<void> {
     await patch({ referenceIndex })
+  }
+
+  /** Ändert einzelne Lebensdaten. */
+  async function setLife(changes: Partial<LifeData>): Promise<void> {
+    await patch({ life: { ...settings.value.life, ...changes } })
+  }
+
+  /** Ändert einzelne Annahmen der Entnahmeseite. */
+  async function setWithdrawal(changes: Partial<WithdrawalSettings>): Promise<void> {
+    await patch({ withdrawal: { ...settings.value.withdrawal, ...changes } })
   }
 
   /** Übernimmt einzelne Felder und schreibt sie durch. */
@@ -205,6 +290,8 @@ export const useSettingsStore = defineStore('settings', () => {
     setLinks,
     resetLinks,
     setReferenceIndex,
+    setLife,
+    setWithdrawal,
   }
 })
 

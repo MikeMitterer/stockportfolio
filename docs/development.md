@@ -323,7 +323,9 @@ Ohne weitere Option steht der Einrichtungscode im ausgegebenen API-Log.
 Mit `--demo-details` behält **Aktualisieren** die Demo-Detailwerte: Die
 eigene Testquelle liefert sie bei jedem Kursabruf aus der Datei. Ohne die Option
 liefert der Testserver Randfälle: Kryptopaar, OTC-Anleihe, mehrdeutiges Symbol
-und Listing ohne ISIN.
+und Listing ohne ISIN. Dazu kommt „T177 Langreihe Welt“ (`LONG.DE`) mit 25
+Jahren Monatskursen für die Entnahme-Simulation; ein Monat fehlt darin
+absichtlich. Es liegt in keinem Testdepot.
 
 ### StockInfo im Teststack
 
@@ -378,6 +380,7 @@ im Kopfkommentar. Prüfskripte enden mit Exit-Code 1 bei Abweichung.
 | `check:stockinfo-proxy` | Weiterleitung an StockInfo: jede freigegebene Route, 401 ohne Sitzung, 404 außerhalb der Liste |
 | `check:setup-dialog` | Info-Fenster am Einrichtungscode (braucht einen frischen Stack ohne `--demo-accounts`) |
 | `check:reference-index` | Referenzindex: Abweisung, Fremdwährungshinweis, Speichern, normierte Linie je Zeitraum, Entfernen (braucht `--demo-accounts`, ohne `--demo-details`) |
+| `check:withdrawal` | Seite „Entnahme“: fehlende Lebensdaten, Lebensdaten speichern (auch in einem zweiten Browser), Basisbetrag überschreiben und wiederherstellen, Renditebasis mit Datenbasis und Banddiagrammen, Inflationsanpassung über den Text, zu kurze Kursgeschichte, Mobilansicht ohne waagrechtes Scrollen (braucht `--demo-accounts`, ohne `--demo-details`) |
 | `check:own-password` | eigener Kennwortwechsel des Admins: falsches bisheriges Passwort, abweichende Wiederholung (DE und EN), Wechsel; normale Konten ohne eigenen Wechsel (braucht `--demo-accounts`; ändert beide Passwörter in der Zugangsdatei) |
 | `check:rebalancing-switch` | Schalter „Rebalancing“ je Position (T-163, T-164): im Dialog bei Cash ohne Zutun aus, bei einer Anleihe an, Schalter links vom Text, Hilfstext je Stellung (T-167); Rebalancing aus zeigt ↔ und neutrales Delta in Tabelle, Gruppenkopf, Depotgruppe, Rebalancing-Plan und Karte bei 390 px, auch weit außerhalb des Bandes; Schalter bei Cash an und wieder aus, bei einer Anleihe aus und wieder an, deren Delta in der Bewertung dann ungefärbt ist und deren Bandkurse im Plan ohne Rot stehen; Legende am Status-Fragezeichen (braucht `--demo-accounts --demo-details`) |
 | `check:status-labels` | eigene Wörter im Statusbadge: Beispiele im Reiter „Meldungen“, Wort und Symbol in Tabelle und Karten, gleich breite Pillen unter dem Gruppenkopf, ohne waagrechtes Scrollen, breite Wörter (NACHKAUFEN, zehn chinesische Zeichen, zehn W) werden abgewiesen, angenommene stehen ungekürzt, keine Gruppentabelle breiter als sichtbar, einzeilige Statusleiste bei 390 und 320 px (braucht `--demo-accounts --demo-details`) |
