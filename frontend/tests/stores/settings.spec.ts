@@ -305,9 +305,13 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
       withdrawal: {
         basis: { isin: 'IE00BK5BQT80', symbol: 'VWCE.DE', name: 'FTSE All-World', currency: 'EUR' },
         baseAmount: 500_000,
+        strategy: 'dynamic' as const,
         ratePercent: 3.5,
         inflationAdjusted: false,
         inflationPercent: 2.5,
+        dynamicRatePercent: 4.5,
+        ceilingPercent: 6,
+        floorPercent: 0,
       },
     }
     const merged = withDefaults(stored)
@@ -323,7 +327,14 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
     const broken = withDefaults({
       activePortfolioId: 'p1',
       life: { birthDate: '15.06.1965', lifeExpectancy: 400 },
-      withdrawal: { basis: { symbol: 'X' }, baseAmount: -1, ratePercent: 'vier' },
+      withdrawal: {
+        basis: { symbol: 'X' },
+        baseAmount: -1,
+        ratePercent: 'vier',
+        strategy: 'alles',
+        ceilingPercent: 101,
+        floorPercent: -2.5,
+      },
     } as unknown as Partial<Settings>)
     expect(broken.life).toEqual({ birthDate: null, lifeExpectancy: null })
     expect(broken.withdrawal).toEqual(defaultSettings('p1').withdrawal)

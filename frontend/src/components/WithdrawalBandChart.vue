@@ -4,9 +4,10 @@
  * zum 90. Perzentil und eine Linie für den Median.
  *
  * Eigenes SVG wie das Gesamtwert-Diagramm: Achsen und Schritte kommen aus
- * `@/domain/chart`, hier steht nur das Zeichnen. Mehrere Reihen sind
- * vorgesehen, damit sich Strategien im selben Diagramm vergleichen lassen;
- * jede bekommt ihren eigenen Ton.
+ * `@/domain/chart`, hier steht nur das Zeichnen. Mehrere Reihen liegen im
+ * selben Diagramm übereinander, damit sich Strategien vergleichen lassen. Jede
+ * bringt ihren Ton mit; die zweite Linie ist zusätzlich gestrichelt, weil
+ * Farbe allein nicht in jedem Theme und nicht für jedes Auge trennt.
  */
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -21,10 +22,14 @@ export interface BandPoint {
   band: Band
 }
 
+/** Darstellung einer Reihe: durchgezogen in Akzentfarbe oder gestrichelt und neutral. */
+export type BandTone = 'primary' | 'secondary'
+
 /** Eine Reihe; `label` steht in der Legende, sobald es mehr als eine gibt. */
 export interface BandSeries {
   key: string
   label: string
+  tone: BandTone
   points: BandPoint[]
 }
 
@@ -104,14 +109,19 @@ function area(points: BandPoint[]): string {
 }
 
 const drawn = computed(() =>
-  props.series.map((entry, index) => ({
+  props.series.map((entry) => ({
     key: entry.key,
     label: entry.label,
-    tone: index === 0 ? 'primary' : 'secondary',
+    tone: entry.tone,
     area: area(entry.points),
     median: line(entry.points, (band) => band.p50),
   })),
 )
+
+/** Im Vergleich steht vor jedem Legendeneintrag der Name der Reihe. */
+function legendText(label: string, text: string): string {
+  return props.series.length > 1 ? `${label}: ${text}` : text
+}
 
 const timeTicks = computed(() =>
   // Auf schmalen Bildschirmen stießen sechs Altersangaben aneinander.
@@ -241,15 +251,11 @@ const tooltipStyle = computed(() => {
       <template v-for="entry in drawn" :key="entry.key">
         <li class="band-chart__legend-item">
           <span :class="['band-chart__swatch', `band-chart__swatch--${entry.tone}`]" />
-          {{
-            series.length > 1
-              ? `${entry.label}: ${t('withdrawal.legendMedian')}`
-              : t('withdrawal.legendMedian')
-          }}
+          {{ legendText(entry.label, t('withdrawal.legendMedian')) }}
         </li>
         <li class="band-chart__legend-item">
           <span :class="['band-chart__patch', `band-chart__patch--${entry.tone}`]" />
-          {{ t('withdrawal.legendBand') }}
+          {{ legendText(entry.label, t('withdrawal.legendBand')) }}
         </li>
       </template>
     </ul>
@@ -294,20 +300,24 @@ const tooltipStyle = computed(() => {
 
     &--secondary {
       stroke: token(--text-secondary);
+      stroke-dasharray: 6 4;
     }
   }
 
   &__swatch {
+    flex-shrink: 0;
     width: 1.25rem;
     height: 0;
     border-top: 2px solid token(--accent);
 
     &--secondary {
       border-top-color: token(--text-secondary);
+      border-top-style: dashed;
     }
   }
 
   &__patch {
+    flex-shrink: 0;
     width: 1.25rem;
     height: 0.625rem;
     border-radius: 2px;

@@ -258,6 +258,16 @@ und führt mit einem Knopf zu den Einstellungen.
   entnommen, voreingestellt 4 %. Mit _Jährlich an die Inflation anpassen_
   steigt der Betrag jedes Jahr um die angenommene Inflation (Vorgabe 2 %);
   ohne bleibt er gleich und verliert an Kaufkraft.
+- **Vanguard Dynamic Spending:** Im ersten Jahr wird die Startquote vom
+  Basisbetrag entnommen (Vorgabe 4 %), danach jedes Jahr dieselbe Quote vom
+  aktuellen Depotwert. Gegenüber der inflationsangepassten Entnahme des
+  Vorjahres darf der Betrag höchstens um die Obergrenze steigen (Vorgabe
+  5 %) und höchstens um die Untergrenze sinken (Vorgabe 2,5 %). Alle drei
+  Werte lassen sich ändern; _Vorgaben wiederherstellen_ setzt sie zurück.
+
+Unter _Strategie_ wählst du eine der beiden oder den _Vergleich_. Die
+Inflation gilt für beide. Im Vergleich rechnen beide Strategien mit denselben
+Durchläufen; Unterschiede kommen also aus der Strategie, nicht aus dem Zufall.
 
 **So rechnet die Simulation:** Sie spielt 2.000 mögliche Verläufe durch. Für
 jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der
@@ -275,8 +285,12 @@ nominal, also in Geld des jeweiligen Jahres.
   Entnahme voll ausgezahlt wurde.
 - _Entnahme im ersten Jahr_ samt Monatsbetrag und _Depotwert_ am Ende als
   Median.
+- _Spanne der Jahresentnahme_: vom niedrigsten 10. bis zum höchsten 90.
+  Perzentil aller Jahre.
 - Zwei Diagramme für Depotwert und Entnahme je Alter. Die Fläche zeigt, wo
   80 % der Verläufe liegen (10. bis 90. Perzentil), die Linie den Median.
+  Im Vergleich liegen beide Strategien im selben Diagramm, Dynamic Spending
+  mit gestrichelter Linie, und jede hat ihre eigene Zeile Kennzahlen.
 
 Unter dem Ergebnis steht die Datenbasis: Wertpapier, Zeitraum der
 Kursgeschichte und Zahl der Durchläufe. Unter drei Jahren Kursgeschichte
@@ -421,4 +435,3 @@ unter 768 px eine Bereichsauswahl.
 | Historische Rückschau mit Wechselkursen | nicht verfügbar – aktuelle Kurse ersetzen keine historischen |
 | Benachrichtigung bei Schwellen | bewusst nicht Teil der ersten Fassung |
 | Aufräumen des Kursverlauf-Zwischenspeichers | offen – er wächst nur |
-| Entnahme: Vanguard Dynamic Spending und Vergleich der Strategien | geplant, noch nicht verfügbar |
