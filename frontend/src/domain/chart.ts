@@ -122,3 +122,20 @@ export function extent(points: HistoryPoint[]): { min: number; max: number } | n
   if (values.length === 0) return null
   return { min: Math.min(...values), max: Math.max(...values) }
 }
+
+/**
+ * Ausrichtung einer Beschriftung auf der Zeitachse.
+ *
+ * Mittig ist richtig — außer an den Enden: Der erste Strich sitzt auf der
+ * senkrechten Achse, der letzte am rechten Ende der Zeichenfläche. Mittig
+ * ausgerichtet ragte dort jeweils die halbe Beschriftung hinaus, rechts also
+ * sichtbar über den Rand.
+ *
+ * @param index Position des Strichs.
+ * @param count Anzahl der Striche.
+ */
+export function edgeAnchor(index: number, count: number): 'start' | 'middle' | 'end' {
+  if (index === 0) return 'start'
+  if (index === count - 1) return 'end'
+  return 'middle'
+}

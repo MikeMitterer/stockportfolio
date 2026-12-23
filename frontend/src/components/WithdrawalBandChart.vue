@@ -8,9 +8,10 @@
  * vorgesehen, damit sich Strategien im selben Diagramm vergleichen lassen;
  * jede bekommt ihren eigenen Ton.
  */
-import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
+import { useElementWidth } from '@/composables/useElementWidth'
+import { edgeAnchor, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
 import { money } from '@/domain/formatters'
 import type { Band } from '@/domain/montecarlo'
 
@@ -44,20 +45,7 @@ const MARGIN = { top: 12, right: 16, bottom: 26, left: 84 }
 const LABEL_GAP = 10
 
 const container = useTemplateRef<HTMLElement>('container')
-const width = ref<number>(720)
-
-let observer: ResizeObserver | null = null
-
-onMounted(() => {
-  if (!container.value) return
-  observer = new ResizeObserver((entries) => {
-    const measured = entries[0]?.contentRect.width ?? 0
-    if (measured > 0) width.value = Math.round(measured)
-  })
-  observer.observe(container.value)
-})
-
-onUnmounted(() => observer?.disconnect())
+const width = useElementWidth(container)
 
 const plotWidth = computed(() => Math.max(1, width.value - MARGIN.left - MARGIN.right))
 const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom
@@ -129,12 +117,6 @@ const timeTicks = computed(() =>
   // Auf schmalen Bildschirmen stießen sechs Altersangaben aneinander.
   tickIndices(ages.value.length, width.value < 520 ? 4 : 6).map((index) => ages.value[index]!),
 )
-
-function timeAnchor(index: number, count: number): 'start' | 'middle' | 'end' {
-  if (index === 0) return 'start'
-  if (index === count - 1) return 'end'
-  return 'middle'
-}
 
 const formatMoney = (value: number) => money(value, props.currency)
 
@@ -212,7 +194,7 @@ const tooltipStyle = computed(() => {
           :key="age"
           :x="x(age)"
           :y="HEIGHT - 8"
-          :text-anchor="timeAnchor(index, timeTicks.length)"
+          :text-anchor="edgeAnchor(index, timeTicks.length)"
           class="band-chart__axis"
         >
           {{ t('withdrawal.ageAxis', { age }) }}
@@ -275,36 +257,17 @@ const tooltipStyle = computed(() => {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/chart' as *;
+
 .band-chart {
   @include stack(var(--space-2));
+  @include chart-parts;
 
   margin: 0;
 
   &__title {
     font-size: var(--font-sm);
     font-weight: 500;
-  }
-
-  &__canvas {
-    position: relative;
-    width: 100%;
-    border-radius: var(--radius-sm);
-    background-color: token(--surface-sunken);
-  }
-
-  &__svg {
-    display: block;
-    user-select: none;
-  }
-
-  &__grid {
-    stroke: token(--border-subtle);
-    stroke-width: 1;
-  }
-
-  &__axis {
-    fill: token(--text-muted);
-    font-size: 10px;
   }
 
   &__area {
@@ -334,25 +297,6 @@ const tooltipStyle = computed(() => {
     }
   }
 
-  &__cursor {
-    stroke: token(--text-muted, 0.5);
-    stroke-width: 1;
-  }
-
-  &__legend {
-    @include row(var(--space-4));
-
-    flex-wrap: wrap;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.6875rem;
-  }
-
-  &__legend-item {
-    @include row(var(--space-1));
-  }
-
   &__swatch {
     width: 1.25rem;
     height: 0;
@@ -372,17 +316,6 @@ const tooltipStyle = computed(() => {
     &--secondary {
       background-color: token(--text-secondary, 0.14);
     }
-  }
-
-  &__tip {
-    position: absolute;
-    z-index: 10;
-    padding: 0.375rem 0.625rem;
-    border: 1px solid token(--border-default);
-    border-radius: var(--radius-sm);
-    background-color: token(--surface-card);
-    white-space: nowrap;
-    pointer-events: none;
   }
 
   &__tip-age {

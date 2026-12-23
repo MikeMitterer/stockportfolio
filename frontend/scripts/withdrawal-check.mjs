@@ -138,8 +138,12 @@ try {
   async function chooseBasis(name) {
     const select = page.locator('.withdrawal__basis .n-base-selection')
     await select.click()
-    await page.keyboard.type(name.split(' ')[1] ?? name)
-    await page.locator('.n-base-select-option', { hasText: name }).first().click()
+    await page.locator('.n-base-select-menu').waitFor({ timeout: 10000 })
+    // In das Suchfeld der Auswahl tippen, nicht blind auf die Tastatur.
+    await select.locator('input').fill(name.split(' ')[1] ?? name)
+    const option = page.locator('.n-base-select-option', { hasText: name }).first()
+    await option.waitFor({ timeout: 10000 })
+    await option.click()
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(300)
   }

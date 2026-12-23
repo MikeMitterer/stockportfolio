@@ -1,10 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NButtonGroup, NTooltip } from 'naive-ui'
 import { useIsCompact } from '@mmit/ux-foundation'
 import { money, percentSigned, shortDate } from '@/domain/formatters'
-import { changeFrom, extent, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
+import {
+  changeFrom,
+  edgeAnchor,
+  extent,
+  indexAtRatio,
+  niceTicks,
+  tickIndices,
+} from '@/domain/chart'
+import { useElementWidth } from '@/composables/useElementWidth'
 import { lastOnOrBefore, referenceLine, withinDays } from '@/domain/portfolioHistory'
 import type { HistoryPoint } from '@/domain/sparkline'
 import type { ChartReference } from '@/composables/useReferenceIndex'
@@ -51,7 +59,7 @@ const HEIGHT = 200
  * am Rand: Links steht der Betrag rechtsbündig vor der Achse, `€ 1.234.567` sind
  * bei 10 px rund 66 px plus Abstand. Unten steht ein Datum in `dateStyle:
  * 'medium'` — auf Deutsch „18. Aug. 2026", rund 70 px breit. Dessen Überstand
- * fängt nicht der Rand ab, sondern der Anker an den Enden (siehe `timeAnchor`),
+ * fängt nicht der Rand ab, sondern der Anker an den Enden (siehe `edgeAnchor`),
  * sonst wäre rechts die halbe Datumsbreite verschenkt.
  */
 const MARGIN = { top: 12, right: 16, bottom: 26, left: 80 }
@@ -96,20 +104,7 @@ const onlyMeasured = computed(() => selected.value === 'real')
 const realAvailable = computed(() => props.snapshots.length >= 2)
 
 const container = useTemplateRef<HTMLElement>('container')
-const width = ref<number>(720)
-
-let observer: ResizeObserver | null = null
-
-onMounted(() => {
-  if (!container.value) return
-  observer = new ResizeObserver((entries) => {
-    const measured = entries[0]?.contentRect.width ?? 0
-    if (measured > 0) width.value = Math.round(measured)
-  })
-  observer.observe(container.value)
-})
-
-onUnmounted(() => observer?.disconnect())
+const width = useElementWidth(container)
 
 const plotWidth = computed(() => Math.max(1, width.value - MARGIN.left - MARGIN.right))
 const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom
@@ -193,20 +188,6 @@ const referencePath = computed(() => path(shownReference.value))
 const timeTicks = computed(() =>
   tickIndices(axisPoints.value.length, 5).map((index) => axisPoints.value[index]!),
 )
-
-/**
- * Ausrichtung einer Datumsbeschriftung.
- *
- * Mittig ist richtig — außer an den Enden: Der erste Tick sitzt auf der
- * senkrechten Achse, der letzte am rechten Ende der Zeichenfläche. Mittig
- * ausgerichtet ragte dort jeweils die halbe Datumsbreite hinaus, rechts also
- * sichtbar über den Rand.
- */
-function timeAnchor(index: number, count: number): 'start' | 'middle' | 'end' {
-  if (index === 0) return 'start'
-  if (index === count - 1) return 'end'
-  return 'middle'
-}
 
 /** Veränderung über den gezeigten Zeitraum — die Zahl über dem Diagramm. */
 const change = computed(() => {
@@ -366,7 +347,7 @@ const formatMoney = (value: number) => money(value, props.currency ?? 'EUR')
           :key="point.date"
           :x="x(point.date)"
           :y="HEIGHT - 8"
-          :text-anchor="timeAnchor(index, timeTicks.length)"
+          :text-anchor="edgeAnchor(index, timeTicks.length)"
           class="value-chart__axis"
         >
           {{ shortDate(point.date) }}
@@ -451,8 +432,11 @@ const formatMoney = (value: number) => money(value, props.currency ?? 'EUR')
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/chart' as *;
+
 .value-chart {
   @include stack;
+  @include chart-parts;
 
   &__head {
     @include row(var(--space-3));
@@ -471,28 +455,6 @@ const formatMoney = (value: number) => money(value, props.currency ?? 'EUR')
     font-size: var(--font-sm);
 
     @include trend;
-  }
-
-  &__canvas {
-    position: relative;
-    width: 100%;
-    border-radius: var(--radius-sm);
-    background-color: token(--surface-sunken);
-  }
-
-  &__svg {
-    display: block;
-    user-select: none;
-  }
-
-  &__grid {
-    stroke: token(--border-subtle);
-    stroke-width: 1;
-  }
-
-  &__axis {
-    fill: token(--text-muted);
-    font-size: 10px;
   }
 
   &__line {
@@ -517,20 +479,6 @@ const formatMoney = (value: number) => money(value, props.currency ?? 'EUR')
     }
   }
 
-  &__legend {
-    @include row(var(--space-4));
-
-    flex-wrap: wrap;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.6875rem;
-  }
-
-  &__legend-item {
-    @include row(var(--space-1));
-  }
-
   /* Kurzes Linienstück in Farbe und Strich der zugehörigen Linie. */
   &__swatch {
     width: 1.25rem;
@@ -550,27 +498,11 @@ const formatMoney = (value: number) => money(value, props.currency ?? 'EUR')
     font-size: 0.6875rem;
   }
 
-  &__cursor {
-    stroke: token(--text-muted, 0.5);
-    stroke-width: 1;
-  }
-
   &__empty {
     padding: var(--space-8) 0;
     text-align: center;
 
     @include muted;
-  }
-
-  &__tip {
-    position: absolute;
-    z-index: 10;
-    padding: 0.375rem 0.625rem;
-    border: 1px solid token(--border-default);
-    border-radius: var(--radius-sm);
-    background-color: token(--surface-card);
-    white-space: nowrap;
-    pointer-events: none;
   }
 
   &__tip-date,
