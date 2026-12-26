@@ -2,8 +2,8 @@
 import { computed, inject, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NButtonGroup, NCard, NInputNumber } from 'naive-ui'
-import { UxSettingsTabs } from '@mmit/ux-foundation'
+import { NCard, NInputNumber } from 'naive-ui'
+import { UxLanguagePicker, UxSettingsTabs } from '@mmit/ux-foundation'
 import BackupPanel from '@/components/BackupPanel.vue'
 import ExternalLinkEditor from '@/components/ExternalLinkEditor.vue'
 import SettingsAboutTab from '@/components/SettingsAboutTab.vue'
@@ -86,7 +86,7 @@ async function setNotificationSeconds(value: number | null): Promise<void> {
   })
 }
 
-const locales = LOCALE_IDS.map((id) => LOCALES[id])
+const languages = LOCALE_IDS.map((id) => ({ value: id, label: LOCALES[id].label }))
 
 const client = inject<StockInfoClient>(STOCK_INFO_CLIENT) ?? null
 const instrumentTypes = useInstrumentTypesStore()
@@ -216,17 +216,12 @@ watch(
           </template>
 
           <div class="settings__group settings__group--tight">
-            <NButtonGroup size="small">
-              <NButton
-                v-for="entry in locales"
-                :key="entry.id"
-                :type="entry.id === localeStore.current ? 'primary' : 'default'"
-                :secondary="entry.id !== localeStore.current"
-                @click="localeStore.setLocale(entry.id)"
-              >
-                {{ entry.label }}
-              </NButton>
-            </NButtonGroup>
+            <UxLanguagePicker
+              :model-value="localeStore.current"
+              :languages="languages"
+              :group-label="t('settings.languageHeading')"
+              @update:model-value="localeStore.setLocale"
+            />
             <span class="settings__hint settings__hint--wide">
               {{ t('settings.languageHint') }}
             </span>
