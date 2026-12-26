@@ -10,6 +10,7 @@ import DashboardPositionsHead from '@/components/DashboardPositionsHead.vue'
 import PortfolioValueChart from '@/components/PortfolioValueChart.vue'
 import PositionsTable from '@/components/PositionsTable.vue'
 import { integer, percent } from '@/domain/formatters'
+import { summarizeQuoteFailures } from '@/domain/quoteFailures'
 import { useAddPosition } from '@/composables/useAddPosition'
 import { useDashboardValueHistory } from '@/composables/useDashboardValueHistory'
 import { useReferenceIndex } from '@/composables/useReferenceIndex'
@@ -117,10 +118,6 @@ const foreignCurrencySummary = computed(() =>
     .join(' · '),
 )
 
-const failureSummary = computed(() =>
-  failures.value.map((failure) => `${failure.symbol}: ${failure.reason}`).join(' · '),
-)
-
 const { notify } = useAppNotification()
 
 notify(
@@ -133,7 +130,7 @@ notify(
         quotes: t('units.quotes', failures.value.length, {
           named: { count: integer(failures.value.length) },
         }),
-        details: failureSummary.value,
+        details: summarizeQuoteFailures(failures.value),
       }),
   },
 )
