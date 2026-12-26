@@ -5,7 +5,8 @@ export const de = {
   fx: {
     baseCurrency: 'Basiswährung',
     invalidCurrency: 'Bitte eine gültige Basiswährung wählen.',
-    changeTitle: 'Basiswährung ändern',
+    changeTitle: 'Basiswährung ändern?',
+    changeAction: 'Umstellen',
     changeHint:
       'Die Basiswährung kann jederzeit geändert werden. Cash und absolute Geldschwellen werden dabei umgerechnet.',
     changeConfirm:
@@ -106,7 +107,9 @@ export const de = {
     ownPasswordChanged: 'Dein Passwort ist geändert. Andere Browser sind abgemeldet.',
     deactivate: 'Deaktivieren',
     reactivate: 'Reaktivieren',
-    deactivateConfirm: 'Konto {username} deaktivieren?',
+    deactivateTitle: 'Konto „{username}“ deaktivieren?',
+    deactivateText:
+      'Das Konto wird überall abgemeldet und kann sich nicht mehr anmelden. Seine Depots bleiben erhalten; „Reaktivieren“ hebt es wieder auf.',
     loadingUsers: 'Konten werden geladen …',
     errors: {
       request_failed: 'Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut.',
@@ -140,7 +143,6 @@ export const de = {
     save: 'Speichern',
     cancel: 'Abbrechen',
     delete: 'Löschen',
-    apply: 'Übernehmen',
     close: 'Schließen',
     toggleTheme: 'Theme wechseln',
     addPosition: 'Position hinzufügen',
@@ -195,7 +197,9 @@ export const de = {
     export: 'Datei exportieren',
     later: 'Später entscheiden',
     discard: 'Lokale Depots verwerfen',
-    discardConfirm: 'Lokale Depots und ihre Tageswerte in diesem Browser endgültig löschen?',
+    discardTitle: 'Lokale Depots verwerfen?',
+    discardText: 'Die Depots und ihre Tageswerte in diesem Browser werden endgültig gelöscht.',
+    discardAction: 'Verwerfen',
   },
 
   valueHistory: {
@@ -634,7 +638,8 @@ export const de = {
     switch: 'Wechseln',
     lastRemains: 'Das letzte Depot bleibt bestehen',
     changed: 'geändert {age}',
-    confirmDelete: '„{name}" mit {positions} endgültig löschen?',
+    deleteTitle: 'Depot „{name}“ löschen?',
+    deleteText: '{positions}, Einstellungen und Tageswerte gehen endgültig verloren.',
   },
 
   backup: {
@@ -655,7 +660,10 @@ export const de = {
     replaceWarning:
       'Das aktuelle Depot mit {positions} und alle Einstellungen werden dabei ersetzt. Das lässt sich nicht rückgängig machen — bei Zweifeln vorher ein eigenes Backup herunterladen.',
     replaceNow: 'Jetzt ersetzen',
-    confirmReplace: 'Aktuelles Depot wirklich überschreiben?',
+    replaceTitle: 'Aktuelles Depot ersetzen?',
+    replaceText:
+      '„{name}“ mit {positions} und alle Einstellungen werden durch das Backup ersetzt. Das lässt sich nicht rückgängig machen.',
+    replaceAction: 'Ersetzen',
     saved: 'Backup erstellt: {file}',
     exportFailed: 'Das Backup konnte nicht erstellt werden: {reason}',
     importFailed: 'Das Einspielen ist fehlgeschlagen: {reason}',
@@ -742,7 +750,8 @@ export const de = {
     loadDemo: 'Beispiel-Depot laden',
     reloadQuote: 'Kurs neu laden',
     noMatchingLinks: 'Keine passenden Links — unter „Einstellungen" konfigurierbar.',
-    confirmRemove: 'Position „{name}" wirklich löschen?',
+    removeTitle: 'Position „{name}“ löschen?',
+    removeText: 'Bestand, Zielanteil und Notiz dieser Position gehen verloren.',
     kind: 'Gattung',
     kindEtf: 'ETF',
     kindStock: 'Aktie',
@@ -810,13 +819,12 @@ export const de = {
     enabled: 'Link aktiv',
     add: 'Link hinzufügen',
     reset: 'Auf Vorgaben zurücksetzen',
-    confirmReset: 'Alle Links auf die Vorgaben zurücksetzen?',
-    confirmDelete: 'Link „{label}" löschen?',
     etf: 'ETF',
     stock: 'Aktie',
     noneConfigured: 'Keine Links konfiguriert — im Drilldown erscheinen dann keine externen Links.',
-    confirmDeleteShort: 'Link „{label}“ entfernen?',
-    confirmResetShort: 'Alle Links durch die Vorgaben ersetzen?',
+    resetTitle: 'Links zurücksetzen?',
+    resetText: 'Alle Links werden durch die Vorgaben ersetzt. Eigene Links gehen verloren.',
+    resetAction: 'Zurücksetzen',
   },
 
   /** Lebensdaten in den Einstellungen (T-177). */

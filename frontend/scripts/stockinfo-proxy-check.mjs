@@ -181,7 +181,7 @@ try {
     await page.getByRole('button', { name: 'Jetzt ersetzen' }).click()
     await Promise.all([
       page.waitForEvent('framenavigated', { timeout: 30000 }),
-      page.locator('.n-popconfirm__action button').last().click(),
+      page.locator('.ux-confirm__confirm').click(),
     ])
     // Erst wenn die neu geladene App das eingespielte Depot nennt, ist das
     // Neuladen durch; ein früherer Seitenwechsel ginge darin unter.

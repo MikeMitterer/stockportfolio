@@ -152,7 +152,7 @@ async function deletePosition(page, symbol) {
   await editor.getByRole('button', { name: 'Löschen' }).click()
   const write = page.waitForResponse((response) => response.url().includes('/api/data/portfolio/') &&
     response.request().method() === 'PUT')
-  await page.locator('.n-popconfirm__action button').last().click()
+  await page.locator('.ux-confirm__confirm').click()
   if ((await write).status() !== 200) throw new Error(`Löschen von ${symbol} nicht gespeichert`)
 }
 
@@ -297,7 +297,7 @@ try {
   await pages.A.locator('.backup__preview').waitFor({ timeout: 10000 })
   await pages.A.getByRole('button', { name: 'Jetzt ersetzen' }).click()
   const restored = pages.A.waitForResponse((response) => response.url().endsWith('/api/data/restore'))
-  await pages.A.locator('.n-popconfirm__action button').last().click()
+  await pages.A.locator('.ux-confirm__confirm').click()
   if ((await restored).status() !== 200) throw new Error('Wiederherstellung in A fehlgeschlagen')
   await waitForPositions(pages.B, originalCount)
   for (const symbol of removable) await pages.B.getByText(symbol, { exact: true }).first().waitFor({ timeout: 10000 })

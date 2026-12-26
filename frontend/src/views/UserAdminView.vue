@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NFormItem, NInput, NPopconfirm, NSelect, NSpace } from 'naive-ui'
-import { UxInfoHint } from '@mmit/ux-foundation'
+import { NButton, NFormItem, NInput, NSelect, NSpace } from 'naive-ui'
+import { UxConfirmDialog, UxInfoHint } from '@mmit/ux-foundation'
 import { AUTH_CLIENT, AUTH_USER } from '@/auth/context'
 import {
   PortfolioApiError,
@@ -26,6 +26,8 @@ const newPassword = ref('')
 const newRole = ref<'admin' | 'user'>('user')
 const resetPasswords = reactive<Record<string, string>>({})
 const resetAccountId = ref<string | null>(null)
+const pendingDeactivation = ref<PortfolioUser | null>(null)
+const deactivateDialog = ref(false)
 /*
  * Eigener Kennwortwechsel des Admins (T-94): bisheriges Kennwort, neues und
  * dessen Wiederholung. Normale Konten sehen diese Ansicht nicht; der Server
@@ -126,15 +128,22 @@ async function changeOwnPassword(): Promise<void> {
   }
 }
 
-async function deactivateUser(user: PortfolioUser): Promise<void> {
+function askDeactivation(user: PortfolioUser): void {
+  pendingDeactivation.value = user
+  deactivateDialog.value = true
+}
+
+async function deactivateUser(): Promise<void> {
+  if (!pendingDeactivation.value) return
   busy.value = true
   errorCode.value = ''
   try {
-    await client.deactivateUser(user.id)
+    await client.deactivateUser(pendingDeactivation.value.id)
     await loadUsers()
   } catch (error) {
     reportError(error)
   } finally {
+    deactivateDialog.value = false
     busy.value = false
   }
 }
@@ -248,14 +257,14 @@ onMounted(() => {
                 @click="resetAccountId = resetAccountId === account.id ? null : account.id"
                 >{{ t('auth.resetPassword') }}</NButton
               >
-              <NPopconfirm @positive-click="deactivateUser(account)">
-                <template #trigger
-                  ><NButton size="small" type="warning" secondary :disabled="busy">{{
-                    t('auth.deactivate')
-                  }}</NButton></template
-                >
-                {{ t('auth.deactivateConfirm', { username: account.username }) }}
-              </NPopconfirm>
+              <NButton
+                size="small"
+                type="warning"
+                secondary
+                :disabled="busy"
+                @click="askDeactivation(account)"
+                >{{ t('auth.deactivate') }}</NButton
+              >
             </NSpace>
             <NButton
               v-else-if="account.id === currentUserId"
@@ -369,6 +378,17 @@ onMounted(() => {
         </li>
       </ul>
     </section>
+
+    <!-- Nicht rot: Es geht nichts verloren, Reaktivieren hebt es auf. -->
+    <UxConfirmDialog
+      v-model:show="deactivateDialog"
+      :title="t('auth.deactivateTitle', { username: pendingDeactivation?.username ?? '' })"
+      :text="t('auth.deactivateText')"
+      :confirm-label="t('auth.deactivate')"
+      :cancel-label="t('actions.cancel')"
+      :busy="busy"
+      @confirm="deactivateUser"
+    />
   </div>
 </template>
 

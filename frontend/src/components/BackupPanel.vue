@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NPopconfirm } from 'naive-ui'
+import { NButton } from 'naive-ui'
+import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { consola } from 'consola'
 import { backupFileName, buildBackup, parseBackup, type Backup } from '@/domain/backup'
 import { money, formatterLocale, integer } from '@/domain/formatters'
@@ -40,6 +41,8 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const pending = ref<Backup | null>(null)
 const error = ref<string | null>(null)
 const done = ref<string | null>(null)
+const replaceDialog = ref(false)
+const restoring = ref(false)
 
 const historyDayCount = computed(
   () => new Set(pending.value?.valueHistory.map((entry) => entry.date)).size,
@@ -144,6 +147,8 @@ async function applyPending(): Promise<void> {
   const backup = pending.value
   if (!backup) return
 
+  // Nach Erfolg bleibt der Dialog gesperrt stehen, bis die Seite neu lädt.
+  restoring.value = true
   try {
     await backupStore.restore(backup)
     window.location.reload()
@@ -152,6 +157,8 @@ async function applyPending(): Promise<void> {
     error.value = t('backup.importFailed', { reason })
     consola.error('backup: Einspielen fehlgeschlagen', { reason })
     pending.value = null
+    restoring.value = false
+    replaceDialog.value = false
   }
 }
 
@@ -281,15 +288,30 @@ const pendingCashTotal = computed(() =>
       </p>
 
       <div class="backup__confirm">
-        <NPopconfirm @positive-click="applyPending">
-          <template #trigger>
-            <NButton type="error" size="small">{{ t('backup.replaceNow') }}</NButton>
-          </template>
-          {{ t('backup.confirmReplace') }}
-        </NPopconfirm>
+        <NButton type="error" size="small" @click="replaceDialog = true">{{
+          t('backup.replaceNow')
+        }}</NButton>
         <NButton size="small" quaternary @click="discardPending">{{ t('actions.cancel') }}</NButton>
       </div>
     </div>
+
+    <UxConfirmDialog
+      v-model:show="replaceDialog"
+      :title="t('backup.replaceTitle')"
+      :text="
+        t('backup.replaceText', {
+          name: portfolioStore.portfolio?.name ?? '',
+          positions: t('units.positions', portfolioStore.positions.length, {
+            named: { count: integer(portfolioStore.positions.length) },
+          }),
+        })
+      "
+      :confirm-label="t('backup.replaceAction')"
+      :cancel-label="t('actions.cancel')"
+      danger
+      :busy="restoring"
+      @confirm="applyPending"
+    />
   </div>
 </template>
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NInput, NSelect, NSwitch, NButton, NPopconfirm } from 'naive-ui'
+import { NInput, NSelect, NSwitch, NButton } from 'naive-ui'
+import { UxConfirmDialog } from '@mmit/ux-foundation'
 import type { AssetGroup, ExternalLink, InstrumentKind } from '@/types/portfolio'
 import type { InstrumentTypeCatalog } from '@/types/instrumentTypes'
 import { ASSET_GROUPS } from '@/types/portfolio'
@@ -42,6 +43,13 @@ const groupOptions = computed<{ label: string; value: AssetGroup }[]>(() =>
   ASSET_GROUPS.map((value) => ({ label: t(`groups.${value}`), value })),
 )
 
+const resetDialog = ref(false)
+
+function confirmReset(): void {
+  resetDialog.value = false
+  emit('reset')
+}
+
 const hasLinks = computed(() => props.links.length > 0)
 
 function patch(id: string, changes: Partial<ExternalLink>): void {
@@ -51,6 +59,7 @@ function patch(id: string, changes: Partial<ExternalLink>): void {
   )
 }
 
+/** Ohne Rückfrage: Ein Link besteht nur aus Bezeichnung und Adresse (T-173). */
 function remove(id: string): void {
   emit(
     'update',
@@ -144,16 +153,9 @@ function add(): void {
             :aria-label="t('links.enabled')"
             @update:value="(value: boolean) => patch(link.id, { enabled: value })"
           />
-          <NPopconfirm @positive-click="remove(link.id)">
-            <template #trigger
-              ><NButton size="tiny" quaternary type="error">{{
-                t('actions.delete')
-              }}</NButton></template
-            >
-            <p class="linkeditor__delete-confirmation">
-              {{ t('links.confirmDeleteShort', { label: link.label }) }}
-            </p>
-          </NPopconfirm>
+          <NButton size="tiny" quaternary type="error" @click="remove(link.id)">{{
+            t('actions.delete')
+          }}</NButton>
         </div>
       </div>
     </div>
@@ -164,13 +166,18 @@ function add(): void {
 
     <div class="linkeditor__actions">
       <NButton size="small" secondary @click="add">{{ t('links.add') }}</NButton>
-      <NPopconfirm @positive-click="emit('reset')">
-        <template #trigger>
-          <NButton size="small" quaternary>{{ t('links.reset') }}</NButton>
-        </template>
-        {{ t('links.confirmResetShort') }}
-      </NPopconfirm>
+      <NButton size="small" quaternary @click="resetDialog = true">{{ t('links.reset') }}</NButton>
     </div>
+
+    <UxConfirmDialog
+      v-model:show="resetDialog"
+      :title="t('links.resetTitle')"
+      :text="t('links.resetText')"
+      :confirm-label="t('links.resetAction')"
+      :cancel-label="t('actions.cancel')"
+      danger
+      @confirm="confirmReset"
+    />
   </div>
 </template>
 
@@ -276,13 +283,6 @@ function add(): void {
 
   &__actions {
     @include row(var(--space-2));
-  }
-
-  &__delete-confirmation {
-    margin: 0;
-    padding: var(--space-3) var(--space-2);
-    max-width: min(22rem, calc(100vw - 6rem));
-    overflow-wrap: anywhere;
   }
 }
 </style>
