@@ -399,7 +399,7 @@ try {
   const statusLabel = 'Statusseite'
   try {
     await page.goto(`${origin}/#/status`)
-    const address = page.locator('.status-page__address')
+    const address = page.locator('.status-page__address:not(.status-page__dashboard)')
     await address.waitFor({ timeout: 20000 })
     await page
       .locator('.status-page__state-label', { hasText: 'erreichbar' })
