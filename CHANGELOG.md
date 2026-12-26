@@ -2,6 +2,55 @@
 
 Generated from release tags and Conventional Commits.
 
+## v0.13.0+261226.1829.156fd — 2026-12-26
+
+Seite „Entnahme“ mit x%-Strategie, Vanguard Dynamic Spending, Monte-Carlo-Simulation und Strategievergleich; Kopfzeile ohne Überdeckung, Konto-Knopf in jedem Theme lesbar; Diagramme, Einstellungen, Statusleiste und Rückfragen mit Bausteinen aus ux-foundation 0.14.1; Einstellungs-Reiter mit der Tastatur und Hinweise am Handy bedienbar; „Kurse fehlen“ nennt gleichen Grund nur einmal; StockInfo-Ausfall als stehende Meldung; Node 26 (LTS) und behobene npm-Schwachstellen
+
+### Features
+
+- Seite „Entnahme“ mit x%-Strategie und Monte-Carlo-Simulation (T-177) (`5f083a8`)
+- Vanguard Dynamic Spending und Vergleich der Strategien (T-178) (`c5022ed`)
+- ✕ an Meldungen in der Sprache der App benennen (T-176) (`d2d06a6`)
+- Statusleiste über single-line aus ux-foundation 0.14.0 (T-183) (`2b48428`)
+
+### Fixes
+
+- Zwölf-Monats-Zeiträume nach Kalendermonaten statt nach vorhandenen Kursen (T-177) (`6838db0`)
+- Achsen des Kursdiagramms unterscheidbar beschriften (T-170) (`c1d6e75`)
+- weiteres überschriebenes Depot vor dem Einspielen nennen (T-173) (`0252ec5`)
+- späte Antwort nach Zeitlimit ignorieren, Kursalter richtig verorten (T-175) (`f103536`)
+- Konto-Knopf in jedem Theme lesbar, nichts überdeckt sich (T-182) (`0db19bd`)
+- Prozentachse nur bei gemeinsamem Anfangswert zeigen (T-171) (`ab030ff`)
+- check:mobile-details auch beim zweiten Lauf stabil (T-183) (`8701ce4`)
+- „Kurse fehlen“ nennt gleichen Grund nur einmal (T-184) (`b9dc0f8`)
+- ux-foundation 0.14.1, Reiter und Hinweise geprüft (T-185) (`638f22d`)
+
+### Other changes
+
+- gemeinsame Teile von Wert- und Banddiagramm (T-177) (`e50a69a`)
+- ux-foundation 0.13.0 (T-180) (`110c402`)
+- Einstellungsrahmen, Theme, Statuszeile und Fortschrittsleiste aus ux-foundation (T-168) (`2e76a06`)
+- Theme-Auswahl über UxThemePicker (T-169) (`e2828ca`)
+- Kursdiagramm über UxLineChart aus ux-foundation (T-170) (`5b1ebf1`)
+- Aktualisieren-Knopf über UxRefreshButton (T-172) (`e73c8fd`)
+- Rückfragen über UxConfirmDialog (T-173) (`d558c62`)
+- Sprachwahl über UxLanguagePicker (T-174) (`28b8743`)
+- About-Reiter über UxAboutPanel (T-174) (`901c255`)
+- StockInfo-Ausfall als stehende Meldung, Prüfung über useBackendHealth (T-175) (`71f4ec9`)
+- Wertverlauf über UxLineChart und UxRangeSelector (T-171) (`7039a11`)
+- Node 26 (LTS) in engines, Typen und Docker-Image (T-186) (`7d77248`)
+
+### Documentation
+
+- Anleitungsbilder mit Menüpunkt „Entnahme“ neu aufgenommen (T-177) (`ec7ef5b`)
+- Anleitungsbilder nach dem Diagramm-Umbau geprüft, unverändert (T-177) (`f80c4fc`)
+- Anleitungsbilder nach T-178 geprüft, unverändert (`53b95ae`)
+- Anmeldebild mit eckigem Kästchen aus ux-foundation 0.13.0 (T-180) (`27db1d8`)
+- Anleitungsbilder mit der Statusleiste aus ux-foundation (T-168) (`12d49ae`)
+- veraltete Zahl der Themes entfernt (T-169) (`4782dff`)
+- Anleitung und Bild zum neuen Kursdiagramm (T-170) (`befd514`)
+- unveränderte Anleitungsbilder quittiert (T-170) (`6cedc54`)
+
 ## v0.12.0+261216.1612.24d0e — 2026-12-16
 
 Statusbadge mit eigenen Wörtern statt Punkt; Balken „Ziel-Verteilung“ unter 100 % rot; Schalter „Rebalancing“ je Position, bei Cash und Geldmarkt aus, dann ↔ statt ↓/↑; Positionsdialog mit Schalter vor dem Text und Hilfstext je Stellung; Statusseite verlinkt das StockInfo-Dashboard (STOCKINFO\_DASHBOARD\_URL); Login-Hinweis mit eigenem Absatz zur Datenqualität
