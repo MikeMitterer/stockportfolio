@@ -36,14 +36,16 @@ export interface QuoteFailure {
   key: string
   symbol: string
   /**
-   * Kurzer Grund — für die Aufzählung „AAA.DE: …  ·  BBB.DE: …".
-   *
-   * Bewusst nicht der ausführliche Satz aus `describeFailure`: Der trägt
-   * Adresse **und** Herkunft, und bei zehn Positionen stünde er zehnmal in
-   * einem einzigen Toast. Wo er hilft — Einzel-Refresh, Papiere-Ansicht,
-   * Statusseite — steht er weiterhin.
+   * Grund, wie ihn Tabelle, Detail und Karte an der Position zeigen; nach
+   * einem Einzel-Refresh der ausführliche Satz aus `describeFailure`.
    */
   reason: string
+  /**
+   * Grund ohne Statuscode und Adresse, für die Meldung „Kurse fehlen“. Sie
+   * fasst gleiche Gründe zusammen (`summarizeQuoteFailures`); die Adresse
+   * machte jeden Grund einmalig, der Statuscode den nach einem Einzel-Refresh.
+   */
+  shortReason: string
 }
 
 export const useQuotesStore = defineStore('quotes', () => {
@@ -165,11 +167,8 @@ export const useQuotesStore = defineStore('quotes', () => {
 
       const known = previous.get(result.key)
       if (known) nextQuotes.set(result.key, { ...known, cached: true, stale: true })
-      nextFailures.push({
-        key: result.key,
-        symbol: result.symbol,
-        reason: result.reason ?? translate('notify.unknownError'),
-      })
+      const reason = result.reason ?? translate('notify.unknownError')
+      nextFailures.push({ key: result.key, symbol: result.symbol, reason, shortReason: reason })
     }
 
     return { quotes: nextQuotes, failures: nextFailures }
@@ -368,7 +367,7 @@ export const useQuotesStore = defineStore('quotes', () => {
       })
       failures.value = [
         ...failures.value.filter((failure) => failure.key !== key),
-        { key, symbol: position.symbol, reason },
+        { key, symbol: position.symbol, reason, shortReason: shortReasonOf(error) },
       ]
     } finally {
       // `finally`, nicht am Ende des `try`: Ein Fehlschlag darf weder den Knopf
@@ -424,6 +423,11 @@ interface FetchOutcome {
   reason?: string
 }
 
+/** Grund eines Fehlers ohne Statuscode und Adresse. */
+function shortReasonOf(error: unknown): string {
+  return error instanceof ApiError ? error.detail : translate('notify.unknownError')
+}
+
 /** Holt den Kurs einer Position und macht aus einem Fehler ein Ergebnis. */
 async function fetchOne(
   client: StockInfoClient,
@@ -435,11 +439,9 @@ async function fetchOne(
     const response = await requestQuote(client, position, force)
     return { key, symbol: position.symbol, entry: toQuoteCacheEntry(response) }
   } catch (error) {
-    // Kurzform im Sammellauf: Die Gründe werden je Position aneinandergereiht,
-    // und der ausführliche Satz stünde dort mit Adresse und Herkunft zehnmal
-    // untereinander. Der Einzel-Refresh unten nimmt weiterhin die lange Fassung.
-    const reason = error instanceof ApiError ? error.detail : translate('notify.unknownError')
-    return { key, symbol: position.symbol, entry: null, reason }
+    // Kurzform im Sammellauf, der Einzel-Refresh oben nimmt für die Position
+    // die lange Fassung.
+    return { key, symbol: position.symbol, entry: null, reason: shortReasonOf(error) }
   }
 }
 

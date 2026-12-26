@@ -112,7 +112,9 @@ describe('Kursvertrag in der Oberfläche', () => {
   it('zeigt den konkreten Fehlergrund dauerhaft in Detailansicht und Mobilkarte', async () => {
     const row = await rowFor(null)
     const reason = 'Symbol DUAL ist mehrdeutig'
-    useQuotesStore().failures = [{ key: payload.identity.isin, symbol: payload.symbol, reason }]
+    useQuotesStore().failures = [
+      { key: payload.identity.isin, symbol: payload.symbol, reason, shortReason: 'kurz' },
+    ]
     for (const component of [PositionDrilldown, PositionCard]) {
       const wrapper = mount(component, { props: { row, total: 0, links: [] } })
       expect(wrapper.text()).toContain(reason)

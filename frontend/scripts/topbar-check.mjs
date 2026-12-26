@@ -1,4 +1,4 @@
-// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107):
+// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107, T-184):
 //   1. Für Admins und normale Konten überdeckt sich auf Deutsch und Englisch
 //      von 390 bis 1440 px nichts, und nichts ragt über den Rand — auch mit
 //      einem langen Kontonamen.
@@ -8,6 +8,9 @@
 //   4. Eine Meldung oben rechts lässt die Knöpfe der Kopfzeile frei: Sie
 //      überdeckt sie nicht, und „Aktualisieren“ nimmt währenddessen einen
 //      Klick an.
+//   5. Die Meldung „Kurse fehlen“ nennt bei 390 px auf Deutsch und Englisch
+//      einen gemeinsamen Grund einmal mit allen Kürzeln, einen abweichenden
+//      beim richtigen Kürzel, auch nach einem Einzel-Refresh (T-184).
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -265,6 +268,62 @@ try {
     if (!(await toast.isVisible())) fail(label, 'Meldung stand beim Klick nicht mehr')
     return `Abstand unter den Knöpfen in px (${gaps.join(', ')}); Klick kommt an`
   })
+
+  // 5 · Text der Meldung. Ein Papier scheitert aus einem anderen Grund; die
+  // übrigen beantwortet weiter die Ausfallantwort aus Schritt 4.
+  const otherIsin = 'DE000A0S9GB0'
+  await page.route(`**/api/stockinfo/{quote,refresh}/${otherIsin}`, (route) =>
+    route.fulfill({
+      status: 404,
+      json: { code: 'instrument_not_stored', params: { identifier: otherIsin } },
+    }),
+  )
+  const reasons = {
+    de: [
+      'StockInfo ist vom StockPortfolio-Server aus nicht erreichbar. Prüfe STOCKINFO_API_URL und ob StockInfo läuft.',
+      `${otherIsin} ist nicht im Bestand von StockInfo.`,
+    ],
+    en: [
+      'StockInfo cannot be reached from the StockPortfolio server. Check STOCKINFO_API_URL and whether StockInfo is running.',
+      `${otherIsin} is not among the instruments stored in StockInfo.`,
+    ],
+  }
+  for (const [locale, [shared, other]] of Object.entries(reasons)) {
+    await check(`Meldungstext ${locale}`, async (label) => {
+      await page.setViewportSize({ width: 390, height })
+      await reloadWith({ locale, theme: 'mangolila' })
+      // Vor dem geladenen Depot hätte „Aktualisieren“ nichts abzurufen.
+      await page.locator('.dashboard__kpis').waitFor({ timeout: 20000 })
+      await page.locator('.ux-topbar__actions button').first().click()
+      const toast = page
+        .locator('.n-notification')
+        .filter({ hasText: locale === 'de' ? 'Kurse fehlen' : 'Prices missing' })
+      const expectDetails = async (step, symbols) => {
+        const expected = `— ${symbols.join(', ')}: ${shared} · 4GLD.DE: ${other}`
+        await toast.waitFor({ timeout: 20000 }).catch(async (error) => {
+          if (imageDir) await page.screenshot({ path: resolve(imageDir, 'no-notice.png') })
+          throw error
+        })
+        await page.waitForTimeout(600)
+        const text = await toast.innerText()
+        if (!text.includes(expected)) fail(label, `${step}: „${text}“ statt „${expected}“`)
+      }
+      await expectDetails('Sammellauf', ['VGWL.DE', 'EQQQ.DE', 'IUSN.DE', 'IS3M.DE'])
+      const size = await toast.boundingBox()
+      if (imageDir)
+        await page.screenshot({ path: resolve(imageDir, `quotes-missing-${locale}.png`) })
+
+      // Den Einzel-Refresh gibt es nur in der Tabelle, also ab der breiten Ansicht.
+      await page.setViewportSize({ width: 1440, height })
+      await page.locator('tr', { hasText: 'VGWL.DE' }).first().click()
+      const single = page.waitForResponse('**/api/stockinfo/refresh/IE00B3RBWM25')
+      await page.locator('.drill__refresh').first().click()
+      await single
+      // Der Einzelabruf rückt den Ausfall ans Ende der Liste.
+      await expectDetails('Einzel-Refresh', ['EQQQ.DE', 'IUSN.DE', 'IS3M.DE', 'VGWL.DE'])
+      return `Grund je einmal, bei 390 px ${Math.round(size.height)} px hoch`
+    })
+  }
 
   // 3 · Kontomenü: lesbar in den Farben des Inhalts, Abmelden wirkt.
   await check('Kontomenü', async (label) => {

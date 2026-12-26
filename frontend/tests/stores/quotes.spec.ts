@@ -595,6 +595,25 @@ describe('useQuotesStore — refreshOne', () => {
     expect(store.failures[0]?.reason).toContain('503')
   })
 
+  it('nennt nach Sammellauf und Einzel-Refresh denselben kurzen Grund (T-184)', async () => {
+    const refreshByIsin = vi.fn(async (isin: string) => {
+      throw new ApiError(502, 'Dienst weg', `/refresh/${isin}`)
+    }) as unknown as StockInfoClient['refreshByIsin']
+    const client = mockClient({ refreshByIsin })
+    const store = useQuotesStore()
+    const single = makePosition({ id: 'p-2', isin: 'IE0000000002', symbol: 'BBB.DE' })
+
+    await store.loadQuotes(client, [makePosition(), single], { force: true })
+    await store.refreshOne(client, single)
+
+    expect(store.failures.map((failure) => failure.shortReason)).toEqual([
+      'Dienst weg',
+      'Dienst weg',
+    ])
+    // An der Position selbst bleibt der ausführliche Satz.
+    expect(store.failures[1]?.reason).toContain('502')
+  })
+
   it('persistiert den aktualisierten Kurs', async () => {
     const client = mockClient()
     const store = useQuotesStore()
