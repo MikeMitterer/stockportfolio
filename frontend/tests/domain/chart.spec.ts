@@ -7,7 +7,14 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { changeFrom, extent, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
+import {
+  axisDigits,
+  changeFrom,
+  extent,
+  indexAtRatio,
+  niceTicks,
+  tickIndices,
+} from '@/domain/chart'
 
 describe('niceTicks', () => {
   it('liefert runde Schritte', () => {
@@ -124,6 +131,22 @@ describe('changeFrom', () => {
   it('bleibt bei einem Nullwert am Beginn bei 0', () => {
     // Sonst stünde Unendlich an der Achse.
     expect(changeFrom(50, 0)).toBe(0)
+  })
+})
+
+describe('axisDigits', () => {
+  it.each([
+    ['ein Monat um 118', [116.35, 116.5, 117, 117.5, 118, 118.5, 119, 119.5, 119.8]],
+    ['ein Ende dicht am Nachbarn', [112.6, 113, 114, 115, 116, 117, 118]],
+    ['Geldmarkt', [100.01, 100.015, 100.02, 100.025]],
+    ['Jahre', [80, 100, 120, 140, 160]],
+  ])('hält die Marken unterscheidbar: %s', (_, ticks) => {
+    const digits = axisDigits(ticks.at(-1)! - ticks[0]!)
+    expect(new Set(ticks.map((tick) => tick.toFixed(digits))).size).toBe(ticks.length)
+  })
+
+  it('schreibt bei weiter Spanne keine Nachkommastellen', () => {
+    expect(axisDigits(100)).toBe(0)
   })
 })
 

@@ -116,6 +116,21 @@ export function changeFrom(value: number, first: number): number {
   return ((value - first) * 100) / first
 }
 
+/**
+ * Nachkommastellen, mit denen sich die Marken einer Achse unterscheiden.
+ *
+ * Eine Achse trägt höchstens rund zehn Schritte, dazu ihre beiden Enden, die
+ * näher am Nachbarn liegen können. Auf ein Fünfundzwanzigstel der Spanne genau
+ * bleibt jede Beschriftung einmalig: Kurse zwischen 116 und 120 brauchen eine
+ * Stelle, zwischen 100 und 200 keine.
+ *
+ * @param span Gezeigte Spanne der Werte.
+ */
+export function axisDigits(span: number): number {
+  if (!(span > 0)) return 2
+  return Math.max(0, Math.ceil(-Math.log10(span / 25)))
+}
+
 /** Kleinster und größter Schlusskurs; `null` ohne brauchbare Punkte. */
 export function extent(points: HistoryPoint[]): { min: number; max: number } | null {
   const values = points.map((point) => point.close).filter((value) => Number.isFinite(value))

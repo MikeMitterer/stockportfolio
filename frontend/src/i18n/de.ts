@@ -348,7 +348,9 @@ export const de = {
     periodHint:
       'Zeitraum der kleinen Linie neben dem Kurs. „Ein Tag" zeigt keinen Verlauf, sondern die Veränderung vom letzten Handelstag auf heute.',
     none: 'Für dieses Papier liegt kein Verlauf vor.',
-    sinceStart: '{value} seit Beginn',
+    sinceStart: 'Seit Beginn',
+    chartLabel: 'Kursverlauf {change}',
+    periodGroup: 'Zeitraum',
     axisHint: 'Links die Kurse, rechts die Veränderung seit dem {date}.',
   },
 

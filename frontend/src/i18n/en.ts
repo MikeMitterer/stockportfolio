@@ -346,7 +346,9 @@ export const en: MessageSchema = {
     periodHint:
       'Period of the small line next to the price. “One day” shows no line but the change from the last trading day to today.',
     none: 'No history available for this instrument.',
-    sinceStart: '{value} since start',
+    sinceStart: 'Since start',
+    chartLabel: 'Price history {change}',
+    periodGroup: 'Period',
     axisHint: 'Prices on the left, change since {date} on the right.',
   },
 

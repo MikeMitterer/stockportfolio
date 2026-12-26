@@ -115,8 +115,8 @@ Verrechnungskonto hat.
 Ein Klick auf eine Position öffnet ihre Details mit drei Bereichen:
 
 - **Kursverlauf** – großes Diagramm mit Preis links und prozentualer
-  Veränderung rechts, Zeitraum von einem Monat bis „max“. Hover zeigt Datum,
-  Preis und Veränderung des Tages.
+  Veränderung rechts, Zeitraum von einem Monat bis „max“. Mit dem Zeiger oder
+  durch Antippen erscheinen Datum, Preis und Veränderung seit Beginn.
 - **Bewertung** – Marktwert, Ziel und Bänder. Die Stückabweichung wird ganzzahlig
   angezeigt; gerechnet wird mit voller Genauigkeit. Das Stiftsymbol öffnet den
   Bearbeitungsdialog. **Löschen** fragt nach.

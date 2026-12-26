@@ -9,7 +9,9 @@
 //      Gattung, ohne doppelte Symbole und mit TER auf zwei Nachkommastellen.
 //   3. Jede Position zeigt ihre Zusatzinformationen: ETF mit justETF-Fondsgröße,
 //      ETF mit manueller Fondsgröße in USD, ETC, Aktie und Fonds (Volatilität
-//      laut StockInfo T-89, Fondsgröße in Mio. laut T-88).
+//      laut StockInfo T-89, Fondsgröße in Mio. laut T-88). Das Kursdiagramm
+//      von VGWL.DE nennt in jedem Zeitraum keine Achsenmarke doppelt und
+//      zeigt am Zeiger Datum, Kurs und Veränderung (T-170).
 //   4. „Aktualisieren“ ruft jede Position bei StockInfo neu ab; danach zeigt
 //      jede Position dieselben Zusatzinformationen wie in Schritt 3 (T-84).
 //   5. Der Reiter „Informationen“ einer offenen Position bleibt offen, wenn
@@ -98,6 +100,19 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({ viewport, locale: 'de-AT' })
   await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
+  // Diagramme malen ihre Texte; so bleiben die des letzten Bilds lesbar. chart.js
+  // leert den Canvas vor jedem Bild mit `clearRect`.
+  await context.addInitScript(() => {
+    const { clearRect, fillText } = window.CanvasRenderingContext2D.prototype
+    window.CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      this.canvas.drawnTexts = []
+      return clearRect.apply(this, args)
+    }
+    window.CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      ;(this.canvas.drawnTexts ??= []).push(String(text))
+      return fillText.call(this, text, ...args)
+    }
+  })
   const page = await context.newPage()
   // Jede Anfrage des Browsers, die nicht an StockPortfolio geht (Schritt 7).
   page.on('request', (request) => {
@@ -113,6 +128,63 @@ try {
   /** Wartet auf die Positionstabelle mit geladenen Kursen. */
   async function dashboardReady() {
     await page.locator('td .badge__pill').first().waitFor({ timeout: 30000 })
+  }
+
+  /**
+   * Klappt eine Position auf und bedient ihr Kursdiagramm. Gelesen werden die
+   * Texte, die chart.js zuletzt auf den Canvas geschrieben hat (`drawnTexts`).
+   */
+  async function checkPriceChart(symbol) {
+    const label = `Kursdiagramm ${symbol}`
+    const row = page.locator('.n-data-table-tr').filter({ hasText: symbol }).first()
+    try {
+      await row.locator('td').first().click()
+      const drill = page.locator('.drill').first()
+      const canvas = drill.locator('.ux-line-chart canvas')
+      /** Texte des letzten Bilds; die Einblendung dauert eine Sekunde. */
+      const readTexts = async () => {
+        await page.waitForTimeout(1500)
+        return canvas.evaluate((element) => element.drawnTexts ?? [])
+      }
+      const axes = {}
+      for (const period of ['1M', '3M', '1J', 'Max']) {
+        await drill.getByRole('button', { name: period, exact: true }).click()
+        await page.waitForLoadState('networkidle')
+        await canvas.waitFor({ timeout: 20000 })
+        await page.mouse.move(0, viewport.height - 1)
+        axes[period] = await readTexts()
+        if (axes[period].length < 10) fail(label, `${period}: Achsen ohne Beschriftung`)
+        const repeated = axes[period].filter((text, index, all) => all.indexOf(text) !== index)
+        if (repeated.length) fail(label, `${period}: Achse nennt mehrfach ${repeated.join(', ')}`)
+        const name = (await canvas.getAttribute('aria-label')) ?? ''
+        if (!/^Kursverlauf [+−][\d.,]+ %$/.test(name)) fail(label, `${period}: Name „${name}“`)
+
+        await canvas.hover()
+        const hovered = await readTexts()
+        for (const [what, pattern] of [
+          ['Datum', /^\d{1,2}\.\d{1,2}\.\d{4}$/],
+          ['Kurs', /^Kurs: €\s[\d.]+,\d{2}$/],
+          ['Veränderung', /^Seit Beginn: [+−][\d.,]+ %$/],
+        ]) {
+          if (!hovered.some((text) => pattern.test(text))) {
+            fail(label, `${period}: Tooltip ohne ${what}`)
+          }
+        }
+        if (imageDir) {
+          await drill.screenshot({ path: resolve(imageDir, `price-chart-${period}.png`) })
+        }
+      }
+      // Die Demokurse reichen zwei Monate zurück; ab „3M“ ist es dieselbe Linie.
+      if (axes['1M'].join() === axes['3M'].join()) fail(label, '3M zeigt dieselben Achsen wie 1M')
+      if (passed(label)) {
+        console.log(`OK  ${label}: 1M, 3M, 1J und Max mit eindeutigen Achsen und Tooltip`)
+      }
+      await row.locator('td').first().click()
+    } catch (error) {
+      fail(label, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+      await page.goto(`${origin}/#/`)
+      await dashboardReady()
+    }
   }
 
   /**
@@ -294,6 +366,8 @@ try {
     }
     await checkPositionDetails(position.symbol, screenshot[position.symbol])
   }
+
+  await checkPriceChart('VGWL.DE')
 
   // 4 · „Aktualisieren“ holt echte Kurse; die Demo-Detailwerte bleiben (T-84).
   const refreshLabel = 'Aktualisieren'
