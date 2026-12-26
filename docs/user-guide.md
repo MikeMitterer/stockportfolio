@@ -416,7 +416,7 @@ _Einstellungen → Sprache_. Die Wahl gilt für Beschriftungen, Zahlen und Datum
 gemeinsam. Ohne eigene Wahl entscheidet die Browsersprache; alles außer
 Deutsch ergibt Englisch.
 
-**Themes:** Elf Themes unter _Einstellungen → Theme_, hell und dunkel. Ohne
+**Themes:** Unter _Einstellungen → Theme_ stehen helle und dunkle zur Wahl. Ohne
 eigene Wahl entscheidet die Systemeinstellung zwischen MangoLila und Paper.
 Die Schriften sind eingebaut; es geht keine Anfrage an Google.
 
