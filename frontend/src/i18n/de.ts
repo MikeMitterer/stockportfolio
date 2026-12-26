@@ -495,6 +495,7 @@ export const de = {
     // weil sie in der ganzen App gleich lautet — das Fundament nimmt sie
     // deshalb bewusst als eigenen Parameter und nicht je Meldung entgegen.
     closesIn: 'schließt in {n} s',
+    close: 'Meldung schließen',
   },
 
   settings: {
