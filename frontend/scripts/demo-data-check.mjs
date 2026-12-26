@@ -9,7 +9,9 @@
 //      Gattung, ohne doppelte Symbole und mit TER auf zwei Nachkommastellen.
 //   3. Jede Position zeigt ihre Zusatzinformationen: ETF mit justETF-Fondsgröße,
 //      ETF mit manueller Fondsgröße in USD, ETC, Aktie und Fonds (Volatilität
-//      laut StockInfo T-89, Fondsgröße in Mio. laut T-88).
+//      laut StockInfo T-89, Fondsgröße in Mio. laut T-88). Das Kursdiagramm
+//      von VGWL.DE zeichnet jeden Zeitraum und zeigt unter dem Zeiger einen
+//      Tooltip (T-170).
 //   4. „Aktualisieren“ ruft jede Position bei StockInfo neu ab; danach zeigt
 //      jede Position dieselben Zusatzinformationen wie in Schritt 3 (T-84).
 //   5. Der Reiter „Informationen“ einer offenen Position bleibt offen, wenn
@@ -113,6 +115,49 @@ try {
   /** Wartet auf die Positionstabelle mit geladenen Kursen. */
   async function dashboardReady() {
     await page.locator('td .badge__pill').first().waitFor({ timeout: 30000 })
+  }
+
+  /**
+   * Klappt eine Position auf und bedient ihr Kursdiagramm. Den Inhalt eines
+   * Canvas kann das Skript nicht lesen; es vergleicht deshalb die Bilder.
+   */
+  async function checkPriceChart(symbol) {
+    const label = `Kursdiagramm ${symbol}`
+    const row = page.locator('.n-data-table-tr').filter({ hasText: symbol }).first()
+    try {
+      await row.locator('td').first().click()
+      const drill = page.locator('.drill').first()
+      const canvas = drill.locator('.ux-line-chart canvas')
+      // Die Einblendung der Linie dauert eine Sekunde.
+      const settle = () => page.waitForTimeout(1500)
+      let previous
+      for (const period of ['1M', '3M', '1J', 'Max']) {
+        await drill.getByRole('button', { name: period, exact: true }).click()
+        await page.waitForLoadState('networkidle')
+        await canvas.waitFor({ timeout: 20000 })
+        await page.mouse.move(0, viewport.height - 1)
+        await settle()
+        const drawn = await canvas.screenshot()
+        // Die Demokurse reichen zwei Monate zurück; „Max“ gleicht deshalb „1J“.
+        if (period !== 'Max' && previous?.equals(drawn)) fail(label, `${period} zeigt dasselbe Bild wie der Zeitraum davor`)
+        previous = drawn
+        const name = (await canvas.getAttribute('aria-label')) ?? ''
+        if (!/^Kursverlauf [+−][\d.,]+ %$/.test(name)) fail(label, `${period}: Name „${name}“`)
+
+        await canvas.hover()
+        await settle()
+        if (drawn.equals(await canvas.screenshot())) fail(label, `${period}: kein Tooltip am Zeiger`)
+        if (imageDir) {
+          await drill.screenshot({ path: resolve(imageDir, `price-chart-${period}.png`) })
+        }
+      }
+      if (passed(label)) console.log(`OK  ${label}: 1M, 3M, 1J und Max gezeichnet, Tooltip am Zeiger`)
+      await row.locator('td').first().click()
+    } catch (error) {
+      fail(label, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+      await page.goto(`${origin}/#/`)
+      await dashboardReady()
+    }
   }
 
   /**
@@ -294,6 +339,8 @@ try {
     }
     await checkPositionDetails(position.symbol, screenshot[position.symbol])
   }
+
+  await checkPriceChart('VGWL.DE')
 
   // 4 · „Aktualisieren“ holt echte Kurse; die Demo-Detailwerte bleiben (T-84).
   const refreshLabel = 'Aktualisieren'

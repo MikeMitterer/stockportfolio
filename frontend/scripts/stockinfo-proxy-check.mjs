@@ -216,7 +216,7 @@ try {
       await row.locator('td').first().click()
       const drill = page.locator('.drill').first()
       await drill.waitFor({ timeout: 20000 })
-      const chart = drill.locator('.chart__svg')
+      const chart = drill.locator('.ux-line-chart canvas')
       await chart.waitFor({ timeout: 20000 })
       const label = await chart.getAttribute('aria-label')
       if (await drill.locator('.chart__empty').count()) {
