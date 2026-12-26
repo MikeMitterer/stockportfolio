@@ -5,7 +5,7 @@
  * das, was nur diese App festlegt: ihren Speicherschlüssel und die alten Werte.
  */
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
 import { installFakeStorage } from '../fixtures/storage'
@@ -19,13 +19,18 @@ beforeEach(() => {
   setActivePinia(createPinia())
 })
 
+afterEach(() => vi.unstubAllGlobals())
+
 describe('Theme-Store', () => {
+  // Das System steht jeweils auf dem Gegenteil: Sonst käme das erwartete Theme
+  // auch ohne den gespeicherten Wert heraus.
   it.each([
-    ['forest', 'forest'],
+    ['forest', 'forest', 'hell'],
     // Werte des früheren Hell/Dunkel-Schalters.
-    ['light', 'paper'],
-    ['dark', 'mangolila'],
-  ])('übernimmt beim Start den gespeicherten Wert „%s“ als „%s“', (stored, expected) => {
+    ['light', 'paper', 'dunkel'],
+    ['dark', 'mangolila', 'hell'],
+  ])('übernimmt den gespeicherten Wert „%s“ als „%s“ (System %s)', (stored, expected, system) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: system === 'dunkel' }))
     storage.setItem(STORAGE_KEY, stored)
     const theme = useThemeStore()
     theme.init()
