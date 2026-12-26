@@ -11,6 +11,7 @@ import SettingsView from '@/views/SettingsView.vue'
 import { useLocaleStore } from '@/stores/locale'
 import { useThemeStore } from '@/stores/theme'
 import { STOCK_INFO_CLIENT } from '@/api/stockinfo/client'
+import { installFakeStorage } from '../fixtures/storage'
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -133,5 +134,26 @@ describe('Hinweise zu Daten und Nutzung', () => {
     await flushPromises()
     expect(router.currentRoute.value.query.tab).toBe('theme')
     expect(selection.props('value')).toBe('theme')
+  })
+})
+
+describe('Reiter „Sprache“ (T-174)', () => {
+  it('stellt die Sprache um und meldet die aktive auch für Hilfstechnik', async () => {
+    const storage = installFakeStorage()
+    const router = testRouter()
+    await router.push('/settings?tab=language')
+    const wrapper = mount(SettingsView, {
+      global: { plugins: [router], provide: { [STOCK_INFO_CLIENT as symbol]: null } },
+    })
+    activeWrapper = wrapper
+    await flushPromises()
+
+    const choice = wrapper.get('[role="group"][aria-label="Sprache"]')
+    expect(choice.get('[aria-pressed="true"]').text()).toBe('Deutsch')
+    await choice.get('[aria-pressed="false"]').trigger('click')
+
+    expect(useLocaleStore().current).toBe('en')
+    expect(storage.getItem('stockportfolio.locale')).toBe('en')
+    expect(wrapper.get('[role="group"] [aria-pressed="true"]').text()).toBe('English')
   })
 })
