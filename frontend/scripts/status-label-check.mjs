@@ -8,7 +8,8 @@
 //      „z. B. Sell“ und „z. B. Hold“, auch in der deutschen Oberfläche. Das
 //      Skript trägt die drei Wörter ein.
 //   4. Tabelle (1440 px): Jeder Badge zeigt Wort und passendes Symbol
-//      (Buy ↓, Sell ↑, Hold ✓ oder →), keinen Punkt. Alle Pillen sind gleich
+//      (Buy ↓, Sell ↑, Hold ✓ oder →), keinen Punkt. Nur ohne Rebalancing
+//      (Cash) bleibt es bei Punkt und ↔ ohne Wort (T-164). Alle Pillen sind gleich
 //      breit, Wort und Symbol liegen ungekürzt im Rahmen, die Pillen im
 //      Gruppenkopf stehen über denen der Zeilen, und keine der Tabellen ist
 //      breiter als ihr sichtbarer Bereich.
@@ -59,6 +60,8 @@ const fields = [
   { field: 'Verkaufen', example: 'Sell', arrows: ['↑'] },
   { field: 'Halten', example: 'Hold', arrows: ['✓', '→'] },
 ]
+/** Symbol ohne Rebalancing: keine Handlungsrichtung, deshalb nie ein Wort (T-164). */
+const rebalancingOffArrow = '↔'
 
 /** Wörter je Durchgang, in der Reihenfolge der Felder. */
 const exampleWords = ['Buy', 'Sell', 'Hold']
@@ -177,17 +180,22 @@ try {
   /**
    * Jeder Badge: das gespeicherte Wort seiner Richtung ungekürzt im Rahmen,
    * oder der Punkt, wo kein Wort gespeichert ist. Die Richtung folgt aus dem
-   * Symbol.
+   * Symbol; ohne Rebalancing gibt es keine, dort steht immer der Punkt. Das
+   * Demo-Depot enthält Cash, ein solcher Badge muss also vorkommen.
    */
   function checkWords(label, badges, saved) {
     if (badges.length === 0) fail(label, 'keine Badges')
+    if (!badges.some((badge) => badge.arrow === rebalancingOffArrow)) {
+      fail(label, `kein Badge mit ${rebalancingOffArrow}, erwartet bei Cash`)
+    }
     for (const badge of badges) {
       const index = fields.findIndex((entry) => entry.arrows.includes(badge.arrow))
+      const known = index >= 0 || badge.arrow === rebalancingOffArrow
       const expected = saved[index] ?? ''
       const matches = expected
         ? badge.word === expected && !badge.dot
         : badge.dot && badge.word === ''
-      if (index < 0 || !matches) {
+      if (!known || !matches) {
         fail(label, `Badge „${badge.text}“ statt „${expected || 'Punkt'}“ vor ${badge.arrow}`)
       }
       if (badge.truncated) fail(label, `Badge „${badge.text}“ ist gekürzt`)
