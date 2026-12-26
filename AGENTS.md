@@ -393,9 +393,9 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Konto-Knopfs in jedem Theme, Abmelden, Meldungen lassen die Knöpfe frei,
   „Kurse fehlen“ nennt einen gemeinsamen Grund einmal;
   braucht `--demo-accounts` ohne `--demo-details`) und
-  `mobile-details-check.mjs` (T-183: Statusleiste am Telefon einzeilig und im
-  Ausfall vollständig, Hinweise am Fragezeichen im Bild, Tastaturrahmen der
-  Einstellungs-Reiter; braucht `--demo-accounts`).
+  `mobile-details-check.mjs` (T-183, T-185: Statusleiste am Telefon einzeilig
+  und im Ausfall vollständig, Hinweise am Fragezeichen im Bild und per
+  Antippen, Einstellungs-Reiter mit der Tastatur samt Rahmen; braucht `--demo-accounts`).
   Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
