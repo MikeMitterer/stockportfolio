@@ -4,7 +4,7 @@ import AuthRoot from '@/auth/AuthRoot.vue'
 import { router } from '@/router'
 import { i18n } from '@/i18n'
 import { readStoredLocale } from '@/stores/locale'
-import { applyTheme, readStoredTheme } from '@/stores/theme'
+import { useThemeStore } from '@/stores/theme'
 import { LOCALES } from '@/stores/locale'
 import { setFormatterLocale } from '@/domain/formatters'
 /*
@@ -30,12 +30,13 @@ i18n.global.locale.value = startLocale
 setFormatterLocale(LOCALES[startLocale].numberLocale)
 document.documentElement.lang = startLocale
 
-applyTheme(readStoredTheme())
-
 const app = createApp(AuthRoot)
 
 app.use(createPinia())
 app.use(router)
 app.use(i18n)
+
+// Vor `mount()`: Das erste Bild liest seine Farben schon aus dem gesetzten Theme.
+useThemeStore().init()
 
 app.mount('#app')

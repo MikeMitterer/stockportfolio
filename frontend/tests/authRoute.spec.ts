@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NConfigProvider } from 'naive-ui'
 
 import AuthRoot from '@/auth/AuthRoot.vue'
 import { deactivatePrivateData } from '@/api/data/client'
@@ -41,6 +42,25 @@ function signedOutApi(answers: Record<string, () => Response>) {
     throw new Error(`Unexpected request: ${path}`)
   })
 }
+
+describe('Erstes Bild', () => {
+  /** Kämen die Farben erst nach dem Einhängen, blitzte Naives Grün auf (T-168). */
+  it('trägt schon beim Einhängen die Akzentfarbe des Themes', () => {
+    document.documentElement.style.setProperty('--accent', '1 2 3')
+    vi.stubGlobal('fetch', signedOutApi({}))
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', name: 'dashboard', component: { template: '<div />' } }],
+    })
+
+    const wrapper = mount(AuthRoot, { global: { plugins: [createPinia(), router] } })
+    const overrides = wrapper.getComponent(NConfigProvider).props('themeOverrides')
+
+    expect(overrides?.common?.primaryColor).toBe('rgb(1, 2, 3)')
+    wrapper.unmount()
+    document.documentElement.style.removeProperty('--accent')
+  })
+})
 
 describe('Adresse nach der Anmeldung', () => {
   it('öffnet nach der Passwortänderung eines Nutzers das Dashboard statt des alten Pfads', async () => {
