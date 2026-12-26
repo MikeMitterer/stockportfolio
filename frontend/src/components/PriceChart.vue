@@ -9,7 +9,7 @@ import {
   type DateContext,
   type RangeOption,
 } from '@mmit/ux-foundation/charts'
-import { changeFrom } from '@/domain/chart'
+import { axisDigits, changeFrom, extent } from '@/domain/chart'
 import { formatterLocale, money, percentSigned } from '@/domain/formatters'
 import { useHistoryStore } from '@/stores/history'
 import type { Period } from '@/api/stockinfo/types'
@@ -77,14 +77,32 @@ function price(value: number): string {
   return money(value, props.currency, 2)
 }
 
-/** Achsenbeschriftung: knapper als im Tooltip, sonst wird die Achse breit. */
+/** Spanne der gezeigten Kurse — sie bestimmt, wie genau die Achsen schreiben. */
+const span = computed(() => {
+  const range = extent(points.value)
+  return range ? range.max - range.min : 0
+})
+
+/** Achsenbeschriftung: ohne Währung und nur so genau wie nötig, sonst wird die Achse breit. */
 function axisPrice(value: number): string {
-  return value.toLocaleString(formatterLocale(), { maximumFractionDigits: value >= 100 ? 0 : 2 })
+  return value.toLocaleString(formatterLocale(), { maximumFractionDigits: axisDigits(span.value) })
 }
 
+/** Veränderung in Prozent, bei kaum bewegten Kursen (Geldmarkt) mit mehr Stellen. */
+function percentChange(value: number): string {
+  const first = points.value[0]?.close ?? 0
+  return percentSigned(value, Math.max(1, axisDigits(changeFrom(first + span.value, first))))
+}
+
+/** Ab so vielen Tagen liegen die Marken der Zeitachse mindestens einen Monat auseinander. */
+const MONTH_LABELS_FROM_DAYS = 180
+
+const DAY_MS = 86_400_000
+
 /**
- * Tag eines Kurses, an der Achse nach Zeitraum gekürzt: Bei einem Jahr steht
- * der Tag nur im Weg; bei einem Monat ist der Monat allein zu grob.
+ * Tag eines Kurses, an der Achse gekürzt: Über viele Monate steht der Tag nur im
+ * Weg, sonst ist der Monat allein zu grob. Es zählt, wie weit die Kurse reichen,
+ * nicht der gewählte Zeitraum — ein junges Papier hat auch unter „Max“ nur Wochen.
  *
  * In UTC, weil ein Datum ohne Uhrzeit als Mitternacht UTC gelesen wird; in
  * Ortszeit stünde westlich davon der Vortag.
@@ -97,7 +115,9 @@ function formatDate(time: number, context: DateContext): string {
 }
 
 function axisDateParts(): Intl.DateTimeFormatOptions {
-  const long = period.value === '1y' || period.value === 'max'
+  const from = Date.parse(points.value[0]?.date ?? '')
+  const to = Date.parse(points.value.at(-1)?.date ?? '')
+  const long = (to - from) / DAY_MS >= MONTH_LABELS_FROM_DAYS
   return long ? { month: 'short', year: '2-digit' } : { day: '2-digit', month: '2-digit' }
 }
 
@@ -141,7 +161,7 @@ watch(
       :format-value="price"
       :format-axis-value="axisPrice"
       :format-date="formatDate"
-      :format-percent="percentSigned"
+      :format-percent="percentChange"
       percent-axis
       :change-label="t('history.sinceStart')"
       :chart-label="t('history.chartLabel', { change: percentSigned(change) })"

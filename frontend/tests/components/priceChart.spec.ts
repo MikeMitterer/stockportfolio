@@ -71,6 +71,20 @@ describe('PriceChart', () => {
     expect(chart.formatPercent?.(-5)).toBe('−5,0 %')
   })
 
+  it.each([
+    ['2026-03-02', /^02\/01$/],
+    ['2026-09-02', /^Jan.*26$/],
+  ])('kürzt den Tag an der Achse nach der Spanne der Kurse (bis %s)', async (end, label) => {
+    useLocaleStore().setLocale('en')
+    getDailyHistory.mockResolvedValue([
+      { date: '2026-01-02', close: 200 },
+      { date: end, close: 210 },
+    ])
+    const chart = (await mountChart()).getComponent(UxLineChart).props()
+
+    expect(chart.formatDate(chart.lines[0]!.points[0]!.x, 'axis')).toMatch(label)
+  })
+
   it('beginnt mit drei Monaten und lädt den gewählten Zeitraum', async () => {
     useLocaleStore().setLocale('de')
     const wrapper = await mountChart()
