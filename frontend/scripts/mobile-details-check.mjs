@@ -1,4 +1,4 @@
-// Prüft sichtbar im Browser, was am Telefon leicht aus dem Bild läuft (T-183):
+// Prüft sichtbar im Browser, was am Telefon leicht aus dem Bild läuft (T-183, T-185):
 //   1. Statusleiste bei 390 und 320 px: mit langem Depotnamen einzeilig, der
 //      Name endet mit „…“, das Kursalter bleibt ganz.
 //   2. Statusleiste bei 390 und 320 px mit fehlenden Kursen und unterbrochenem
@@ -6,10 +6,12 @@
 //      nichts überlappt. Umbrechen darf sie dabei; das Skript nennt die Zeilen.
 //   3. Hinweise am Fragezeichen auf Übersicht und Rebalancing: bei 390 und
 //      320 px ganz im Bild, die Seite rollt nicht waagrecht.
-//   4. Reiter der Einstellungen (1440 und 900 px): Der Tastaturrahmen liegt
-//      neben der Schrift und wird an keiner Seite abgeschnitten. Unter etwa
-//      805 px rollt die Leiste; dort fehlt dem Rahmen am Rand eine Seite
-//      (als Ticket bei ux-foundation gemeldet).
+//   4. Reiter der Einstellungen (1440, 900 und 800 px, dort rollt die Leiste):
+//      Jeder Druck auf Pfeil rechts, Pfeil links, Pos1 und Ende öffnet den
+//      erwarteten Reiter und nimmt den Fokus mit. Der Tastaturrahmen liegt
+//      neben der Schrift und wird an keiner Seite abgeschnitten (T-185).
+//   5. Hinweise mit dem Finger bei 390 px: Antippen zeigt die Erklärung, die
+//      Adresse bleibt; erst der Verweis im Hinweis führt weiter (T-185).
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -38,6 +40,8 @@ const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
 
 const desktop = { width: 1440, height: 900 }
 const mobileWidths = [390, 320]
+/** Ab etwa 805 px abwärts rollt die Reiterleiste. */
+const tabWidths = [1440, 900, 800]
 /** Angabe, die auf keinem Telefon in eine Zeile passt. */
 const longContext = 'Altersvorsorge der ganzen Familie samt Enkelkindern (EUR), 6 Positionen'
 
@@ -124,6 +128,41 @@ async function waitUntilSettled(page, elements) {
   }
 }
 
+/** Tastaturrahmen des fokussierten Reiters: Abstand zur Schrift und verdeckte Seiten. */
+function readFocusRing(page) {
+  return page.evaluate(() => {
+    const tab = document.activeElement
+    const outlined = ['::after', null].find((pseudo) => {
+      const style = window.getComputedStyle(tab, pseudo)
+      return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+    })
+    if (outlined === undefined) return { name: tab.textContent.trim() }
+    const style = window.getComputedStyle(tab, outlined)
+    const box = tab.getBoundingClientRect()
+    const inset = (side) => (outlined ? parseFloat(style[side]) : 0)
+    const offset = parseFloat(style.outlineOffset)
+    const reach = offset + parseFloat(style.outlineWidth)
+    const outer = {
+      left: box.left + inset('left') - reach,
+      right: box.right - inset('right') + reach,
+      top: box.top + inset('top') - reach,
+      bottom: box.bottom - inset('bottom') + reach,
+    }
+    const range = document.createRange()
+    range.selectNodeContents(tab)
+    const text = range.getBoundingClientRect()
+    const cut = new Set()
+    for (let parent = tab.parentElement; parent; parent = parent.parentElement) {
+      if (window.getComputedStyle(parent).overflowX === 'visible') continue
+      const clip = parent.getBoundingClientRect()
+      for (const side of ['left', 'top']) if (outer[side] < clip[side] - 0.5) cut.add(side)
+      for (const side of ['right', 'bottom']) if (outer[side] > clip[side] + 0.5) cut.add(side)
+    }
+    const inner = outer.left + parseFloat(style.outlineWidth)
+    return { name: tab.textContent.trim(), gap: text.left - inner, cut: [...cut] }
+  })
+}
+
 const browser = await chromium.launch({
   executablePath: chromePath,
   headless: false,
@@ -202,68 +241,100 @@ try {
     return `${count} geöffnet, alle ganz im Bild`
   })
 
-  // 4 · Tastaturrahmen der Reiter, mit den Pfeiltasten durchgegangen.
+  // 4 · Reiter mit der Tastatur: Reiter, Fokus und Rahmen nach jedem Druck.
   await check('Reiter der Einstellungen', async (label) => {
     let count = 0
-    for (const width of [1440, 900]) {
+    for (const width of tabWidths) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`${origin}/#/settings`)
       const tabs = page.locator('[role="tab"]')
       await tabs.first().waitFor({ timeout: 20000 })
       count = await tabs.count()
       await tabs.first().click()
-      const visited = new Set()
-      // Zwei Runden: Der Fokus kann dem geöffneten Reiter einen Druck
-      // hinterherhängen (in UxSettingsTabs 0.14.0, dort als Ticket gemeldet).
-      for (let press = 0; press < 2 * count; press += 1) {
-        await page.keyboard.press('ArrowRight')
+      const last = count - 1
+      const presses = [
+        ...Array.from({ length: count }, (_, index) => ['ArrowRight', (index + 1) % count]),
+        ...Array.from({ length: count }, (_, index) => ['ArrowLeft', last - index]),
+        ['End', last],
+        ['Home', 0],
+      ]
+      for (const [key, expected] of presses) {
+        await page.keyboard.press(key)
         await page.waitForTimeout(400)
-        const ring = await page.evaluate(() => {
-          const tab = document.activeElement
-          const outlined = ['::after', null].find((pseudo) => {
-            const style = window.getComputedStyle(tab, pseudo)
-            return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
-          })
-          if (outlined === undefined) return { name: tab.textContent.trim() }
-          const style = window.getComputedStyle(tab, outlined)
-          const box = tab.getBoundingClientRect()
-          const inset = (side) => (outlined ? parseFloat(style[side]) : 0)
-          const offset = parseFloat(style.outlineOffset)
-          const reach = offset + parseFloat(style.outlineWidth)
-          const outer = {
-            left: box.left + inset('left') - reach,
-            right: box.right - inset('right') + reach,
-            top: box.top + inset('top') - reach,
-            bottom: box.bottom - inset('bottom') + reach,
-          }
-          const range = document.createRange()
-          range.selectNodeContents(tab)
-          const text = range.getBoundingClientRect()
-          const cut = new Set()
-          for (let parent = tab.parentElement; parent; parent = parent.parentElement) {
-            if (window.getComputedStyle(parent).overflowX === 'visible') continue
-            const clip = parent.getBoundingClientRect()
-            for (const side of ['left', 'top']) if (outer[side] < clip[side] - 0.5) cut.add(side)
-            for (const side of ['right', 'bottom'])
-              if (outer[side] > clip[side] + 0.5) cut.add(side)
-          }
-          const inner = outer.left + parseFloat(style.outlineWidth)
-          return { name: tab.textContent.trim(), gap: text.left - inner, cut: [...cut] }
-        })
-        visited.add(ring.name)
-        const name = `${width} px „${ring.name}“`
+        const state = await tabs.evaluateAll((list) => ({
+          names: list.map((tab) => tab.textContent.trim()),
+          focused: list.indexOf(document.activeElement),
+          selected: list.findIndex((tab) => tab.getAttribute('aria-selected') === 'true'),
+        }))
+        const name = `${width} px ${key} „${state.names[expected]}“`
+        if (state.selected !== expected)
+          fail(label, `${name}: offen ist „${state.names[state.selected]}“`)
+        if (state.focused !== expected)
+          fail(label, `${name}: Fokus auf „${state.names[state.focused] ?? 'keinem Reiter'}“`)
+        if (state.focused < 0) continue
+        const ring = await readFocusRing(page)
         if (ring.gap === undefined) {
           fail(label, `${name}: kein Rahmen`)
           continue
         }
         if (ring.gap < 1) fail(label, `${name}: Rahmen liegt auf der Schrift`)
         if (ring.cut.length) fail(label, `${name}: abgeschnitten (${ring.cut.join(', ')})`)
+        if (key === 'End') await screenshot(`tabs-${width}`)
       }
-      if (visited.size !== count)
-        fail(label, `${width} px: nur ${visited.size} von ${count} geprüft`)
-      await screenshot(`tabs-${width}`)
     }
-    return `${count} Reiter bei 1440 und 900 px`
+    return `${count} Reiter bei ${tabWidths.join(', ')} px, jeder Druck wechselt Reiter und Fokus`
+  })
+
+  // 5 · Hinweise antippen, in einem Kontext mit Touch und derselben Sitzung.
+  await check('Hinweise antippen', async (label) => {
+    const touch = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      locale: 'de-AT',
+      hasTouch: true,
+      isMobile: true,
+      storageState: await context.storageState(),
+    })
+    try {
+      const phone = await touch.newPage()
+      const address = `${origin}/#/`
+      const triggers = phone.locator('.ux-hint__trigger:visible')
+      const hint = phone.locator('.n-tooltip').last()
+      const load = async () => {
+        await phone.goto(address)
+        await phone.reload()
+        await waitUntilSettled(phone, triggers)
+      }
+      const open = async (index) => {
+        await load()
+        await triggers.nth(index).tap()
+        await phone.waitForTimeout(600)
+      }
+      await load()
+      const count = await triggers.count()
+      for (let index = 0; index < count; index += 1) {
+        await open(index)
+        if (phone.url() !== address) fail(label, `Hinweis ${index + 1} öffnet ${phone.url()}`)
+        else if (!(await hint.isVisible())) fail(label, `Hinweis ${index + 1} bleibt zu`)
+      }
+      const targets = { 'Mehr dazu': '/#/method#', 'Zur Einstellung': '/#/settings?tab=' }
+      for (const [name, target] of Object.entries(targets)) {
+        let followed = false
+        for (let index = 0; index < count && !followed; index += 1) {
+          await open(index)
+          const link = hint.locator('.ux-hint__link', { hasText: name })
+          if (!(await link.count())) continue
+          if (imageDir) await phone.screenshot({ path: resolve(imageDir, 'hint-tapped.png') })
+          await link.tap()
+          await phone.waitForTimeout(600)
+          followed = true
+          if (!phone.url().includes(target)) fail(label, `„${name}“ führt zu ${phone.url()}`)
+        }
+        if (!followed) fail(label, `kein Hinweis mit „${name}“ gefunden`)
+      }
+      return `${count} Hinweise zeigen die Erklärung, beide Verweise führen weiter`
+    } finally {
+      await touch.close()
+    }
   })
 
   // 2 · Ausfall: Kurse scheitern, der Ereignisstrom bricht ab.
