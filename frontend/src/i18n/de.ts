@@ -204,11 +204,12 @@ export const de = {
 
   valueHistory: {
     heading: 'Wertverlauf',
+    chartLabel: 'Wertverlauf {change}',
     empty: 'Noch kein Verlauf — sobald Kurse geladen sind, entsteht er.',
     captionFrom:
-      'Durchgezogen ab {date}: tatsächlich festgehaltene Tageswerte. Gestrichelt davor: der heutige Bestand gegen alte Kurse gerechnet — kein Verlauf des Depots, sondern ein Rückblick auf die heutige Aufteilung.',
+      'Kräftig ab {date}: tatsächlich festgehaltene Tageswerte. Blass: der heutige Bestand gegen alte Kurse gerechnet — kein Verlauf des Depots, sondern ein Rückblick auf die heutige Aufteilung.',
     captionBacktestOnly:
-      'Gestrichelt: der heutige Bestand gegen alte Kurse gerechnet — kein Verlauf des Depots, sondern ein Rückblick auf die heutige Aufteilung. Ab heute hält die App zusätzlich den tatsächlichen Tageswert fest.',
+      'Blass: der heutige Bestand gegen alte Kurse gerechnet — kein Verlauf des Depots, sondern ein Rückblick auf die heutige Aufteilung. Ab heute hält die App zusätzlich den tatsächlichen Tageswert fest.',
     captionReal:
       'Nur die tatsächlich festgehaltenen Tageswerte ab {date} — was hier steht, stand so auch da. Der gerechnete Rückblick bleibt in diesem Ausschnitt außen vor.',
     periodReal: 'Echt',

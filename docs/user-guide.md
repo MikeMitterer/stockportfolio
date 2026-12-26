@@ -214,9 +214,9 @@ und Tabelle gemeinsam waagrecht, auch per Tastatur.
 ## Wertverlauf und Kursverlauf
 
 Ein Klick auf die 90-Tage-Linie in der Gesamtwert-Kachel öffnet den
-**Wertverlauf**. Die durchgezogene Linie enthält die aufgezeichneten
+**Wertverlauf**. Die kräftige Linie enthält die aufgezeichneten
 Tageswerte des Depots, einschließlich Bestandsänderungen. Die
-gestrichelte Rückschau bewertet die **heutigen Bestände** zu früheren Kursen;
+blasse Rückschau bewertet die **heutigen Bestände** zu früheren Kursen;
 sie ist keine historische Wertentwicklung. Die Aufzeichnung beginnt, sobald du
 die App nutzt. Tageswerte sind Teil des Backups.
 
@@ -224,7 +224,7 @@ die App nutzt. Tageswerte sind Teil des Backups.
 ein Vergleichspapier fest, etwa einen ETF auf den FTSE All-World. Es muss in
 StockInfo aufgenommen sein, aber nicht im Depot liegen; unbekannte oder
 mehrdeutige Eingaben werden abgewiesen. Voreingestellt ist keiner. Der
-Wertverlauf zeigt den Index dann als eigene Linie mit Legende: Sie beginnt am
+Wertverlauf zeigt den Index dann als gestrichelte Linie mit Legende: Sie beginnt am
 ersten gezeigten Tag beim Depotwert und folgt danach dem Index. Liegt sie über
 der Depotlinie, lief der Index im gewählten Zeitraum besser; mit dem Zeitraum
 wechselt der Starttag. Notiert der Index in einer anderen Währung als das

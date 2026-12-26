@@ -1,8 +1,8 @@
 /*
- * Gemeinsame Teile der SVG-Diagramme (Gesamtwert, Entnahme): Zeichenfläche,
+ * Teile des SVG-Diagramms der Entnahme: Zeichenfläche,
  * Raster, Achsen, Zeiger, Legende und Tooltip.
  *
- * Als Mixin im Block (`.value-chart { @include chart-parts; }`), damit jede
+ * Als Mixin im Block (`.band-chart { @include chart-parts; }`), damit die
  * Komponente ihre Klassen `scoped` behält und nur die eigenen Linien und
  * Flächen selbst beschreibt.
  */

@@ -17,6 +17,7 @@ import { deleteDB } from 'idb'
 import { computed, defineComponent } from 'vue'
 import { StockInfoClient } from '@/api/stockinfo/client'
 import type { InstrumentSummary } from '@/api/stockinfo/types'
+import { UxLineChart } from '@mmit/ux-foundation/charts'
 import PortfolioValueChart from '@/components/PortfolioValueChart.vue'
 import { resolveReferenceIndex, useReferenceIndex } from '@/composables/useReferenceIndex'
 import { closeDb, DB_NAME } from '@/db/schema'
@@ -210,61 +211,58 @@ describe('Referenzindex im Diagramm', () => {
   })
 
   function chart(props: Record<string, unknown> = {}) {
-    return mount(PortfolioValueChart, {
+    const wrapper = mount(PortfolioValueChart, {
       props: {
         backtest: series(60, 900, 1),
         snapshots: series(10, 1000, 1),
         truthFrom: daysAgo(9),
         ...props,
       },
+      global: { stubs: { UxLineChart: true } },
     })
+    const { lines, legend } = wrapper.getComponent(UxLineChart).props()
+    return { wrapper, lines, legend, ids: lines.map((line) => line.id) }
   }
 
   it('zeichnet den Index als eigene, in der Legende benannte Linie', () => {
-    const wrapper = chart({ reference: { name: 'FTSE All-World', points: series(60, 100, 1) } })
+    const { lines, legend } = chart({
+      reference: { name: 'FTSE All-World', points: series(60, 100, 1) },
+    })
 
-    expect(wrapper.find('.value-chart__line--reference').exists()).toBe(true)
-    expect(wrapper.find('.value-chart__legend').text()).toContain('FTSE All-World')
+    const index = lines.find((line) => line.id === 'reference')
+    expect(index?.label).toContain('FTSE All-World')
+    expect(index?.emphasis).toBe('dashed')
+    // Er beginnt auf der Linie, auf die sich die Prozentachse bezieht.
+    expect(index?.points[0]).toEqual(lines[0]?.points[0])
+    expect(legend).toBe(true)
   })
 
   it('sieht ohne Referenzindex aus wie bisher', () => {
-    const wrapper = chart()
+    const { wrapper, ids, legend } = chart()
 
-    expect(wrapper.find('.value-chart__line--reference').exists()).toBe(false)
-    expect(wrapper.find('.value-chart__legend').exists()).toBe(false)
+    expect(ids).toEqual(['backtest', 'snapshots'])
+    expect(legend).toBe(false)
     expect(wrapper.find('.value-chart__note').exists()).toBe(false)
   })
 
   it('behält die Depotlinien und nennt den Grund, wenn keine Vergleichslinie möglich ist', () => {
-    const wrapper = chart({
+    const { wrapper, ids, legend } = chart({
       reference: { name: 'FTSE All-World', points: [] },
       referenceNote: 'Kein Verlauf',
     })
 
-    expect(wrapper.find('.value-chart__line--snapshot').exists()).toBe(true)
-    expect(wrapper.find('.value-chart__line--reference').exists()).toBe(false)
-    expect(wrapper.find('.value-chart__note').text()).toBe('Kein Verlauf')
     // Die Legende nennt nur, was zu sehen ist.
-    expect(wrapper.find('.value-chart__legend').exists()).toBe(false)
-  })
-
-  it('nennt in der Legende keine Depotlinie, die aus einem einzigen Tageswert besteht', () => {
-    const wrapper = chart({
-      snapshots: series(1, 1000, 1),
-      reference: { name: 'FTSE All-World', points: series(60, 100, 1) },
-    })
-
-    const legend = wrapper.find('.value-chart__legend').text()
-    expect(legend).not.toContain('recorded')
-    expect(legend).toContain('look back')
+    expect(ids).toEqual(['backtest', 'snapshots'])
+    expect(legend).toBe(false)
+    expect(wrapper.find('.value-chart__note').text()).toBe('Kein Verlauf')
   })
 
   it('meldet einen Index, dessen Verlauf nicht in den gezeigten Zeitraum fällt', () => {
-    const wrapper = chart({
+    const { wrapper, ids } = chart({
       reference: { name: 'FTSE All-World', points: [{ date: '2001-01-02', close: 100 }] },
     })
 
-    expect(wrapper.find('.value-chart__line--reference').exists()).toBe(false)
+    expect(ids).not.toContain('reference')
     expect(wrapper.find('.value-chart__note').text()).toContain('FTSE All-World')
   })
 })

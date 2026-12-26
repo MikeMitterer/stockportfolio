@@ -178,10 +178,9 @@ export function referenceLine(depot: HistoryPoint[], index: HistoryPoint[]): His
 /**
  * Letzter Punkt bis einschließlich `date`; die Punkte sind aufsteigend sortiert.
  *
- * Gemeinsame Regel für Lücken im Kursverlauf: Normierung der Vergleichslinie
- * und der Wert im Tooltip des Diagramms nehmen beide den letzten Kurs davor.
+ * Regel für Lücken im Kursverlauf: Normiert wird auf den letzten Kurs davor.
  */
-export function lastOnOrBefore(points: HistoryPoint[], date: string): HistoryPoint | null {
+function lastOnOrBefore(points: HistoryPoint[], date: string): HistoryPoint | null {
   let found: HistoryPoint | null = null
   for (const point of points) {
     if (point.date > date) break
