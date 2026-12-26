@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { NButton } from 'naive-ui'
 import { UxStatusBar } from '@mmit/ux-foundation'
 import { useApiStatusStore } from '@/stores/apiStatus'
 import { useLiveSyncStore } from '@/stores/liveSync'
@@ -112,6 +111,7 @@ const failures = computed(() =>
 
 <template>
   <UxStatusBar
+    class="status"
     app-name="StockPortfolio"
     :powered-by-label="t('status.poweredBy')"
     origin-name="MangoLila"
@@ -121,68 +121,29 @@ const failures = computed(() =>
     :backend-state="apiStatus.state"
     :backend-version="apiStatus.version ?? ''"
     :backend-state-label="t('status.apiDetails', { state: stateLabel[apiStatus.state] })"
+    :about-href="aboutHref"
+    :about-label="t('status.aboutLabel')"
+    repository-href="https://github.com/MikeMitterer/stockportfolio"
+    :repository-label="t('status.repositoryLabel')"
+    compact-links
+    :context="context"
+    :data-age="dataAge"
+    :failures="failures"
     @backend-click="router.push({ name: 'status' })"
   >
     <template #left>
-      <span class="status__separator status__separator--brand" aria-hidden="true">·</span>
-      <!--
-        Mobil bleibt die Leiste einzeilig (Mike, 2026-12-16, T-161): „Über“ und
-        der GitHub-Link entfallen dort; beide sind über Einstellungen › Über
-        erreichbar.
-      -->
-      <a class="status__about status__desktop" :href="aboutHref">{{ t('status.aboutLabel') }}</a>
-      <span class="status__separator status__desktop" aria-hidden="true">·</span>
-      <span class="status__desktop">
-        <NButton
-          text
-          tag="a"
-          href="https://github.com/MikeMitterer/stockportfolio"
-          target="_blank"
-          rel="noopener noreferrer"
-          :aria-label="t('status.repositoryLabel')"
-          :title="t('status.repositoryLabel')"
-        >
-          <svg
-            class="status__repository-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path
-              d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-1-2.7c3.3-.4 6.7-1.6 6.7-7.3A5.7 5.7 0 0 0 20.2 4a5.3 5.3 0 0 0-.1-4s-1.2-.4-4.1 1.5a13.4 13.4 0 0 0-7 0C6.1-.4 4.9 0 4.9 0a5.3 5.3 0 0 0-.1 4 5.7 5.7 0 0 0-1.5 4c0 5.7 3.4 6.9 6.7 7.3a3.4 3.4 0 0 0-1 2.7V22"
-            />
-          </svg>
-        </NButton>
-      </span>
-      <span v-if="context" class="status__separator status__desktop" aria-hidden="true">·</span>
-      <!--
-        Mobil eine Zeile mit fester Obergrenze; der Depotname gibt zuerst nach,
-        Kursalter und Warnungen bleiben ganz (T-161, R1-F2).
-      -->
-      <span class="status__summary">
-        <span v-if="context" class="status__context">{{ context }}</span>
-        <span v-if="dataAge" class="status__separator status__separator--age" aria-hidden="true"
-          >·</span
-        >
-        <span v-if="dataAge">{{ dataAge }}</span>
-        <span v-if="failures" class="status__failures">{{ failures }}</span>
-        <span
-          v-if="liveSync.status !== 'connected'"
-          class="status__sync"
-          :class="{ 'status__sync--offline': liveSync.status === 'disconnected' }"
-          role="status"
-          aria-live="polite"
-        >
-          {{
-            liveSync.status === 'connecting'
-              ? t('status.syncConnecting')
-              : t('status.syncDisconnected')
-          }}
-        </span>
+      <span
+        v-if="liveSync.status !== 'connected'"
+        class="status__sync"
+        :class="{ 'status__sync--offline': liveSync.status === 'disconnected' }"
+        role="status"
+        aria-live="polite"
+      >
+        {{
+          liveSync.status === 'connecting'
+            ? t('status.syncConnecting')
+            : t('status.syncDisconnected')
+        }}
       </span>
     </template>
   </UxStatusBar>
@@ -190,57 +151,24 @@ const failures = computed(() =>
 
 <style scoped lang="scss">
 .status {
-  &__about {
-    color: token(--text-bar-accent);
-    font: inherit;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-  &__repository-icon {
-    inline-size: var(--font-base);
-    block-size: var(--font-base);
-    color: token(--text-bar-accent);
-  }
-
-  &__context,
-  &__separator {
-    color: token(--text-bar-secondary);
-  }
-
-  &__desktop {
-    @include below(sm) {
-      display: none;
-    }
-  }
-
-  // Breit: Die Angaben stehen wie bisher einzeln in der Leiste. Mobil bilden
-  // sie eine Zeile, die neben dem Verbindungspunkt Platz lässt — Rand der
-  // Leiste, Abstand, Punkt und eine mögliche Bildlaufleiste des Fensters.
-  &__summary {
-    display: contents;
-
-    @include below(sm) {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      max-width: calc(100vw - 4.5rem);
-      min-width: 0;
+  /*
+   * Mobil bleibt die Leiste einzeilig (Mike, 2026-12-16, T-161). `UxStatusBar`
+   * bricht dort um; bis das Fundament eine einzeilige Fassung hat, hält diese
+   * Regel die Zeile. Der Depotname gibt nach, Kursalter und Warnungen bleiben
+   * ganz. Der volle Name steht im Kopf der Übersicht.
+   */
+  @include below(sm) {
+    :deep(.ux-statusbar__inner),
+    :deep(.ux-statusbar__left) {
+      flex-wrap: nowrap;
       white-space: nowrap;
-
-      > * {
-        flex: none;
-      }
     }
-  }
 
-  // Ein langer Depotname wird mobil gekürzt; der volle Name steht im Kopf der
-  // Übersicht.
-  &__context {
-    @include below(sm) {
-      // Steht nach `.status__summary > *` und überstimmt dort `flex: none`.
+    :deep(.ux-statusbar__left > *) {
+      flex: none;
+    }
+
+    :deep(.ux-statusbar__left > .ux-statusbar__strong) {
       flex: 0 1 auto;
       min-width: 0;
       overflow: hidden;
@@ -248,16 +176,6 @@ const failures = computed(() =>
     }
   }
 
-  &__separator--brand,
-  &__separator--age {
-    @include below(sm) {
-      display: none;
-    }
-  }
-
-  &__failures {
-    color: token(--status-out);
-  }
   &__sync {
     color: token(--text-bar-secondary);
   }

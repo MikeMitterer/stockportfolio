@@ -2,7 +2,8 @@
 import { computed, inject, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NButtonGroup, NCard, NInputNumber, NSelect, NTabPane, NTabs } from 'naive-ui'
+import { NButton, NButtonGroup, NCard, NInputNumber } from 'naive-ui'
+import { UxSettingsTabs } from '@mmit/ux-foundation'
 import BackupPanel from '@/components/BackupPanel.vue'
 import ExternalLinkEditor from '@/components/ExternalLinkEditor.vue'
 import SettingsAboutTab from '@/components/SettingsAboutTab.vue'
@@ -35,13 +36,14 @@ const SETTINGS_TABS = [
   'notifications',
   'language',
   'about',
-]
-const tabOptions = computed(() =>
-  SETTINGS_TABS.map((value) => ({
-    label: t(`settings.tabs.${value}`),
-    value,
-  })),
-)
+] as const
+type SettingsTab = (typeof SETTINGS_TABS)[number]
+
+function isSettingsTab(name: unknown): name is SettingsTab {
+  return SETTINGS_TABS.some((tab) => tab === name)
+}
+
+const tabs = computed(() => SETTINGS_TABS.map((key) => ({ key, label: t(`settings.tabs.${key}`) })))
 const settingsStore = useSettingsStore()
 const portfolioStore = usePortfolioStore()
 const quotesStore = useQuotesStore()
@@ -63,22 +65,19 @@ onMounted(async () => {
 /**
  * Angezeigter Reiter — aus der Adresse, mit „Berechnung" als Rückfallwert.
  *
- * Ein unbekannter Name in der Adresse landet ebenfalls dort: Ein leerer
- * Inhaltsbereich wäre die schlechtere Antwort auf einen Tippfehler.
+ * Nur weil er in der Adresse steht, kann ein Hinweis anderswo in der App auf
+ * die zugehörige Einstellung verweisen. Ein unbekannter Name landet ebenfalls
+ * beim Rückfallwert: Ein leerer Inhaltsbereich wäre die schlechtere Antwort
+ * auf einen Tippfehler.
  */
-const activeTab = computed(() => {
-  const requested = route.query.tab
-  const name = Array.isArray(requested) ? requested[0] : requested
-  return typeof name === 'string' && SETTINGS_TABS.includes(name) ? name : 'calc'
+const activeTab = computed<SettingsTab>({
+  get: () => {
+    const requested = route.query.tab
+    const name = Array.isArray(requested) ? requested[0] : requested
+    return isSettingsTab(name) ? name : 'calc'
+  },
+  set: (tab) => void router.replace({ path: '/settings', query: { tab } }),
 })
-
-function setTab(name: string): void {
-  void router.replace({ path: '/settings', query: { tab: name } })
-}
-
-function setTabFromSelection(value: string | number | null): void {
-  if (typeof value === 'string' && SETTINGS_TABS.includes(value)) setTab(value)
-}
 
 async function setNotificationSeconds(value: number | null): Promise<void> {
   if (value === null) return
@@ -107,50 +106,28 @@ watch(
   <div class="settings">
     <h1 class="settings__title">{{ t('views.settingsTitle') }}</h1>
 
-    <NSelect
-      class="settings__mobile-tabs"
-      size="large"
-      :theme-overrides="{ peers: { InternalSelection: { heightLarge: '44px' } } }"
-      :value="activeTab"
-      :options="tabOptions"
-      :aria-label="t('settings.sectionLabel')"
-      @update:value="setTabFromSelection"
-    />
-
     <!--
       Gegliedert statt gestapelt: Rechenvorgaben, Aussehen und Verweise haben
       nichts miteinander zu tun; untereinander ergaben sie eine lange Seite,
       auf der man scrollen musste, um überhaupt zu sehen, was es gibt.
       Umfangreiche Reiter stehen als eigene Komponente (`Settings*Tab.vue`).
+      „About“ steht abgesetzt, weil es dort nichts einzustellen gibt.
     -->
-    <!--
-      Der Reiter steht in der Adresse: Nur so kann ein Hinweis anderswo in der
-      App auf die zugehörige Einstellung verweisen, statt „ist irgendwo in den
-      Einstellungen" zu sagen.
-    -->
-    <!--
-      `key` an der Sprache: Naive UI misst den Schiebebalken unter dem aktiven
-      Reiter beim Einhängen und beim Reiterwechsel — nicht, wenn sich die
-      Beschriftungen ändern. Nach einem Sprachwechsel stand der Balken deshalb
-      dauerhaft 46 Pixel neben dem Reiter. Ein Neuaufbau ist hier billig: Die
-      Seite hält keinen Zustand, der dabei verloren ginge.
-    -->
-    <NTabs
-      :key="localeStore.current"
-      type="line"
-      animated
-      :value="activeTab"
-      @update:value="setTab"
+    <UxSettingsTabs
+      v-model:tab="activeTab"
+      :tabs="tabs"
+      :select-label="t('settings.sectionLabel')"
+      separate-last
     >
-      <NTabPane name="calc" :tab="t('settings.tabs.calc')">
+      <template #calc>
         <SettingsCalculationTab :total="total" />
-      </NTabPane>
+      </template>
 
-      <NTabPane name="life" :tab="t('settings.tabs.life')">
+      <template #life>
         <SettingsLifeTab />
-      </NTabPane>
+      </template>
 
-      <NTabPane name="links" :tab="t('settings.tabs.links')">
+      <template #links>
         <NCard :bordered="false" class="settings__card">
           <template #header>
             <span class="settings__card-title">{{ t('settings.linksHeading') }}</span>
@@ -166,17 +143,17 @@ watch(
             @reset="settingsStore.resetLinks"
           />
         </NCard>
-      </NTabPane>
+      </template>
 
-      <NTabPane name="theme" :tab="t('settings.tabs.theme')">
+      <template #theme>
         <SettingsThemeTab />
-      </NTabPane>
+      </template>
 
-      <NTabPane name="data" :tab="t('settings.tabs.data')">
+      <template #data>
         <SettingsDataTab />
-      </NTabPane>
+      </template>
 
-      <NTabPane name="backup" :tab="t('settings.tabs.backup')">
+      <template #backup>
         <NCard :bordered="false" class="settings__card">
           <template #header>
             <span class="settings__card-title">{{ t('backup.heading') }}</span>
@@ -184,9 +161,9 @@ watch(
 
           <BackupPanel />
         </NCard>
-      </NTabPane>
+      </template>
 
-      <NTabPane name="notifications" :tab="t('settings.tabs.notifications')">
+      <template #notifications>
         <div class="settings__cards">
           <NCard :bordered="false" class="settings__card">
             <template #header>
@@ -230,9 +207,9 @@ watch(
             </div>
           </NCard>
         </div>
-      </NTabPane>
+      </template>
 
-      <NTabPane name="language" :tab="t('settings.tabs.language')">
+      <template #language>
         <NCard :bordered="false" class="settings__card">
           <template #header>
             <span class="settings__card-title">{{ t('settings.languageHeading') }}</span>
@@ -255,34 +232,14 @@ watch(
             </span>
           </div>
         </NCard>
-      </NTabPane>
+      </template>
 
-      <NTabPane name="about" :tab="t('settings.tabs.about')">
+      <template #about>
         <SettingsAboutTab />
-      </NTabPane>
-    </NTabs>
+      </template>
+    </UxSettingsTabs>
   </div>
 </template>
-
-<style scoped>
-/*
- * About steht rechts, abgesetzt von den konfigurierbaren Bereichen.
- *
- * Der Abstand macht den Unterschied sichtbar, statt ihn nur in die
- * Reihenfolge zu legen.
- *
- * `nth-last-child(2)`, nicht `last-of-type`: Naive UI hängt hinter den
- * letzten Reiter noch ein `.n-tabs-scroll-padding` — ebenfalls ein `div`,
- * auf das `last-of-type` gezielt hätte.
- */
-:deep(.n-tabs-wrapper) {
-  width: 100%;
-}
-
-:deep(.n-tabs-tab-wrapper:nth-last-child(2)) {
-  margin-left: auto;
-}
-</style>
 
 <style scoped lang="scss">
 @use '@/assets/settings-form' as *;
@@ -291,20 +248,6 @@ watch(
 
 .settings {
   @include content-frame(var(--space-8));
-
-  &__mobile-tabs {
-    display: none;
-  }
-
-  @include below(md) {
-    &__mobile-tabs {
-      display: block;
-      margin-bottom: var(--space-4);
-    }
-    :deep(.n-tabs-nav) {
-      display: none;
-    }
-  }
 
   &__title {
     margin-bottom: var(--space-4);

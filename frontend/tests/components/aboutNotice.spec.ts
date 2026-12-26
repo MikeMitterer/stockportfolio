@@ -40,7 +40,7 @@ describe('Hinweise zu Daten und Nutzung', () => {
     })
     activeWrapper = wrapper
 
-    const aboutLink = wrapper.get('a.status__about[href$="/settings?tab=about"]')
+    const aboutLink = wrapper.get('a.ux-statusbar__link[href$="/settings?tab=about"]')
     expect(aboutLink.text()).toBe('Über StockPortfolio')
     const originLink = wrapper.get('a.ux-statusbar__origin')
     const repositoryLink = wrapper.get('a[href="https://github.com/MikeMitterer/stockportfolio"]')
