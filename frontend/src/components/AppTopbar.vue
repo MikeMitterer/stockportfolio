@@ -3,7 +3,7 @@ import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NDropdown, NIcon } from 'naive-ui'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { UxNavItem, UxTopbar, type NavIconName } from '@mmit/ux-foundation'
+import { UxNavItem, UxRefreshButton, UxTopbar, type NavIconName } from '@mmit/ux-foundation'
 import { AUTH_LOGOUT, AUTH_USER } from '@/auth/context'
 
 defineProps<{
@@ -146,22 +146,17 @@ const isActive = (name: string): boolean => route.name === name
         {{ lastRefreshLabel }}
       </span>
 
-      <!-- Der Fortschritt steht am Seitenrand; der Knopf verhindert Doppelabrufe. -->
-      <NButton size="small" secondary :disabled="refreshing" @click="emit('refresh')">
-        <template #icon>
-          <NIcon>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M20 20v-6h-6" />
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M20 10a8 8 0 0 0-14-4M4 14a8 8 0 0 0 14 4"
-              />
-            </svg>
-          </NIcon>
-        </template>
-        <span class="topbar__refresh-label">{{ t('actions.refresh') }}</span>
-      </NButton>
+      <!--
+        Der Fortschritt steht am Seitenrand; der Knopf verhindert Doppelabrufe.
+        Beschriftet erst ab `lg`: Bei Tablet-Breite schob der Text den Knopf
+        über den rechten Rand.
+      -->
+      <UxRefreshButton
+        :label="t('actions.refresh')"
+        :busy="refreshing"
+        compact-below="lg"
+        @refresh="emit('refresh')"
+      />
       <NDropdown trigger="click" :options="accountOptions" @select="selectAccountOption">
         <NButton
           size="small"
@@ -253,18 +248,6 @@ const isActive = (name: string): boolean => route.name === name
   font-size: var(--font-xs);
   white-space: nowrap;
   color: token(--text-bar-muted);
-
-  @include up(lg) {
-    display: inline;
-  }
-}
-
-/*
- * Erst ab `lg`: Bei Tablet-Breite schob die Beschriftung den Knopf über den
- * rechten Rand.
- */
-.topbar__refresh-label {
-  display: none;
 
   @include up(lg) {
     display: inline;

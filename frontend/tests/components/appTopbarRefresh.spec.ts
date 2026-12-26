@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 import { AUTH_LOGOUT, AUTH_USER } from '@/auth/context'
 import type { PortfolioUser } from '@/api/account/client'
+import { i18n } from '@/i18n'
 import AppTopbar from '@/components/AppTopbar.vue'
 
 /** Die Kopfzeile löst Adressen für ihre Menüpunkte auf und braucht dafür Routen. */
@@ -64,6 +65,12 @@ describe('Kopfzeile — Aktualisieren', () => {
 
     expect(button.classes()).not.toContain('n-button--loading')
     expect(button.attributes('disabled')).toBeDefined()
+  })
+
+  it('trägt seinen Namen am Knopf selbst, auch wenn die Beschriftung wegfällt', async () => {
+    const button = refreshButton(await topbar(false))
+
+    expect(button.attributes('aria-label')).toBe(i18n.global.t('actions.refresh'))
   })
 
   it('steht sonst normal da und meldet den Klick nach oben', async () => {
