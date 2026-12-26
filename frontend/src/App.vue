@@ -214,7 +214,7 @@ async function refresh(): Promise<void> {
             klebende Kopfzeile, wo sie zu zwei Dritteln dahinter verschwinden.
             `UxNotificationProvider` legt den Versatz auf `--toast-top`.
           -->
-          <UxNotificationProvider :max="3">
+          <UxNotificationProvider :max="3" :close-label="t('notify.close')">
             <!-- Zeichnet nichts; meldet nur, wenn der Dienst schweigt. -->
             <AppApiAlert />
             <!--

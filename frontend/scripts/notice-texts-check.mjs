@@ -3,7 +3,8 @@
 // ohne Umbruch, ihr Hinweis im Spaltenkopf (Text, fokussierbar, auch schmal
 // erreichbar, führt zur Erklärung auf der Methodenseite, ohne dass der Plan
 // verloren geht) und die Tabelle ohne waagrechtes Scrollen (T-108),
-// außerdem die Zielsumme in der Fußzeile der Rebalancing-Tabelle (T-97).
+// außerdem die Zielsumme in der Fußzeile der Rebalancing-Tabelle (T-97)
+// und den Namen des ✕ an der Meldung dazu (T-176).
 //
 // Die App rechnet aus, was zu den selbst gesetzten Zielen führt; Hinweise
 // sprechen deshalb von Lage zum Ziel und von rechnerischen Beträgen, nicht
@@ -63,7 +64,7 @@ const expectations = {
       required: ['Bandkurse:', 'alle anderen Kurse gleich bleiben'],
       forbidden: ['Zielkurs', 'Kursziel', 'Empfehlung', 'günstig', 'Vorschlag'],
     },
-    targetSum: { balanced: 'Ziele ergeben 100 %', over: 'zu viel', toast: 'Die Ziele ergeben zusammen' },
+    targetSum: { balanced: 'Ziele ergeben 100 %', over: 'zu viel', toast: 'Die Ziele ergeben zusammen', closeName: 'Meldung schließen' },
   },
   en: {
     saveLabel: 'Save password',
@@ -87,7 +88,7 @@ const expectations = {
       required: ['Band prices:', 'all other prices stay the same'],
       forbidden: ['target price', 'price target', 'recommend', 'cheap', 'suggestion'],
     },
-    targetSum: { balanced: 'Targets add up to 100 %', over: 'too much', toast: 'The targets add up to' },
+    targetSum: { balanced: 'Targets add up to 100 %', over: 'too much', toast: 'The targets add up to', closeName: 'Close message' },
   },
 }
 
@@ -152,6 +153,9 @@ async function verifyTargetSum(page, locale, expected) {
     const toast = page.locator('.n-notification', { hasText: expected.toast })
     await toast.first().waitFor({ timeout: 5000 }).catch(() => {})
     if (!(await toast.first().innerText().catch(() => '')).includes(sumText)) failures.push(`${label}: Toast nennt nicht „${sumText}“`)
+    // Naive benennt das ✕ fest als „close“; die App gibt den Namen in ihrer Sprache vor (T-176).
+    const closeName = await toast.first().locator('button.n-base-close').getAttribute('aria-label', { timeout: 5000 }).catch(() => null)
+    if (closeName !== expected.closeName) failures.push(`${label}: ✕ am Toast heißt „${closeName}“ statt „${expected.closeName}“`)
   }
   if (!failures.some((failure) => failure.startsWith(`${label}:`))) console.log(`OK  ${label}: ${before} → ${after}`)
 }

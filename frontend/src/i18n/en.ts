@@ -474,6 +474,7 @@ export const en: MessageSchema = {
     backupTitle: 'Backup',
     doneTitle: 'Done',
     closesIn: 'closes in {n} s',
+    close: 'Close message',
   },
 
   settings: {
