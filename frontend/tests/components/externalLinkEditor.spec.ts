@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { NSelect } from 'naive-ui'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import ExternalLinkEditor from '@/components/ExternalLinkEditor.vue'
 import { i18n, type AppLocale } from '@/i18n'
 import type { ExternalLink } from '@/types/portfolio'
@@ -26,6 +26,44 @@ describe('Externe Links hinzufügen', () => {
       expect(links[0]?.label).toBe(label)
       await wrapper.setProps({ links })
       expect(wrapper.get('input').element.value).toBe(label)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+})
+
+describe('Links entfernen (T-173)', () => {
+  const link: ExternalLink = {
+    id: 'own',
+    label: 'Eigener',
+    urlTemplate: 'https://example.test/{symbol}',
+    appliesTo: [],
+    enabled: true,
+  }
+
+  function buttonNamed(root: ParentNode, label: string): HTMLButtonElement {
+    const button = [...root.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent?.trim() === label,
+    )
+    if (!button) throw new Error(`Knopf „${label}“ fehlt`)
+    return button
+  }
+
+  it('entfernt einen einzelnen Link sofort, setzt alle aber erst nach Rückfrage zurück', async () => {
+    i18n.global.locale.value = 'de'
+    const wrapper = mount(ExternalLinkEditor, {
+      props: { links: [link] },
+      attachTo: document.body,
+    })
+    try {
+      buttonNamed(wrapper.element, 'Löschen').click()
+      expect(wrapper.emitted('update')).toEqual([[[]]])
+
+      buttonNamed(wrapper.element, 'Auf Vorgaben zurücksetzen').click()
+      await flushPromises()
+      expect(wrapper.emitted('reset')).toBeUndefined()
+      buttonNamed(document.body, 'Zurücksetzen').click()
+      expect(wrapper.emitted('reset')).toHaveLength(1)
     } finally {
       wrapper.unmount()
     }

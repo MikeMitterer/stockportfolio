@@ -3,8 +3,8 @@ import { computed, onMounted, onUnmounted, provide, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { NButton, NConfigProvider, NPopconfirm, NSpace, darkTheme } from 'naive-ui'
-import { buildNaiveOverrides, useNaiveThemeOverrides } from '@mmit/ux-foundation'
+import { NButton, NConfigProvider, NSpace, darkTheme } from 'naive-ui'
+import { UxConfirmDialog, buildNaiveOverrides, useNaiveThemeOverrides } from '@mmit/ux-foundation'
 import { STOCK_INFO_CLIENT, StockInfoClient } from '@/api/stockinfo/client'
 import { useApiStatusStore } from '@/stores/apiStatus'
 import { naiveLocales } from '@/i18n/naiveLocale'
@@ -225,6 +225,8 @@ async function importLegacy(): Promise<void> {
   }
 }
 
+const discardDialog = ref(false)
+
 async function discardLegacy(): Promise<void> {
   busy.value = true
   errorCode.value = ''
@@ -234,6 +236,7 @@ async function discardLegacy(): Promise<void> {
   } catch (error) {
     reportError(error)
   } finally {
+    discardDialog.value = false
     busy.value = false
   }
 }
@@ -338,15 +341,20 @@ onUnmounted(() => {
             <NButton :disabled="busy" @click="continueWithoutImport">{{
               t('legacy.later')
             }}</NButton>
-            <NPopconfirm @positive-click="discardLegacy">
-              <template #trigger
-                ><NButton type="error" ghost :disabled="busy">{{
-                  t('legacy.discard')
-                }}</NButton></template
-              >
-              {{ t('legacy.discardConfirm') }}
-            </NPopconfirm>
+            <NButton type="error" ghost :disabled="busy" @click="discardDialog = true">{{
+              t('legacy.discard')
+            }}</NButton>
           </NSpace>
+          <UxConfirmDialog
+            v-model:show="discardDialog"
+            :title="t('legacy.discardTitle')"
+            :text="t('legacy.discardText')"
+            :confirm-label="t('legacy.discardAction')"
+            :cancel-label="t('actions.cancel')"
+            danger
+            :busy="busy"
+            @confirm="discardLegacy"
+          />
         </template>
         <template v-else-if="view === 'missingStockInfo'">
           <h2 class="auth-panel__title">{{ t('startup.noApiUrlTitle') }}</h2>

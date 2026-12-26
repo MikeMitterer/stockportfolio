@@ -9,10 +9,10 @@ import {
   NInput,
   NInputNumber,
   NModal,
-  NPopconfirm,
   NSelect,
   NSwitch,
 } from 'naive-ui'
+import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { formatAge } from '@/composables/useRelativeTime'
 import { useQuoteIssue } from '@/composables/useQuoteIssue'
 import PositionReadDetails from '@/components/PositionReadDetails.vue'
@@ -43,6 +43,7 @@ const enabledLabelId = useId()
 const rebalancingLabelId = useId()
 const quoteIssue = useQuoteIssue()
 const editing = ref(false)
+const deleteDialog = ref(false)
 type EditDraft = Pick<Position, 'units' | 'targetPercent' | 'displayName' | 'group' | 'enabled'> & {
   notes: string
   rebalancing: boolean
@@ -96,6 +97,7 @@ function saveEditor(): void {
 }
 
 function deletePosition(): void {
+  deleteDialog.value = false
   emit('remove', props.row.position.id)
   cancelEditor()
 }
@@ -283,14 +285,9 @@ function updateTargetPercent(value: number | null): void {
             }}</span>
           </div>
           <div class="drill__footer">
-            <NPopconfirm @positive-click="deletePosition">
-              <template #trigger>
-                <NButton size="small" quaternary type="error">{{ t('actions.delete') }}</NButton>
-              </template>
-              <p class="drill__delete-confirmation">
-                {{ t('dashboard.confirmRemove', { name: row.position.displayName }) }}
-              </p>
-            </NPopconfirm>
+            <NButton size="small" quaternary type="error" @click="deleteDialog = true">{{
+              t('actions.delete')
+            }}</NButton>
             <div class="drill__footer-actions">
               <NButton size="small" @click="cancelEditor">{{ t('actions.cancel') }}</NButton>
               <NButton size="small" type="primary" @click="saveEditor">{{
@@ -301,6 +298,16 @@ function updateTargetPercent(value: number | null): void {
         </div>
       </NCard>
     </NModal>
+
+    <UxConfirmDialog
+      v-model:show="deleteDialog"
+      :title="t('dashboard.removeTitle', { name: row.position.displayName })"
+      :text="t('dashboard.removeText')"
+      :confirm-label="t('actions.delete')"
+      :cancel-label="t('actions.cancel')"
+      danger
+      @confirm="deletePosition"
+    />
   </div>
 </template>
 
@@ -357,12 +364,6 @@ function updateTargetPercent(value: number | null): void {
     margin-top: var(--space-2);
     padding-top: var(--space-3);
     border-top: 1px solid token(--border-subtle);
-  }
-  &__delete-confirmation {
-    margin: 0;
-    padding: var(--space-3) var(--space-2);
-    max-width: min(22rem, calc(100vw - 6rem));
-    overflow-wrap: anywhere;
   }
   &__footer-actions {
     display: flex;

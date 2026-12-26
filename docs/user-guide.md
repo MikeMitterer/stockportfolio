@@ -312,7 +312,7 @@ und weitere ISO-Währungen stehen zur Wahl. Die Statusleiste zeigt den Code
 neben dem Depotnamen.
 
 Cash, Sicherheitspuffer und Mindest-Handelsvolumen gehören zum Depot und
-verwenden seine Währung. Wechselst du die Währung, nennt eine Bestätigung den
+verwenden seine Währung. Wechselst du die Währung, nennt eine Rückfrage den
 verwendeten Kurs für Cash und absolute Grenzen; Bestände und prozentuale
 Grenzen bleiben unverändert. Ohne gültigen Kurs bleibt alles beim Alten.
 
@@ -392,7 +392,10 @@ aller Währungsreihen der Tageswerte. Kurse sind nicht enthalten, die App holt
 sie ohnehin neu.
 
 Beim Wiederherstellen wird die Datei geprüft und ihr Inhalt zuerst angezeigt.
-Nichts wird ohne Bestätigung überschrieben. Der Server übernimmt die
+Nichts wird ohne Bestätigung überschrieben. Das Backup ersetzt das aktive
+Depot und alle Einstellungen. Gibt es das Depot aus der Datei noch als
+weiteres Depot, wird auch dieses überschrieben; Vorschau und Rückfrage nennen
+dann beide. Der Server übernimmt die
 bestätigte Wiederherstellung in einem Schritt. Ältere Backups mit der
 früheren Gruppe `Aktien / ETFs` ordnen ETFs dabei einmalig nach `ETFs` um.
 
@@ -403,6 +406,8 @@ Fondsporträt. Ein Link lässt sich auf Gattungen und unabhängig davon auf
 Depotgruppen beschränken, auch auf `Cash`. Eine leere Auswahl bedeutet
 „alle“; sind beide Filter gesetzt, muss eine Position beide erfüllen. Links,
 die eine ISIN brauchen, stehen bei Positionen ohne ISIN nicht zur Verfügung.
+**Löschen** entfernt einen Link sofort, ohne Rückfrage; soll er nur
+vorübergehend verschwinden, schaltest du ihn aus.
 
 Die Gattungen kommen aus StockInfos Katalog und werden beim Öffnen des Reiters
 geladen; **Typen neu laden** frischt sie auf. Neue Gattungen erscheinen ohne

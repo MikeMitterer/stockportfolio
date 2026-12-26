@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NInput, NModal, NPopconfirm, NSelect, NTag } from 'naive-ui'
+import { NButton, NInput, NSelect, NTag } from 'naive-ui'
+import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { consola } from 'consola'
 import { formatAge } from '@/composables/useRelativeTime'
 import { integer } from '@/domain/formatters'
-import { usePortfolioStore } from '@/stores/portfolio'
+import { usePortfolioStore, type PortfolioSummary } from '@/stores/portfolio'
 import { useSettingsStore } from '@/stores/settings'
 import { ISO_CURRENCIES, fxKey } from '@/domain/fx'
 import { STOCK_INFO_CLIENT } from '@/api/stockinfo/client'
@@ -31,6 +32,7 @@ const pendingCurrency = ref<{ id: string; from: string; to: string; rate: FxRate
   null,
 )
 const currencyDialog = ref(false)
+const pendingDelete = ref<PortfolioSummary | null>(null)
 const changeDescription = computed(() => {
   const pending = pendingCurrency.value
   if (!pending) return ''
@@ -117,32 +119,33 @@ async function changeCurrency(id: string, currency: string): Promise<void> {
   }
 }
 
-async function confirmCurrency(): Promise<boolean> {
+async function confirmCurrency(): Promise<void> {
   const pending = pendingCurrency.value
-  if (!pending) return false
+  if (!pending) return
   busy.value = true
   try {
     await portfolioStore.setBaseCurrency(pending.id, pending.to, pending.rate)
-    pendingCurrency.value = null
-    return true
   } catch (cause) {
     error.value = messageOf(cause)
-    return false
   } finally {
+    // Auch nach einem Fehler: Er steht unter der Liste, hinter dem Dialog wäre er verdeckt.
+    currencyDialog.value = false
     busy.value = false
   }
 }
 
-async function remove(id: string): Promise<void> {
+async function remove(): Promise<void> {
+  if (!pendingDelete.value) return
   busy.value = true
   error.value = null
   try {
-    const nextActive = await portfolioStore.deletePortfolio(id)
+    const nextActive = await portfolioStore.deletePortfolio(pendingDelete.value.id)
     // Die Einstellungen dürfen nicht auf ein gelöschtes Depot zeigen.
     if (nextActive) await settingsStore.setActivePortfolio(nextActive)
   } catch (cause) {
     error.value = messageOf(cause)
   } finally {
+    pendingDelete.value = null
     busy.value = false
   }
 }
@@ -154,15 +157,32 @@ function messageOf(cause: unknown): string {
 
 <template>
   <div class="depots">
-    <NModal
+    <UxConfirmDialog
       v-model:show="currencyDialog"
-      preset="dialog"
       :title="t('fx.changeTitle')"
-      :content="changeDescription"
-      :positive-text="t('actions.apply')"
-      :negative-text="t('actions.cancel')"
-      :loading="busy"
-      @positive-click="confirmCurrency"
+      :text="changeDescription"
+      :confirm-label="t('fx.changeAction')"
+      :cancel-label="t('actions.cancel')"
+      :busy="busy"
+      @confirm="confirmCurrency"
+    />
+    <!-- Der Umfang gehört in die Rückfrage: „Depot löschen?“ allein sagt nicht, wie viel verloren geht. -->
+    <UxConfirmDialog
+      :show="pendingDelete !== null"
+      :title="t('portfolios.deleteTitle', { name: pendingDelete?.name ?? '' })"
+      :text="
+        t('portfolios.deleteText', {
+          positions: t('units.positions', pendingDelete?.positionCount ?? 0, {
+            named: { count: integer(pendingDelete?.positionCount ?? 0) },
+          }),
+        })
+      "
+      :confirm-label="t('actions.delete')"
+      :cancel-label="t('actions.cancel')"
+      danger
+      :busy="busy"
+      @update:show="pendingDelete = null"
+      @confirm="remove"
     />
     <p class="depots__intro">
       {{ t('portfolios.intro') }}
@@ -221,31 +241,16 @@ function messageOf(cause: unknown): string {
             {{ t('portfolios.switch') }}
           </NButton>
 
-          <NPopconfirm :disabled="!canDelete" @positive-click="remove(entry.id)">
-            <template #trigger>
-              <NButton
-                size="tiny"
-                quaternary
-                type="error"
-                :disabled="!canDelete || busy"
-                :title="canDelete ? undefined : t('portfolios.lastRemains')"
-              >
-                {{ t('actions.delete') }}
-              </NButton>
-            </template>
-            <!--
-              Der Umfang gehört in die Rückfrage: „Depot löschen?" allein sagt
-              nicht, wie viel dabei verloren geht.
-            -->
-            {{
-              t('portfolios.confirmDelete', {
-                name: entry.name,
-                positions: t('units.positions', entry.positionCount, {
-                  named: { count: integer(entry.positionCount) },
-                }),
-              })
-            }}
-          </NPopconfirm>
+          <NButton
+            size="tiny"
+            quaternary
+            type="error"
+            :disabled="!canDelete || busy"
+            :title="canDelete ? undefined : t('portfolios.lastRemains')"
+            @click="pendingDelete = entry"
+          >
+            {{ t('actions.delete') }}
+          </NButton>
         </div>
       </div>
     </div>

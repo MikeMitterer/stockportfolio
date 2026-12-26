@@ -304,7 +304,7 @@ try {
   // Nach dem Einspielen lädt die App neu; auf genau diese Navigation warten.
   await Promise.all([
     page.waitForEvent('framenavigated', { timeout: 30000 }),
-    page.locator('.n-popconfirm__action button').last().click(),
+    page.locator('.ux-confirm__confirm').click(),
   ])
   await page.waitForLoadState('networkidle')
 

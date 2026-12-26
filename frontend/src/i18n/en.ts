@@ -12,7 +12,8 @@ export const en: MessageSchema = {
   fx: {
     baseCurrency: 'Base currency',
     invalidCurrency: 'Choose a valid base currency.',
-    changeTitle: 'Change base currency',
+    changeTitle: 'Change base currency?',
+    changeAction: 'Change',
     changeHint:
       'The base currency can be changed at any time. Cash and absolute amount limits will be converted.',
     changeConfirm:
@@ -106,7 +107,9 @@ export const en: MessageSchema = {
     ownPasswordChanged: 'Your password has been changed. Other browsers are signed out.',
     deactivate: 'Deactivate',
     reactivate: 'Reactivate',
-    deactivateConfirm: 'Deactivate account {username}?',
+    deactivateTitle: 'Deactivate account “{username}”?',
+    deactivateText:
+      'The account is signed out everywhere and can no longer sign in. Its portfolios are kept; “Reactivate” undoes this.',
     loadingUsers: 'Loading accounts…',
     errors: {
       request_failed: 'The request failed. Please try again.',
@@ -139,7 +142,6 @@ export const en: MessageSchema = {
     save: 'Save',
     cancel: 'Cancel',
     delete: 'Delete',
-    apply: 'Apply',
     close: 'Close',
     toggleTheme: 'Switch theme',
     addPosition: 'Add position',
@@ -193,7 +195,9 @@ export const en: MessageSchema = {
     export: 'Export file',
     later: 'Decide later',
     discard: 'Discard local portfolios',
-    discardConfirm: 'Permanently delete local portfolios and their daily values from this browser?',
+    discardTitle: 'Discard local portfolios?',
+    discardText: 'The portfolios and their daily values in this browser will be deleted for good.',
+    discardAction: 'Discard',
   },
 
   valueHistory: {
@@ -611,7 +615,8 @@ export const en: MessageSchema = {
     switch: 'Switch',
     lastRemains: 'The last portfolio stays',
     changed: 'changed {age}',
-    confirmDelete: 'Delete “{name}” with {positions} for good?',
+    deleteTitle: 'Delete portfolio “{name}”?',
+    deleteText: '{positions}, settings and daily values will be lost for good.',
   },
 
   backup: {
@@ -632,7 +637,13 @@ export const en: MessageSchema = {
     replaceWarning:
       'The current portfolio with {positions} and all settings will be replaced. This cannot be undone — if in doubt, download your own backup first.',
     replaceNow: 'Replace now',
-    confirmReplace: 'Really overwrite the current portfolio?',
+    replaceTitle: 'Replace the current portfolio?',
+    replaceText:
+      '“{name}” with {positions}, its daily values and asset selection, and all settings will be replaced by the backup.',
+    alsoReplaced:
+      'The existing portfolio “{name}” with {positions}, its daily values and asset selection will also be overwritten with the state from the backup.',
+    irreversible: 'This cannot be undone.',
+    replaceAction: 'Replace',
     saved: 'Saved: {file}',
     exportFailed: 'The backup could not be created: {reason}',
     importFailed: 'Restoring failed: {reason}',
@@ -718,7 +729,8 @@ export const en: MessageSchema = {
     loadDemo: 'Load sample portfolio',
     reloadQuote: 'Reload price',
     noMatchingLinks: 'No matching links — configurable under “Settings”.',
-    confirmRemove: 'Really delete position “{name}”?',
+    removeTitle: 'Delete position “{name}”?',
+    removeText: 'Holdings, target share and note of this position will be lost.',
     kind: 'Kind',
     kindEtf: 'ETF',
     kindStock: 'Stock',
@@ -784,13 +796,12 @@ export const en: MessageSchema = {
     enabled: 'Link enabled',
     add: 'Add link',
     reset: 'Reset to defaults',
-    confirmReset: 'Reset all links to the defaults?',
-    confirmDelete: 'Delete link “{label}”?',
     etf: 'ETF',
     stock: 'Stock',
     noneConfigured: 'No links configured — the drilldown then shows none.',
-    confirmDeleteShort: 'Remove link “{label}”?',
-    confirmResetShort: 'Replace all links with the defaults?',
+    resetTitle: 'Reset links?',
+    resetText: 'All links will be replaced with the defaults. Your own links will be lost.',
+    resetAction: 'Reset',
   },
 
   /** Life data in the settings (T-177). */

@@ -382,7 +382,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   `withdrawal-check.mjs` (T-177, T-178: Seite „Entnahme“ mit Lebensdaten,
   Basisbetrag, Renditebasis, x%-Strategie, Vanguard Dynamic Spending und
   Vergleich in Banddiagrammen; braucht
-  `--demo-accounts` ohne `--demo-details`).
+  `--demo-accounts` ohne `--demo-details`) und
+  `confirm-dialog-check.mjs` (T-173: Rückfragen vor dem Löschen und
+  Überschreiben; Titel, Verb, Rot und Fokus je Stelle, Abbruch mit Escape und
+  Enter, Wirkung nach dem Bestätigen; braucht `--demo-accounts`).
   Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
