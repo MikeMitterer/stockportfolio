@@ -13,7 +13,7 @@ installed dependencies and previous build output. The `sourceFiles` list in
 `frontend/package.json` defines its contents; include new build inputs there
 when needed.
 
-Extract the archive into an empty directory. With Node.js 22+, npm and tar
+Extract the archive into an empty directory. With Node.js 26+, npm and tar
 installed, run:
 
 ```sh
