@@ -138,8 +138,8 @@ hier zur Schranke oder ihr Grund steht unter [Bewusste Ausnahmen](#bewusste-ausn
 - **Freigegebene StockInfo-Pfade** stehen nur in `api/src/stockinfo/proxy.ts`.
 - **Werkzeugversionen** stehen in `.dev-tools.conf.sh`, Python-Pakete der
   `.venv` in `requirements-dev.txt`, Node- und npm-Bereiche in `engines` der
-  Paket-Manifeste, die npm-Version des Images in `ARG NPM_VERSION` des
-  `docker/Dockerfile`.
+  Paket-Manifeste, die Node-Version des Images in den `FROM`-Zeilen des
+  `docker/Dockerfile` (npm bringt das Image mit).
 - **Umgebungsvariablen**, die der Code liest, nennt die Doku; `make docs-check`
   meldet fehlende.
 

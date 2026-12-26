@@ -2,8 +2,7 @@
 // Prüft vor `npm ci`, ob Node und npm die Bereiche aus `engines` der
 // package.json eines Teilprojekts erfüllen (make setup, T-106). Nötig, weil npm
 // eine Abweichung nur als Warnung meldet: Unter npm 10 griffen die Freigaben in
-// `allowScripts` gar nicht, und jsdom 31 läuft nur auf Node ^22.22.2, ^24.15.0
-// oder >=26.
+// `allowScripts` gar nicht.
 //
 // Aufruf: node scripts/check-engines.mjs <Teilprojekt>   (etwa frontend, api)
 // `engines` kennt hier nur Bereiche aus `>=X.Y.Z` und `^X.Y.Z`, verbunden mit `||`.

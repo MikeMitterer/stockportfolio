@@ -4,7 +4,7 @@
   "license": "EUPL-1.2",
   "type": "module",
   "engines": {
-    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
+    "node": ">=26.0.0",
     "npm": ">=11.18.0"
   },
   "scripts": {
@@ -26,7 +26,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/better-sqlite3": "9.6.0",
-    "@types/node": "22.14.1",
+    "@types/node": "26.6.12",
     "@typescript-eslint/eslint-plugin": "^8.73.0",
     "@typescript-eslint/parser": "^8.73.0",
     "drizzle-kit": "0.31.11",

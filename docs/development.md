@@ -21,12 +21,10 @@ beschreibt der [Docker-Guide](../docker/README.md).
 
 ## Voraussetzungen
 
-- Node.js 22.22.2 oder neuer in der 22er-Linie, 24.15 oder neuer in der
-  24er-Linie oder ab 26 (nicht 23 und 25, die jsdom 31 nicht unterstützt) und
-  npm 11.18 oder neuer, keine Vorabversion;
-  `make setup` prüft beides vor der Installation (Bereiche aus `engines` in
-  den `package.json`). Node 22 bringt npm 10 mit, darunter greifen die
-  Freigaben in `allowScripts` nicht: `npm install -g npm@11`
+- Node.js 26 (aktuelle LTS) oder neuer und npm 11.18 oder neuer, keine
+  Vorabversion; `make setup` prüft beides vor der Installation (Bereiche aus
+  `engines` in den `package.json`). Unter npm 10 greifen die Freigaben in
+  `allowScripts` nicht: `npm install -g npm@11`
 - Bash 5 vorn im `PATH`; macOS bringt nur Bash 3.2 mit, damit scheitern schon
   `make help` und `make setup` (macOS: `brew install bash`)
 - Python 3.14+ als `python3` im `PATH` für den Teststack und die Befehle aus
