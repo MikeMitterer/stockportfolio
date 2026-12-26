@@ -12,15 +12,12 @@ import {
   darkTheme,
   dateDeDE,
   dateEnUS,
-  type GlobalThemeOverrides,
 } from 'naive-ui'
 import AppStatusBar from '@/components/AppStatusBar.vue'
 import { naiveLocales } from '@/i18n/naiveLocale'
 import AppTopbar from '@/components/AppTopbar.vue'
-import AppProgressBar from '@/components/AppProgressBar.vue'
 import AppApiAlert from '@/components/AppApiAlert.vue'
 import { useRelativeTime } from '@/composables/useRelativeTime'
-import { useMinimumDuration } from '@/composables/useMinimumDuration'
 import { useApiStatusStore } from '@/stores/apiStatus'
 import { usePortfolioStore } from '@/stores/portfolio'
 import { useTradePlanDraftSync } from '@/composables/useTradePlanDraftSync'
@@ -29,7 +26,14 @@ import { useQuotesStore } from '@/stores/quotes'
 import { useLiveSyncStore } from '@/stores/liveSync'
 import { useLocaleStore } from '@/stores/locale'
 import { useThemeStore } from '@/stores/theme'
-import { buildNaiveOverrides, UxAppShell, UxNotificationProvider } from '@mmit/ux-foundation'
+import {
+  buildNaiveOverrides,
+  useMinimumDuration,
+  useNaiveThemeOverrides,
+  UxAppShell,
+  UxNotificationProvider,
+  UxTopProgress,
+} from '@mmit/ux-foundation'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import { DATA_ERROR_EVENT, DATA_RECOVERED_EVENT, PrivateDataError } from '@/api/data/client'
 
@@ -127,7 +131,7 @@ const progressPercent = computed(() =>
 // die Zahl daneben gerade nicht stimmt — und das gilt in beiden Fällen.
 const refreshLabel = computed(() => (quotesStore.busy ? '…' : ageLabel.value))
 
-const naiveOverrides = ref<GlobalThemeOverrides>({})
+const naiveOverrides = useNaiveThemeOverrides(buildNaiveOverrides, () => themeStore.current)
 
 /*
  * Naive UI mitziehen: Seine eingebauten Beschriftungen — „Bestätigen",
@@ -137,14 +141,9 @@ const naiveOverrides = ref<GlobalThemeOverrides>({})
 const naiveLocale = computed(() => naiveLocales[localeStore.current])
 const naiveDateLocale = computed(() => (localeStore.current === 'en' ? dateEnUS : dateDeDE))
 
-// Das Theme steht schon vor dem ersten Bildaufbau fest — sonst blitzt kurz
-// das falsche auf. Die Naive-Overrides lesen die dann gesetzten Variablen.
-themeStore.init()
 localeStore.init()
 
 onMounted(() => {
-  naiveOverrides.value = buildNaiveOverrides()
-
   /*
    * Einmal beim Start gegen den Dienst klopfen.
    *
@@ -162,17 +161,6 @@ onMounted(() => {
  * aufgespannt. Ein `useNotifier()` an dieser Stelle findet ihn nicht und reißt
  * beim Start die ganze Oberfläche mit.
  */
-
-watch(
-  () => themeStore.current,
-  () => {
-    // Erst im nächsten Bild lesen: `data-theme` muss am Element stehen,
-    // bevor `getComputedStyle` die neuen Werte liefert.
-    requestAnimationFrame(() => {
-      naiveOverrides.value = buildNaiveOverrides()
-    })
-  },
-)
 
 /**
  * Der ausdrückliche Klick auf „Aktualisieren".
@@ -238,7 +226,7 @@ async function refresh(): Promise<void> {
               Außerhalb der Shell: Die Leiste klebt am Fensterrand, nicht am
               Inhalt — sonst läge sie unter der Kopfzeile.
             -->
-            <AppProgressBar
+            <UxTopProgress
               :active="progressVisible"
               :percent="progressPercent"
               :label="

@@ -157,12 +157,12 @@ async function deletePosition(page, symbol) {
 }
 
 async function positionCount(page) {
-  const text = await page.locator('.status__context').innerText()
+  const text = await page.locator('.ux-statusbar__strong').innerText()
   return Number(/(\d+) Position/.exec(text)?.[1] ?? Number.NaN)
 }
 
 async function waitForPositions(page, count) {
-  await page.waitForFunction((expected) => document.querySelector('.status__context')?.textContent
+  await page.waitForFunction((expected) => document.querySelector('.ux-statusbar__strong')?.textContent
     ?.includes(`${expected} Position`), count, { timeout: 20000 })
 }
 
@@ -218,8 +218,8 @@ try {
     window.__foreignSource = new EventSource('/api/data/events')
     window.__foreignSource.addEventListener('resource', (event) => window.__foreignEvents.push(event.data))
   })
-  const contextA = (await pages.A.locator('.status__context').innerText()).trim()
-  const contextB = (await pages.B.locator('.status__context').innerText()).trim()
+  const contextA = (await pages.A.locator('.ux-statusbar__strong').innerText()).trim()
+  const contextB = (await pages.B.locator('.ux-statusbar__strong').innerText()).trim()
   if (contextA !== contextB) throw new Error(`A und B zeigen verschiedene Depots: ${contextA} / ${contextB}`)
 
   const startName = (await pages.A.locator('.n-data-table-tr').filter({ hasText: 'Verrechnungskonto' }).last()

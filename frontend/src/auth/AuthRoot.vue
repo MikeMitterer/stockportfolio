@@ -3,19 +3,12 @@ import { computed, onMounted, onUnmounted, provide, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import {
-  NButton,
-  NConfigProvider,
-  NPopconfirm,
-  NSpace,
-  darkTheme,
-  type GlobalThemeOverrides,
-} from 'naive-ui'
-import { buildNaiveOverrides, THEMES } from '@mmit/ux-foundation'
+import { NButton, NConfigProvider, NPopconfirm, NSpace, darkTheme } from 'naive-ui'
+import { buildNaiveOverrides, useNaiveThemeOverrides } from '@mmit/ux-foundation'
 import { STOCK_INFO_CLIENT, StockInfoClient } from '@/api/stockinfo/client'
 import { useApiStatusStore } from '@/stores/apiStatus'
 import { naiveLocales } from '@/i18n/naiveLocale'
-import { readStoredTheme } from '@/stores/theme'
+import { useThemeStore } from '@/stores/theme'
 import { activatePrivateData, deactivatePrivateData, PrivateDataClient } from '@/api/data/client'
 import { clearMarketCaches } from '@/db/cache'
 import { useLegacyStore } from '@/stores/legacy'
@@ -58,8 +51,8 @@ const apiStatus = useApiStatusStore()
 const legacyStore = useLegacyStore()
 const tradePlanDraft = useTradePlanDraftStore()
 const { legacyData } = storeToRefs(legacyStore)
-const isDark = THEMES[readStoredTheme()].isDark
-const naiveOverrides = ref<GlobalThemeOverrides>({})
+const themeStore = useThemeStore()
+const naiveOverrides = useNaiveThemeOverrides(buildNaiveOverrides, () => themeStore.current)
 
 provide(AUTH_CLIENT, client)
 provide(STOCK_INFO_CLIENT, stockInfoClient)
@@ -250,7 +243,6 @@ function continueWithoutImport(): void {
 }
 
 onMounted(() => {
-  naiveOverrides.value = buildNaiveOverrides()
   void initialize()
 })
 onUnmounted(() => {
@@ -261,7 +253,7 @@ onUnmounted(() => {
 <template>
   <NConfigProvider
     :locale="locale === 'de' ? naiveLocales.de : naiveLocales.en"
-    :theme="isDark ? darkTheme : null"
+    :theme="themeStore.isDark ? darkTheme : null"
     :theme-overrides="naiveOverrides"
     inline-theme-disabled
   >

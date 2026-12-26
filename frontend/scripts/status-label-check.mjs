@@ -13,7 +13,7 @@
 //      Gruppenkopf stehen über denen der Zeilen, und keine der Tabellen ist
 //      breiter als ihr sichtbarer Bereich.
 //   5. Mobil (390 und 320 px): Karten zeigen die Wörter im Rahmen, die
-//      Statusleiste bleibt einzeilig.
+//      Statusleiste bleibt einzeilig, auch mit einem langen Depotnamen.
 //   6. Dasselbe mit breiten Wörtern bis zur erlaubten Länge: „NACHKAUFEN“,
 //      „TEILVERK.“ und „ABWARTEN“ (R2-F1), dann zehn chinesische Zeichen, zehn
 //      W und „Verkaufen“ (R1-F1). Was nicht ungekürzt passt, weist das Feld
@@ -39,6 +39,8 @@ const chromePath =
 const viewport = { width: 1440, height: 1000 }
 /** Mobile Breiten: übliches Telefon und die schmalste unterstützte. */
 const mobileWidths = [390, 320]
+/** Angabe der Statusleiste, die auf keinem Telefon in eine Zeile passt. */
+const longContext = 'Altersvorsorge der ganzen Familie samt Enkelkindern (EUR), 10 Positionen'
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const backupPath = resolve(scriptDir, '../tests/fixtures/browser/demo-details.backup.json')
 const credentialsPath = process.argv[2]
@@ -238,7 +240,22 @@ try {
     await page.locator('.poscard .badge__pill').first().waitFor({ timeout: 30000 })
     await page.waitForLoadState('networkidle')
     checkWords(label, await readBadges('.poscard .badge__pill'), words)
-    const lines = await page.locator('.ux-statusbar__inner').evaluate((inner) => {
+    const lines = await countStatusbarLines()
+    if (lines !== 1) fail(label, `Statusleiste hat ${lines} Zeilen statt einer`)
+    // Ein langer Depotname wird gekürzt, er bricht die Leiste nicht um. Nur der
+    // angezeigte Text wird ersetzt; das Depot behält seinen Namen.
+    await page.locator('.ux-statusbar__strong').evaluate((context, name) => {
+      context.textContent = name
+    }, longContext)
+    const longLines = await countStatusbarLines()
+    if (longLines !== 1) fail(label, `Statusleiste mit langem Depotnamen hat ${longLines} Zeilen`)
+    report(label)
+    if (imageDir && image) await page.screenshot({ path: resolve(imageDir, image) })
+  }
+
+  /** Zeilen der Statusleiste, gezählt an den senkrechten Mitten ihrer Angaben. */
+  function countStatusbarLines() {
+    return page.locator('.ux-statusbar__inner').evaluate((inner) => {
       const centers = new Set()
       for (const element of inner.querySelectorAll('*')) {
         const box = element.getBoundingClientRect()
@@ -251,9 +268,6 @@ try {
         .sort((a, b) => a - b)
         .filter((center, index, sorted) => index === 0 || center - sorted[index - 1] >= 8).length
     })
-    if (lines !== 1) fail(label, `Statusleiste hat ${lines} Zeilen statt einer`)
-    report(label)
-    if (imageDir && image) await page.screenshot({ path: resolve(imageDir, image) })
   }
 
   /**
