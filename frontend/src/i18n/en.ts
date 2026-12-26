@@ -462,7 +462,7 @@ export const en: MessageSchema = {
     noClient: 'No API client available',
     apiOfflineTitle: 'StockInfo unreachable',
     apiOfflineBody:
-      'Until it is back, the last loaded prices remain in use; their age is shown in the header.',
+      'Until it is back, the last loaded prices remain in use; their age is shown in the status bar.',
     apiOfflineRetry: 'Check again',
     apiOfflineSettings: 'Go to status page',
     unknownError: 'Unknown error',
@@ -595,7 +595,7 @@ export const en: MessageSchema = {
     reason: 'Reason',
     reports: '— reports “{status}”',
     offlineHint:
-      'Without the API there are no prices and therefore no key figures. The prices loaded last remain stored and are still used — their age is shown in the header.',
+      'Without the API there are no prices and therefore no key figures. The prices loaded last remain stored and are still used — their age is shown in the status bar.',
     states: {
       unknown: 'not checked yet',
       checking: 'checking …',

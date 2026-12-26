@@ -130,6 +130,38 @@ describe('useApiStatusStore', () => {
     }
   })
 
+  it('lässt eine verspätete Antwort den neueren Befund nicht überschreiben', async () => {
+    vi.useFakeTimers()
+    try {
+      const status = useApiStatusStore()
+      await status.check(clientWith(async () => ({ status: 'ok', version: '1.0' })))
+      expect(status.latencyMs).not.toBeNull()
+
+      // Antwortet erst nach 80 s, also nach dem Zeitlimit von 65 s.
+      const late = status.check(
+        clientWith(
+          () =>
+            new Promise((resolve) =>
+              setTimeout(() => resolve({ status: 'alt', version: '0.1' }), 80_000),
+            ),
+        ),
+      )
+      await vi.advanceTimersByTimeAsync(66_000)
+      await late
+      expect(status.latencyMs).toBeNull()
+
+      await status.check(clientWith(async () => ({ status: 'ok', version: '2.0' })))
+      const { latencyMs } = status
+      await vi.advanceTimersByTimeAsync(20_000)
+
+      expect(status.latencyMs).toBe(latencyMs)
+      expect(status.status).toBe('ok')
+      expect(status.version).toBe('2.0')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('gibt die konfigurierte Adresse unverändert zurück', () => {
     // Sie stammt aus dem .env-File und ist im Container die einzige Stelle,
     // an der sich das angesprochene Backend ablesen lässt.

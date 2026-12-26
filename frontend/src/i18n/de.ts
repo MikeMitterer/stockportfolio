@@ -480,7 +480,7 @@ export const de = {
     noClient: 'Kein API-Client verfügbar',
     apiOfflineTitle: 'StockInfo nicht erreichbar',
     apiOfflineBody:
-      'Bis dahin gelten die zuletzt geladenen Kurse weiter; ihr Alter steht in der Kopfzeile.',
+      'Bis dahin gelten die zuletzt geladenen Kurse weiter; ihr Alter steht in der Statusleiste.',
     apiOfflineRetry: 'Erneut prüfen',
     apiOfflineSettings: 'Zur Statusseite',
     unknownError: 'Unbekannter Fehler',
@@ -618,7 +618,7 @@ export const de = {
     reason: 'Grund',
     reports: '— meldet „{status}"',
     offlineHint:
-      'Ohne die API gibt es keine Kurse und damit keine Kennzahlen. Die zuletzt geladenen Kurse bleiben gespeichert und werden weiter verwendet — erkennbar am Alter in der Kopfzeile.',
+      'Ohne die API gibt es keine Kurse und damit keine Kennzahlen. Die zuletzt geladenen Kurse bleiben gespeichert und werden weiter verwendet — erkennbar am Alter in der Statusleiste.',
     states: {
       unknown: 'noch nicht geprüft',
       checking: 'wird geprüft …',

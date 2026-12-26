@@ -76,13 +76,18 @@ export const useApiStatusStore = defineStore('apiStatus', () => {
       throw new Error('StockInfoClient fehlt')
     }
 
-    signal.addEventListener('abort', () =>
-      recordFailure(describeFailure(new ApiError(0, 'Timeout', `${client.url}/health`))),
-    )
+    /*
+     * Beim Zeitlimit entscheidet das Paket, die Anfrage läuft aber weiter.
+     * Ab hier schreibt sie nichts mehr: Ihre späte Antwort gehört nicht zum
+     * Befund einer inzwischen neueren Prüfung.
+     */
+    signal.addEventListener('abort', () => {
+      latencyMs.value = null
+      recordFailure(describeFailure(new ApiError(0, 'Timeout', `${client.url}/health`)))
+    })
     const started = performance.now()
     try {
       const response = await client.health()
-      // Nach dem Abbruch gilt der Befund „offline“; eine späte Antwort ändert ihn nicht.
       if (signal.aborted) return {}
       status.value = response.status
       error.value = null
@@ -91,7 +96,7 @@ export const useApiStatusStore = defineStore('apiStatus', () => {
       if (!signal.aborted) recordFailure(describeFailure(cause))
       throw cause
     } finally {
-      latencyMs.value = Math.round(performance.now() - started)
+      if (!signal.aborted) latencyMs.value = Math.round(performance.now() - started)
     }
   }
 
