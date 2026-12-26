@@ -39,6 +39,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { testStackOrigin, testStackStockInfoUrl } from './teststack/address.mjs'
+import { readCanvasTexts, recordCanvasTexts } from './teststack/chart.mjs'
 
 const origin = testStackOrigin
 const chromePath =
@@ -100,19 +101,7 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({ viewport, locale: 'de-AT' })
   await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
-  // Diagramme malen ihre Texte; so bleiben die des letzten Bilds lesbar. chart.js
-  // leert den Canvas vor jedem Bild mit `clearRect`.
-  await context.addInitScript(() => {
-    const { clearRect, fillText } = window.CanvasRenderingContext2D.prototype
-    window.CanvasRenderingContext2D.prototype.clearRect = function (...args) {
-      this.canvas.drawnTexts = []
-      return clearRect.apply(this, args)
-    }
-    window.CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
-      ;(this.canvas.drawnTexts ??= []).push(String(text))
-      return fillText.call(this, text, ...args)
-    }
-  })
+  await recordCanvasTexts(context)
   const page = await context.newPage()
   // Jede Anfrage des Browsers, die nicht an StockPortfolio geht (Schritt 7).
   page.on('request', (request) => {
@@ -141,18 +130,13 @@ try {
       await row.locator('td').first().click()
       const drill = page.locator('.drill').first()
       const canvas = drill.locator('.ux-line-chart canvas')
-      /** Texte des letzten Bilds; die Einblendung dauert eine Sekunde. */
-      const readTexts = async () => {
-        await page.waitForTimeout(1500)
-        return canvas.evaluate((element) => element.drawnTexts ?? [])
-      }
       const axes = {}
       for (const period of ['1M', '3M', '1J', 'Max']) {
         await drill.getByRole('button', { name: period, exact: true }).click()
         await page.waitForLoadState('networkidle')
         await canvas.waitFor({ timeout: 20000 })
         await page.mouse.move(0, viewport.height - 1)
-        axes[period] = await readTexts()
+        axes[period] = await readCanvasTexts(page, canvas)
         if (axes[period].length < 10) fail(label, `${period}: Achsen ohne Beschriftung`)
         const repeated = axes[period].filter((text, index, all) => all.indexOf(text) !== index)
         if (repeated.length) fail(label, `${period}: Achse nennt mehrfach ${repeated.join(', ')}`)
@@ -160,7 +144,7 @@ try {
         if (!/^Kursverlauf [+−][\d.,]+ %$/.test(name)) fail(label, `${period}: Name „${name}“`)
 
         await canvas.hover()
-        const hovered = await readTexts()
+        const hovered = await readCanvasTexts(page, canvas)
         for (const [what, pattern] of [
           ['Datum', /^\d{1,2}\.\d{1,2}\.\d{4}$/],
           ['Kurs', /^Kurs: €\s[\d.]+,\d{2}$/],

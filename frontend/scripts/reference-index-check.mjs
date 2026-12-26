@@ -18,8 +18,12 @@
 //      In 1M, 3M und Max beginnt sie auf dem ersten Punkt der Depotlinie, an
 //      der die Achse hängt: normiert auf den ersten gezeigten Tag, mit dem
 //      Zeitraum wechselnd.
+//      Der Tooltip nennt Depot und Index, keine Achsenbeschriftung steht doppelt.
 //   6. Nach „Entfernen“ zeigt das Diagramm weder Legende noch Vergleichslinie.
-//   7. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
+//   7. „Echt“ ist mit einem Tageswert gesperrt und erklärt das am Telefon auf
+//      einen Tipp; mit mehreren (dem Browser
+//      untergeschoben) zeigt es nur die gemessene Linie.
+//   8. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -32,6 +36,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 import { testStackOrigin } from './teststack/address.mjs'
+import { readCanvasTexts, readChartLines, recordCanvasTexts } from './teststack/chart.mjs'
 
 const origin = testStackOrigin
 const chromePath =
@@ -58,13 +63,7 @@ function passed(label) {
   return !failures.some((failure) => failure.startsWith(`${label}:`))
 }
 
-/** Erster Punkt eines SVG-Pfads `M x y L …` als Zahlenpaar. */
-function firstPoint(path) {
-  const match = /^M\s*(-?[\d.]+)\s+(-?[\d.]+)/.exec(path ?? '')
-  return match ? [Number(match[1]), Number(match[2])] : null
-}
-
-/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 7). */
+/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 8). */
 const foreignRequests = new Set()
 
 const browser = await chromium.launch({
@@ -75,6 +74,7 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({ viewport, locale: 'de-AT' })
   await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
+  await recordCanvasTexts(context)
   const page = await context.newPage()
   page.on('request', (request) => {
     const url = new URL(request.url())
@@ -87,6 +87,24 @@ try {
   await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
 
   const card = page.locator('.reference-index')
+  const chart = page.locator('.value-chart .ux-line-chart')
+  const canvas = chart.locator('canvas')
+
+  /** Gezeichnete Linien nach Kennung (`backtest`, `snapshots`, `reference`). */
+  async function linesById() {
+    return Object.fromEntries((await readChartLines(chart)).map((line) => [line.id, line]))
+  }
+
+  /** Bild des Diagramms, sobald die Einblendung fertig ist. */
+  async function screenshotChart(name) {
+    await page.waitForTimeout(1500)
+    await page.locator('.dashboard__value').screenshot({ path: resolve(imageDir, name) })
+  }
+
+  /** Ob die gemalten Texte die Depotlinie nennen — das tut nur die Legende. */
+  async function legendShown() {
+    return (await readCanvasTexts(page, canvas)).includes('Depot (Rückblick)')
+  }
 
   /** Öffnet Einstellungen → Daten und wartet auf die Karte „Referenzindex“. */
   async function openSettings() {
@@ -111,7 +129,7 @@ try {
     await page.goto(`${origin}/#/`)
     await page.locator('.dashboard__kpis').waitFor({ timeout: 30000 })
     await page.locator('.kpi--expandable').first().click()
-    await page.locator('.value-chart__line--backtest').waitFor({ timeout: 30000 })
+    await canvas.waitFor({ timeout: 30000 })
     await page.waitForLoadState('networkidle')
   }
 
@@ -196,17 +214,12 @@ try {
     await openChart()
     const note = (await page.locator('.value-chart__note').innerText()).trim()
     if (!note.includes('notiert in USD')) fail(currencyLabel, `Hinweis „${note}“`)
-    if (await page.locator('.value-chart__line--reference').count())
-      fail(currencyLabel, 'Vergleichslinie trotz anderer Währung')
-    if (await page.locator('.value-chart__legend').count())
-      fail(currencyLabel, 'Legende ohne Vergleichslinie')
-    if (!(await page.locator('.value-chart__line--backtest').count()))
-      fail(currencyLabel, 'Depotlinie fehlt')
+    const lines = await linesById()
+    if (lines.reference) fail(currencyLabel, 'Vergleichslinie trotz anderer Währung')
+    if (await legendShown()) fail(currencyLabel, 'Legende ohne Vergleichslinie')
+    if (!lines.backtest) fail(currencyLabel, 'Depotlinie fehlt')
     if (passed(currencyLabel)) console.log(`OK  ${currencyLabel}: ${note}`)
-    if (imageDir)
-      await page
-        .locator('.dashboard__value')
-        .screenshot({ path: resolve(imageDir, 'reference-index-currency.png') })
+    if (imageDir) await screenshotChart('reference-index-currency.png')
   } catch (error) {
     fail(currencyLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
@@ -229,30 +242,40 @@ try {
   const lineLabel = 'Vergleichslinie'
   try {
     await openChart()
-    await page.locator('.value-chart__line--reference').waitFor({ timeout: 20000 })
-    const legend = (await page.locator('.value-chart__legend').innerText()).trim()
-    if (!legend.includes(`${indexName} (normiert)`)) fail(lineLabel, `Legende „${legend}“`)
     const starts = []
+    const axes = {}
     for (const period of ['1M', '3M', 'Max']) {
       await choosePeriod(period)
-      const depot = firstPoint(await page.locator('.value-chart__line--backtest').getAttribute('d'))
-      const index = firstPoint(
-        await page.locator('.value-chart__line--reference').getAttribute('d'),
-      )
-      if (!depot || !index) {
+      await page.mouse.move(0, viewport.height - 1)
+      axes[period] = await readCanvasTexts(page, canvas)
+      if (!axes[period].includes(`${indexName} (normiert)`))
+        fail(lineLabel, `${period}: Legende nennt den Index nicht`)
+      const repeated = axes[period].filter((text, index, all) => all.indexOf(text) !== index)
+      if (repeated.length) fail(lineLabel, `${period}: mehrfach gemalt: ${repeated.join(', ')}`)
+      const { backtest, reference } = await linesById()
+      if (!backtest || !reference) {
         fail(lineLabel, `${period}: Linie fehlt`)
         continue
       }
-      if (Math.abs(depot[0] - index[0]) > 0.6 || Math.abs(depot[1] - index[1]) > 0.6)
-        fail(lineLabel, `${period}: Index beginnt bei ${index} statt ${depot}`)
-      starts.push(`${period} ${index.map((value) => value.toFixed(1)).join('/')}`)
+      const [depot, index] = [backtest.points[0], reference.points[0]]
+      if (depot.x !== index.x || Math.abs(depot.y - index.y) > 0.01)
+        fail(
+          lineLabel,
+          `${period}: Index beginnt bei ${index.x}/${index.y} statt ${depot.x}/${depot.y}`,
+        )
+      starts.push(`${period} ${new Date(index.x).toISOString().slice(0, 10)}`)
+    }
+    if (axes['1M']?.join() === axes['3M']?.join())
+      fail(lineLabel, '3M zeigt dieselben Achsen wie 1M')
+    await canvas.hover()
+    const hovered = await readCanvasTexts(page, canvas)
+    for (const name of ['Depot (Rückblick)', `${indexName} (normiert)`]) {
+      if (!hovered.some((text) => text.startsWith(`${name}: €`)))
+        fail(lineLabel, `Tooltip ohne „${name}“`)
     }
     if (passed(lineLabel))
       console.log(`OK  ${lineLabel}: beginnt auf der Depotlinie (${starts.join(', ')})`)
-    if (imageDir)
-      await page
-        .locator('.dashboard__value')
-        .screenshot({ path: resolve(imageDir, 'reference-index.png') })
+    if (imageDir) await screenshotChart('reference-index.png')
   } catch (error) {
     fail(lineLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
@@ -264,12 +287,62 @@ try {
     await card.getByRole('button', { name: 'Entfernen' }).click()
     await card.getByText('Kein Referenzindex festgelegt.').waitFor({ timeout: 20000 })
     await openChart()
-    if (await page.locator('.value-chart__legend').count()) fail(removeLabel, 'Legende noch da')
-    if (await page.locator('.value-chart__line--reference').count())
-      fail(removeLabel, 'Vergleichslinie noch da')
+    if (await legendShown()) fail(removeLabel, 'Legende noch da')
+    if ((await linesById()).reference) fail(removeLabel, 'Vergleichslinie noch da')
     if (passed(removeLabel)) console.log(`OK  ${removeLabel}: Diagramm wie ohne Referenzindex`)
   } catch (error) {
     fail(removeLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 7 · „Echt“: ohne genug Tageswerte gesperrt, sonst nur die gemessene Linie.
+  const measuredLabel = 'Echt'
+  try {
+    const measuredButton = page.locator('.value-chart__real button')
+    if (!(await measuredButton.isDisabled()))
+      fail(measuredLabel, 'mit einem Tageswert nicht gesperrt')
+    // Auf dem Telefon öffnet ein Tipp auf den gesperrten Knopf die Erklärung.
+    await page.setViewportSize({ width: 390, height: 844 })
+    const box = await page.locator('.value-chart__lock').boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page
+      .getByText('Dafür braucht es mindestens zwei')
+      .waitFor({ timeout: 5000 })
+      .catch(() => fail(measuredLabel, 'Tipp auf den gesperrten Knopf erklärt nichts'))
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'value-history-locked.png') })
+    await page.setViewportSize(viewport)
+    // Der Teststack hat nur den Wert von heute; der Browser bekommt frühere dazu.
+    await page.route('**/api/data/snapshots/*', async (route) => {
+      if (route.request().method() !== 'GET') return route.continue()
+      const response = await route.fetch()
+      const resource = await response.json()
+      const [latest] = resource.value.slice(-1)
+      const earlier = Array.from({ length: 20 }, (_, index) => {
+        const daysBack = 20 - index
+        const date = new Date(Date.parse(latest.date) - daysBack * 86_400_000)
+          .toISOString()
+          .slice(0, 10)
+        return { ...latest, date, total: latest.total * (1 - daysBack * 0.003) }
+      })
+      return route.fulfill({ response, json: { ...resource, value: [...earlier, latest] } })
+    })
+    await page.goto(`${origin}/#/`)
+    await page.reload()
+    await openChart()
+    const both = Object.keys(await linesById())
+      .sort()
+      .join()
+    if (both !== 'backtest,snapshots') fail(measuredLabel, `Linien vor der Wahl: ${both}`)
+    if (imageDir) await screenshotChart('value-history-both.png')
+    await measuredButton.click()
+    const measured = Object.keys(await linesById()).join()
+    if (measured !== 'snapshots') fail(measuredLabel, `Linien nach der Wahl: ${measured}`)
+    if (imageDir) await screenshotChart('value-history-measured.png')
+    if (passed(measuredLabel))
+      console.log(
+        `OK  ${measuredLabel}: mit einem Tageswert gesperrt, mit 21 nur die gemessene Linie`,
+      )
+  } catch (error) {
+    fail(measuredLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 } catch (error) {
   fail('Ablauf', String(error.message).split('\n')[0])
@@ -277,7 +350,7 @@ try {
   await browser.close()
 }
 
-// 7 · Nur Anfragen an StockPortfolio.
+// 8 · Nur Anfragen an StockPortfolio.
 const requestLabel = 'Anfragen des Browsers'
 for (const entry of foreignRequests) fail(requestLabel, `nicht an StockPortfolio: ${entry}`)
 if (passed(requestLabel)) console.log(`OK  ${requestLabel}: nur ${origin}`)

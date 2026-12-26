@@ -202,11 +202,12 @@ export const en: MessageSchema = {
 
   valueHistory: {
     heading: 'Value history',
+    chartLabel: 'Value history {change}',
     empty: 'No history yet — it appears once prices are loaded.',
     captionFrom:
-      'Solid from {date}: actually recorded daily values. Dashed before that: today’s holdings valued at past prices — not the portfolio’s history but a look back at today’s allocation.',
+      'Bold from {date}: actually recorded daily values. Pale: today’s holdings valued at past prices — not the portfolio’s history but a look back at today’s allocation.',
     captionBacktestOnly:
-      'Dashed: today’s holdings valued at past prices — not the portfolio’s history but a look back at today’s allocation. From today on, the app also records the actual daily value.',
+      'Pale: today’s holdings valued at past prices — not the portfolio’s history but a look back at today’s allocation. From today on, the app also records the actual daily value.',
     captionReal:
       'Only the daily values actually recorded, from {date} on — what you see here is what stood there. The calculated look back stays out of this view.',
     periodReal: 'Real',

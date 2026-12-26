@@ -371,7 +371,8 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   `setup-dialog-check.mjs` (T-91: Info-Fenster am Einrichtungscode in DE
   und EN; braucht einen frischen Stack ohne `--demo-accounts`) und
   `reference-index-check.mjs` (T-143: Referenzindex im Gesamtwert-Diagramm;
-  Abweisung, Fremdwährungshinweis, normierte Linie je Zeitraum, Entfernen) und
+  Abweisung, Fremdwährungshinweis, normierte Linie je Zeitraum, Entfernen; dazu
+  „Echt“ gesperrt und mit mehreren Tageswerten, T-171) und
   `own-password-check.mjs` (T-94: eigener Kennwortwechsel des Admins in der
   Benutzerverwaltung samt Abweisungen in DE und EN; normale Konten ohne
   eigenen Wechsel) und `status-label-check.mjs` (T-161: eigene Wörter im
