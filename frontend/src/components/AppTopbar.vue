@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NDropdown, NIcon } from 'naive-ui'
+import { NButton, NConfigProvider, NDropdown, NIcon } from 'naive-ui'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { UxNavItem, UxRefreshButton, UxTopbar, type NavIconName } from '@mmit/ux-foundation'
+import {
+  buildBarNaiveOverrides,
+  useNaiveThemeOverrides,
+  UxNavItem,
+  UxRefreshButton,
+  UxTopbar,
+  type NavIconName,
+} from '@mmit/ux-foundation'
 import { AUTH_LOGOUT, AUTH_USER } from '@/auth/context'
+import { useThemeStore } from '@/stores/theme'
 
 defineProps<{
   lastRefreshLabel?: string
@@ -23,6 +31,14 @@ const logout = inject(AUTH_LOGOUT)
 const authenticatedUser = inject(AUTH_USER)
 const isAdmin = computed(() => authenticatedUser?.value?.role === 'admin')
 const accountOptions = computed(() => [{ label: t('auth.logout'), key: 'logout' }])
+
+/*
+ * Der Konto-Knopf steht auf der Leiste und braucht deren Farben. Mit denen des
+ * Inhalts war er in Themes mit dunkler Leiste auf hellem Inhalt (sepia, meadow)
+ * kaum zu sehen (T-182).
+ */
+const themeStore = useThemeStore()
+const barOverrides = useNaiveThemeOverrides(buildBarNaiveOverrides, () => themeStore.current)
 
 function selectAccountOption(key: string): void {
   if (key === 'logout') void logout?.()
@@ -58,6 +74,7 @@ const isActive = (name: string): boolean => route.name === name
   -->
   <UxTopbar
     class="portfolio-topbar"
+    :class="{ 'portfolio-topbar--admin': isAdmin }"
     :brand-lead="t('app.brandLead')"
     :brand-accent="t('app.brandAccent')"
     :href="dashboardHref"
@@ -158,29 +175,32 @@ const isActive = (name: string): boolean => route.name === name
         @refresh="emit('refresh')"
       />
       <NDropdown trigger="click" :options="accountOptions" @select="selectAccountOption">
-        <NButton
-          size="small"
-          secondary
-          :aria-label="t('auth.accountMenu', { username: authenticatedUser?.username ?? '' })"
-        >
-          <template #icon>
-            <NIcon>
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="8" r="3" />
-                <path d="M5 20a7 7 0 0 1 14 0" />
-              </svg>
-            </NIcon>
-          </template>
-          <span class="topbar__account-name">{{ authenticatedUser?.username ?? '' }}</span>
-        </NButton>
+        <!-- Nur um den Knopf: Das Menü darunter behält die Farben des Inhalts. -->
+        <NConfigProvider :theme-overrides="barOverrides" inline-theme-disabled>
+          <NButton
+            size="small"
+            quaternary
+            :aria-label="t('auth.accountMenu', { username: authenticatedUser?.username ?? '' })"
+          >
+            <template #icon>
+              <NIcon class="topbar__account-icon">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="8" r="3" />
+                  <path d="M5 20a7 7 0 0 1 14 0" />
+                </svg>
+              </NIcon>
+            </template>
+            <span class="topbar__account-name">{{ authenticatedUser?.username ?? '' }}</span>
+          </NButton>
+        </NConfigProvider>
       </NDropdown>
     </template>
   </UxTopbar>
@@ -205,6 +225,9 @@ const isActive = (name: string): boolean => route.name === name
   @include below(sm) {
     :deep(.ux-topbar__inner) {
       gap: var(--space-2);
+    }
+    :deep(.ux-topbar__nav) {
+      gap: 0;
     }
     :deep(.ux-topbar__actions) {
       gap: var(--space-1);
@@ -268,6 +291,37 @@ const isActive = (name: string): boolean => route.name === name
   }
 }
 
+/*
+ * Admins haben einen Menüpunkt mehr. Damit er nichts überdeckt, bleibt vom
+ * Kontonamen weniger stehen, Rebalancing zeigt bis 28rem sein Symbol, und
+ * zwischen `xl` und 90rem entfällt das Alter der Kurse (es steht auch in der
+ * Statuszeile).
+ */
+.portfolio-topbar--admin {
+  .topbar__account-name {
+    max-width: 5rem;
+  }
+
+  .topbar__rebalancing {
+    @media (max-width: 27.99rem) {
+      :deep(svg) {
+        display: inline;
+      }
+      :deep(.ux-navitem__label) {
+        display: none;
+      }
+    }
+  }
+
+  .topbar__age {
+    @include up(xl) {
+      @media (max-width: 89.99rem) {
+        display: none;
+      }
+    }
+  }
+}
+
 // Auf Telefonen führt die Plakette zur Übersicht; ihr zweiter Menüpunkt entfällt.
 .topbar__dashboard {
   @include below(sm) {
@@ -285,6 +339,7 @@ const isActive = (name: string): boolean => route.name === name
   font-size: var(--font-sm);
   text-decoration: none;
   svg {
+    flex-shrink: 0;
     width: 1rem;
     height: 1rem;
   }

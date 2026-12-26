@@ -4,6 +4,7 @@
  */
 
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { ref } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { describe, expect, it } from 'vitest'
@@ -36,7 +37,7 @@ async function topbar(refreshing: boolean, role: PortfolioUser['role'] = 'user')
 
   return mount(AppTopbar, {
     global: {
-      plugins: [router],
+      plugins: [router, createPinia()],
       provide: {
         [AUTH_USER as symbol]: ref<PortfolioUser>({
           id: 'user-1',

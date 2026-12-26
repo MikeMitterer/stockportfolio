@@ -23,6 +23,7 @@
     "check:rebalancing-switch": "node scripts/rebalancing-switch-check.mjs",
     "check:status-labels": "node scripts/status-label-check.mjs",
     "check:withdrawal": "node scripts/withdrawal-check.mjs",
+    "check:topbar": "node scripts/topbar-check.mjs",
     "check:confirm-dialogs": "node scripts/confirm-dialog-check.mjs",
     "lint": "eslint . --cache",
     "lint:fix": "eslint . --fix",
