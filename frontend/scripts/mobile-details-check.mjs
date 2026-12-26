@@ -104,6 +104,26 @@ function checkStatusParts(label, parts, width) {
   return centers.filter((center, index) => index === 0 || center - centers[index - 1] >= 8).length
 }
 
+/**
+ * Wartet, bis die Elemente eine Sekunde lang gleich viele sind und gleich
+ * liegen — Kurse und Kennzahlen treffen nach und nach ein und bauen sie um.
+ */
+async function waitUntilSettled(page, elements) {
+  await elements.first().waitFor({ timeout: 20000 })
+  const deadline = Date.now() + 20000
+  let previous = ''
+  let quietSince = Date.now()
+  while (Date.now() - quietSince < 1000) {
+    if (Date.now() > deadline) throw new Error('Ansicht kommt nicht zur Ruhe')
+    const current = await elements.evaluateAll((list) =>
+      list.map((element) => Math.round(element.getBoundingClientRect().top)).join(),
+    )
+    if (current !== previous) quietSince = Date.now()
+    previous = current
+    await page.waitForTimeout(100)
+  }
+}
+
 const browser = await chromium.launch({
   executablePath: chromePath,
   headless: false,
@@ -152,10 +172,12 @@ try {
     for (const width of mobileWidths) {
       await page.setViewportSize({ width, height: 844 })
       for (const path of ['', 'rebalancing']) {
+        // Neu laden: Ein Wechsel nur im Hash ist für Playwright sofort fertig,
+        // während noch die Fragezeichen der vorigen Ansicht stehen.
         await page.goto(`${origin}/#/${path}`)
-        await page.locator('.ux-hint__trigger').first().waitFor({ timeout: 20000 })
-        await page.waitForLoadState('networkidle')
+        await page.reload()
         const triggers = page.locator('.ux-hint__trigger:visible')
+        await waitUntilSettled(page, triggers)
         for (let index = 0; index < (await triggers.count()); index += 1) {
           const trigger = triggers.nth(index)
           await trigger.scrollIntoViewIfNeeded()
