@@ -4,7 +4,7 @@
   "license": "EUPL-1.2",
   "type": "module",
   "engines": {
-    "node": "^22.13.0 || >=24.0.0",
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
     "npm": ">=11.18.0"
   },
   "scripts": {
@@ -21,7 +21,7 @@
     "argon2": "0.45.1",
     "better-sqlite3": "13.0.3",
     "drizzle-orm": "0.45.3",
-    "hono": "4.13.18"
+    "hono": "4.13.28"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -38,9 +38,13 @@
   "allowScripts": {
     "argon2@0.45.1": true,
     "better-sqlite3@13.0.3": true,
-    "esbuild@0.18.20": true,
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
     "fsevents": false
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   }
 }
