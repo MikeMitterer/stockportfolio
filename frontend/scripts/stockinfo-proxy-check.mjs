@@ -23,9 +23,12 @@
 //      Prüfung fällt hier auf.
 //   7. Ohne Sitzung antworten Weiterleitung und Zieladresse mit 401, ein Pfad
 //      außerhalb der Freigabeliste mit 404.
+//   8. Fällt StockInfo aus, bleibt die Meldung dazu stehen, führt zur
+//      Statusseite und verschwindet, sobald deren Prüfung gelingt (T-175).
 // Fehlerfall (`--unreachable`, Server mit einer Adresse, die nicht auflöst):
 //   1. Die StockInfo-Anfragen enden mit 502 `stockinfo_unreachable`.
-//   2. Der Dialog „Dienst nicht erreichbar“ nennt den Grund vom Server.
+//   2. Die Meldung „StockInfo nicht erreichbar“ nennt den Grund vom Server
+//      und bleibt stehen.
 //   3. Die Statusseite nennt die Adresse, meldet „nicht erreichbar“ und den
 //      übersetzten Grund.
 // In beiden Fällen fragt der Browser nur StockPortfolio an, nie StockInfo
@@ -59,10 +62,12 @@ const scriptDir = dirname(fileURLToPath(import.meta.url))
 const backupPath = resolve(scriptDir, '../tests/fixtures/browser/stockinfo-routes.backup.json')
 const proxySource = resolve(scriptDir, '../../api/src/stockinfo/proxy.ts')
 const expectUnreachable = process.argv.includes('--unreachable')
-const credentialsPath = process.argv.slice(2).find((argument) => !argument.startsWith('--'))
+const [credentialsPath, imagePath] = process.argv
+  .slice(2)
+  .filter((argument) => !argument.startsWith('--'))
 if (!credentialsPath) {
   console.error(
-    'Aufruf: npm --prefix frontend run check:stockinfo-proxy -- <data_dir>/demo-accounts.json [--unreachable]',
+    'Aufruf: npm --prefix frontend run check:stockinfo-proxy -- <data_dir>/demo-accounts.json [Bilddatei der Ausfallmeldung] [--unreachable]',
   )
   process.exit(2)
 }
@@ -143,6 +148,19 @@ try {
       response,
     })
   })
+  const outageToast = page.locator('.n-notification', { hasText: 'StockInfo nicht erreichbar' })
+
+  /** Wartet auf die Ausfallmeldung und prüft, dass sie nach der üblichen Anzeigedauer (8 s) noch steht. */
+  async function standingOutageToast() {
+    await outageToast.waitFor({ timeout: 20000 })
+    await page.waitForTimeout(10000)
+    if ((await outageToast.count()) !== 1) {
+      throw new Error(`${await outageToast.count()} statt einer Meldung nach 10 s`)
+    }
+    if (imagePath) await page.screenshot({ path: imagePath })
+    return (await outageToast.innerText()).replace(/\s+/g, ' ').trim()
+  }
+
   const session = await context.newCDPSession(page)
   const { windowId } = await session.send('Browser.getWindowForTarget')
   await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
@@ -285,18 +303,13 @@ try {
       return `${proxyResponses.length} × 502 stockinfo_unreachable`
     })
 
-    // 2 · Der Dialog „Dienst nicht erreichbar“ erscheint einmal je Sitzung
-    // und nennt den Grund vom Server; danach wird er geschlossen.
+    // 2 · Die Meldung nennt den Grund vom Server und bleibt stehen.
     await check('Hinweis im Dashboard', async () => {
-      const dialog = page.locator('.apialert').first()
-      await dialog.waitFor({ timeout: 20000 })
-      const reason = (await dialog.locator('.apialert__reason').innerText()).trim()
-      if (!reason.includes('vom StockPortfolio-Server aus nicht erreichbar')) {
-        fail('Hinweis im Dashboard', `Grund „${reason}“ nennt nicht die Weiterleitung`)
+      const text = await standingOutageToast()
+      if (!text.includes('vom StockPortfolio-Server aus nicht erreichbar')) {
+        fail('Hinweis im Dashboard', `„${text}“ nennt nicht die Weiterleitung`)
       }
-      await page.keyboard.press('Escape')
-      await dialog.waitFor({ state: 'hidden', timeout: 5000 })
-      return `Dialog „Dienst nicht erreichbar“: ${reason}`
+      return text
     })
   }
 
@@ -389,6 +402,34 @@ try {
         ...Object.entries(outside).map(([path, status]) => `${path} → ${status}`),
         ...Object.entries(statuses).map(([path, status]) => `${path} ohne Sitzung → ${status}`),
       ].join(', ')
+    })
+
+    // 8 · Ausfall und Rückkehr (T-175): Der Browser bekommt für `/health` 502.
+    await check('Ausfall und Rückkehr', async () => {
+      const name = 'Ausfall und Rückkehr'
+      await page.route('**/api/stockinfo/health', (route) =>
+        route.fulfill({ status: 502, json: { error: 'stockinfo_unreachable' } }),
+      )
+      await page.goto(`${origin}/#/`)
+      await page.reload()
+      await standingOutageToast()
+
+      // Erfolglos erneut prüfen: Die Meldung bleibt, es kommt keine zweite dazu.
+      await Promise.all([
+        page.waitForResponse('**/api/stockinfo/health'),
+        outageToast.getByRole('button', { name: 'Erneut prüfen' }).click(),
+      ])
+      await page.waitForTimeout(500)
+      if ((await outageToast.count()) !== 1) {
+        fail(name, `${await outageToast.count()} Meldungen nach erfolgloser Prüfung`)
+      }
+
+      // Zurück ist StockInfo über die Statusseite, nicht über den Knopf der Meldung.
+      await page.unroute('**/api/stockinfo/health')
+      await outageToast.getByRole('button', { name: 'Zur Statusseite' }).click()
+      await page.locator('.status-page__state-label').waitFor({ timeout: 10000 })
+      await outageToast.waitFor({ state: 'detached', timeout: 10000 })
+      return 'Meldung bleibt stehen, führt zur Statusseite und geht mit deren Prüfung weg'
     })
   }
 } catch (error) {

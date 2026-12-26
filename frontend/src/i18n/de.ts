@@ -478,9 +478,9 @@ export const de = {
     historyFailed: 'Kursverlauf konnte nicht geladen werden',
     assetsFailed: 'Instrumente konnten nicht geladen werden',
     noClient: 'Kein API-Client verfügbar',
-    apiOfflineTitle: 'Dienst nicht erreichbar',
+    apiOfflineTitle: 'StockInfo nicht erreichbar',
     apiOfflineBody:
-      'StockPortfolio holt seine Kurse von einer StockInfo-Instanz. Diese Adresse antwortet nicht — bis sie wieder erreichbar ist, gelten die zuletzt geladenen Kurse weiter, erkennbar am Alter in der Kopfzeile.',
+      'Bis dahin gelten die zuletzt geladenen Kurse weiter; ihr Alter steht in der Statusleiste.',
     apiOfflineRetry: 'Erneut prüfen',
     apiOfflineSettings: 'Zur Statusseite',
     unknownError: 'Unbekannter Fehler',
@@ -619,7 +619,7 @@ export const de = {
     reason: 'Grund',
     reports: '— meldet „{status}"',
     offlineHint:
-      'Ohne die API gibt es keine Kurse und damit keine Kennzahlen. Die zuletzt geladenen Kurse bleiben gespeichert und werden weiter verwendet — erkennbar am Alter in der Kopfzeile.',
+      'Ohne die API gibt es keine Kurse und damit keine Kennzahlen. Die zuletzt geladenen Kurse bleiben gespeichert und werden weiter verwendet — erkennbar am Alter in der Statusleiste.',
     states: {
       unknown: 'noch nicht geprüft',
       checking: 'wird geprüft …',

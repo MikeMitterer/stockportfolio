@@ -377,7 +377,7 @@ im Kopfkommentar. Prüfskripte enden mit Exit-Code 1 bei Abweichung.
 | `smoke:live-sync` | Live-Abgleich zwischen zwei Browsern desselben Kontos (braucht `--demo-accounts`) |
 | `check:notice-texts` | Hinweistexte auf Methodenseite und Rebalancing, Handelstabelle mit Bandkursen, Name des ✕ an Meldungen, DE und EN |
 | `check:demo-data` | lesbare Demodaten aus `--demo-details`, dazu das Kursdiagramm einer Position: vier Zeiträume und Tooltip |
-| `check:stockinfo-proxy` | Weiterleitung an StockInfo: jede freigegebene Route, 401 ohne Sitzung, 404 außerhalb der Liste |
+| `check:stockinfo-proxy` | Weiterleitung an StockInfo: jede freigegebene Route, 401 ohne Sitzung, 404 außerhalb der Liste; bei einem Ausfall die stehende Meldung, die mit der Rückkehr verschwindet |
 | `check:setup-dialog` | Info-Fenster am Einrichtungscode (braucht einen frischen Stack ohne `--demo-accounts`) |
 | `check:reference-index` | Referenzindex: Abweisung, Fremdwährungshinweis, Speichern, normierte Linie je Zeitraum, Entfernen (braucht `--demo-accounts`, ohne `--demo-details`) |
 | `check:withdrawal` | Seite „Entnahme“: fehlende Lebensdaten, Lebensdaten speichern (auch in einem zweiten Browser), Basisbetrag überschreiben und wiederherstellen, Renditebasis mit Datenbasis und Banddiagrammen, Inflationsanpassung über den Text, Vergleich mit Dynamic Spending samt geänderten und wiederhergestellten Grenzen, zu kurze Kursgeschichte, Mobilansicht ohne waagrechtes Scrollen (braucht `--demo-accounts`, ohne `--demo-details`) |

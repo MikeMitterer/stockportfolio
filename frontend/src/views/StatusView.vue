@@ -32,12 +32,7 @@ onMounted(() => {
     <section class="status-page__card">
       <header class="status-page__header">
         <h2>{{ t('statusPage.heading') }}</h2>
-        <NButton
-          size="small"
-          secondary
-          :loading="api.state === 'checking'"
-          @click="api.check(client)"
-        >
+        <NButton size="small" secondary :loading="api.checking" @click="api.check(client)">
           {{ t('statusPage.recheck') }}
         </NButton>
       </header>
