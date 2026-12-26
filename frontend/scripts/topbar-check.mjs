@@ -1,0 +1,294 @@
+// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107):
+//   1. Für Admins und normale Konten überdeckt sich auf Deutsch und Englisch
+//      von 390 bis 1440 px nichts, und nichts ragt über den Rand — auch mit
+//      einem langen Kontonamen.
+//   2. Kontoname, Symbol und „Aktualisieren“ haben in jedem Theme genug
+//      Kontrast zur Leiste (4,5:1).
+//   3. Das Kontomenü bleibt in den Farben des Inhalts lesbar und meldet ab.
+//   4. Eine Meldung oben rechts lässt die Knöpfe der Kopfzeile frei: Sie
+//      überdeckt sie nicht, und „Aktualisieren“ nimmt währenddessen einen
+//      Klick an.
+// Bei jeder Abweichung endet das Skript mit Exit-Code 1.
+//
+// Voraussetzung:
+//   scripts/test-stack.py --stack --run --demo-accounts --stockinfo-root ../StockInfo
+//   npm --prefix frontend run check:topbar -- <data_dir>/demo-accounts.json [Bildordner]
+//
+// Ohne Bildordner entstehen keine Bilder. Der Browser läuft sichtbar auf dem
+// Hauptmonitor, links bleiben 100 px frei.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { chromium } from 'playwright-core'
+import { signIn } from './teststack/session.mjs'
+
+const chromePath =
+  process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const credentialsPath = process.argv[2]
+const imageDir = process.argv[3] ? resolve(process.argv[3]) : undefined
+if (!credentialsPath) {
+  console.error(
+    'Aufruf: npm --prefix frontend run check:topbar -- <data_dir>/demo-accounts.json [Bildordner]',
+  )
+  process.exit(2)
+}
+const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
+
+const height = 900
+const widths = [390, 430, 640, 768, 900, 1024, 1152, 1279, 1280, 1366, 1440]
+const longName = 'maximiliane.musterfrau'
+const minimumContrast = 4.5
+/** Themes aus der Quelle des Pakets; ein neues wird damit von selbst geprüft. */
+const themes = [
+  ...readFileSync(
+    new URL('../node_modules/@mmit/ux-foundation/src/theme/themes.ts', import.meta.url),
+    'utf8',
+  )
+    .split('export const THEMES')[1]
+    .matchAll(/^ {2}'?([a-z][\w-]*)'?: \{/gm),
+].map((match) => match[1])
+if (themes.length < 4) throw new Error(`nur ${themes.length} Themes gefunden`)
+
+const failures = []
+const fail = (label, message) => failures.push(`${label}: ${message}`)
+const passed = (label) => !failures.some((failure) => failure.startsWith(`${label}:`))
+
+/** Führt einen Prüfschritt aus; ein Ablauffehler ist ein Befund, kein Abbruch. */
+async function check(label, run) {
+  try {
+    const summary = await run(label)
+    if (passed(label)) console.log(`OK  ${label}: ${summary}`)
+  } catch (error) {
+    fail(label, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+}
+
+/** Sichtbare Teile der Kopfzeile von links nach rechts, mit Rändern in Pixeln. */
+function readParts(page) {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '.ux-topbar__brand, .ux-topbar__nav > *, .topbar__age, .ux-topbar__actions button',
+      ),
+    ]
+      .map((element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect()
+        const name = element.getAttribute('aria-label') || element.textContent.trim()
+        // Ausgeblendete Symbole haben keine Fläche und zählen nicht als gestaucht.
+        const svg = element.querySelector('svg')
+        const icon = svg?.getClientRects().length ? svg.getBoundingClientRect().width : null
+        return { name, left, right, top, bottom, icon }
+      })
+      .filter((part) => part.right > part.left)
+      .sort((a, b) => a.left - b.left),
+  )
+}
+
+/** Kontrast zweier CSS-Farben; der Browser rechnet sie in Pixel um. */
+function readContrast(page, foreground, surface) {
+  return page.evaluate(
+    ([textSelector, surfaceSelector]) => {
+      const context = document
+        .createElement('canvas')
+        .getContext('2d', { willReadFrequently: true })
+      const paint = (...colors) => {
+        context.clearRect(0, 0, 1, 1)
+        for (const color of colors) {
+          context.fillStyle = color
+          context.fillRect(0, 0, 1, 1)
+        }
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+      }
+      const luminance = (rgb) => {
+        const [r, g, b] = rgb.map((value) => {
+          const share = value / 255
+          return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const text = document.querySelector(textSelector)
+      const base = window.getComputedStyle(document.body).backgroundColor
+      const layers = [
+        base,
+        window.getComputedStyle(document.querySelector(surfaceSelector)).backgroundColor,
+      ]
+      const button = text.closest('button')
+      if (button) layers.push(window.getComputedStyle(button).backgroundColor)
+      const [a, b] = [
+        luminance(paint(...layers, window.getComputedStyle(text).color)),
+        luminance(paint(...layers)),
+      ].sort((x, y) => y - x)
+      return (a + 0.05) / (b + 0.05)
+    },
+    [foreground, surface],
+  )
+}
+
+const browser = await chromium.launch({
+  executablePath: chromePath,
+  headless: false,
+  args: ['--no-first-run'],
+})
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height }, locale: 'de-AT' })
+  await context.addInitScript(() => {
+    localStorage.setItem('stockportfolio.locale', localStorage.getItem('check.locale') ?? 'de')
+    localStorage.setItem('stockportfolio.theme', localStorage.getItem('check.theme') ?? 'mangolila')
+  })
+  const page = await context.newPage()
+  const session = await context.newCDPSession(page)
+  const { windowId } = await session.send('Browser.getWindowForTarget')
+  await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
+
+  /** Lädt die Seite mit anderer Sprache oder anderem Theme neu. */
+  async function reloadWith(settings) {
+    await page.evaluate((values) => {
+      for (const [key, value] of Object.entries(values)) localStorage.setItem(`check.${key}`, value)
+    }, settings)
+    await page.reload()
+    await page.locator('.ux-topbar__actions button').last().waitFor({ timeout: 20000 })
+    await page.evaluate(() => document.fonts.ready)
+  }
+
+  await signIn(page, credentials, 'admin', credentialsPath)
+  if (await page.locator('.dashboard__empty').isVisible()) {
+    await page.getByRole('button', { name: 'Beispiel-Depot laden' }).click()
+    await page.locator('.dashboard__kpis').waitFor({ timeout: 30000 })
+  }
+  await page.locator('.topbar__age').waitFor({ timeout: 30000 })
+
+  // 1 · Nichts überdeckt sich. Der lange Name kommt nur im Browser dazu.
+  let role = 'admin'
+  await page.route('**/api/auth/session', async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    return route.fulfill({ response, json: { user: { ...body.user, role, username: longName } } })
+  })
+  const variants = ['admin', 'user'].flatMap((name) => ['de', 'en'].map((locale) => [name, locale]))
+  for (const [variantRole, locale] of variants) {
+    await check(`Kopfzeile ${variantRole} ${locale}`, async (label) => {
+      role = variantRole
+      await reloadWith({ locale })
+      for (const width of widths) {
+        await page.setViewportSize({ width, height })
+        await page.waitForTimeout(150)
+        const parts = await readParts(page)
+        if (parts.length < 7) fail(label, `${width} px: nur ${parts.length} Teile gefunden`)
+        parts.forEach((part, index) => {
+          const next = parts[index + 1]
+          if (next && part.right > next.left + 0.5) {
+            const overlap = Math.round(part.right - next.left)
+            fail(label, `${width} px: „${part.name}“ überdeckt „${next.name}“ um ${overlap} px`)
+          }
+          if (part.icon !== null && part.icon < 12)
+            fail(
+              label,
+              `${width} px: Symbol von „${part.name}“ auf ${Math.round(part.icon)} px gestaucht`,
+            )
+          if (part.right > width) fail(label, `${width} px: „${part.name}“ ragt über den Rand`)
+        })
+        if (imageDir) {
+          await page
+            .locator('.ux-topbar')
+            .screenshot({ path: resolve(imageDir, `topbar-${variantRole}-${locale}-${width}.png`) })
+        }
+      }
+      return `${widths.join(', ')} px`
+    })
+  }
+  await page.unroute('**/api/auth/session')
+  await page.setViewportSize({ width: 1440, height })
+
+  // 2 · Kontrast in jedem Theme, das die Einstellungen anbieten.
+  await check('Kontrast', async (label) => {
+    const measured = []
+    for (const theme of themes) {
+      await reloadWith({ locale: 'de', theme })
+      const applied = await page.evaluate(() => document.documentElement.dataset.theme)
+      if (applied !== theme) fail(label, `${theme}: angewendet ist „${applied}“`)
+      const account = await readContrast(page, '.topbar__account-name', '.ux-topbar')
+      const icon = await readContrast(page, '.topbar__account-icon', '.ux-topbar')
+      const refresh = await readContrast(page, '.ux-refresh__label', '.ux-topbar')
+      for (const [what, value] of Object.entries({
+        Konto: account,
+        Symbol: icon,
+        Aktualisieren: refresh,
+      })) {
+        if (value < minimumContrast) fail(label, `${theme}: ${what} nur ${value.toFixed(2)}:1`)
+      }
+      measured.push(`${theme} ${account.toFixed(1)}`)
+      if (imageDir) {
+        await page
+          .locator('.ux-topbar')
+          .screenshot({ path: resolve(imageDir, `topbar-theme-${theme}.png`) })
+      }
+    }
+    return measured.join(', ')
+  })
+
+  // 4 · Meldung und Kopfzeile. Fehlende Kurse lösen eine Meldung aus.
+  await check('Meldung und Knöpfe', async (label) => {
+    await reloadWith({ locale: 'de', theme: 'mangolila' })
+    await page.route('**/api/stockinfo/quote/**', (route) =>
+      route.fulfill({ status: 502, json: { error: 'stockinfo_unreachable' } }),
+    )
+    await page.route('**/api/stockinfo/refresh/**', (route) =>
+      route.fulfill({ status: 502, json: { error: 'stockinfo_unreachable' } }),
+    )
+    const refresh = page.locator('.ux-topbar__actions button').first()
+    await refresh.click()
+    const toast = page.locator('.n-notification').first()
+    await toast.waitFor({ timeout: 20000 }).catch(async (error) => {
+      if (imageDir) await page.screenshot({ path: resolve(imageDir, 'topbar-no-toast.png') })
+      throw error
+    })
+    const gaps = []
+    for (const width of widths) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(400)
+      if (!(await toast.isVisible())) {
+        await refresh.click()
+        await toast.waitFor({ timeout: 20000 })
+        await page.waitForTimeout(400)
+      }
+      const box = await toast.boundingBox()
+      const buttons = (await readParts(page)).filter((part) => part.right > box.x)
+      const lowest = Math.max(...buttons.map((part) => part.bottom))
+      const gap = Math.round(box.y - lowest)
+      if (gap < 0) fail(label, `${width} px: Meldung überdeckt die Kopfzeile um ${-gap} px`)
+      gaps.push(`${width}: ${gap}`)
+      if (imageDir && [390, 1440].includes(width)) {
+        await page.screenshot({ path: resolve(imageDir, `topbar-toast-${width}.png`) })
+      }
+    }
+    const request = page.waitForRequest('**/api/stockinfo/**', { timeout: 10000 })
+    await Promise.all([request, refresh.click({ timeout: 5000 })])
+    if (!(await toast.isVisible())) fail(label, 'Meldung stand beim Klick nicht mehr')
+    return `Abstand unter den Knöpfen in px (${gaps.join(', ')}); Klick kommt an`
+  })
+
+  // 3 · Kontomenü: lesbar in den Farben des Inhalts, Abmelden wirkt.
+  await check('Kontomenü', async (label) => {
+    await page.setViewportSize({ width: 1440, height })
+    await reloadWith({ locale: 'de', theme: 'sepia' })
+    await page.locator('.ux-topbar__actions button').last().click()
+    const entry = page.locator('.n-dropdown-option').filter({ hasText: 'Abmelden' })
+    await entry.waitFor({ timeout: 5000 })
+    await page.waitForTimeout(400)
+    const contrast = await readContrast(page, '.n-dropdown-option-body__label', '.n-dropdown-menu')
+    if (contrast < minimumContrast) fail(label, `Eintrag nur ${contrast.toFixed(2)}:1`)
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'topbar-menu.png') })
+    await entry.click()
+    await page.locator('input[type="password"]').first().waitFor({ timeout: 20000 })
+    return `Eintrag ${contrast.toFixed(1)}:1, Abmelden führt zur Anmeldung`
+  })
+} catch (error) {
+  fail('Ablauf', String(error.message).split('\n')[0])
+} finally {
+  await browser.close()
+}
+
+if (failures.length > 0) {
+  for (const failure of failures) console.error(`FEHLER  ${failure}`)
+  process.exit(1)
+}
+console.log('Kopfzeile wie erwartet.')

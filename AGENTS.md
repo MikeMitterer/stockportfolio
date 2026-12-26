@@ -386,7 +386,11 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   `--demo-accounts` ohne `--demo-details`) und
   `confirm-dialog-check.mjs` (T-173: Rückfragen vor dem Löschen und
   Überschreiben; Titel, Verb, Rot und Fokus je Stelle, Abbruch mit Escape und
-  Enter, Wirkung nach dem Bestätigen; braucht `--demo-accounts`).
+  Enter, Wirkung nach dem Bestätigen; braucht `--demo-accounts`) und
+  `topbar-check.mjs` (T-182, T-107: Kopfzeile ohne Überdeckung von 390 bis
+  1440 px für Admins und normale Konten in DE und EN, Kontrast des
+  Konto-Knopfs in jedem Theme, Abmelden, Meldungen lassen die Knöpfe frei;
+  braucht `--demo-accounts` ohne `--demo-details`).
   Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
