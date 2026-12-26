@@ -126,6 +126,7 @@ const failures = computed(() =>
     repository-href="https://github.com/MikeMitterer/stockportfolio"
     :repository-label="t('status.repositoryLabel')"
     compact-links
+    single-line
     :context="context"
     :data-age="dataAge"
     :failures="failures"
@@ -151,31 +152,6 @@ const failures = computed(() =>
 
 <style scoped lang="scss">
 .status {
-  /*
-   * Mobil bleibt die Leiste einzeilig (Mike, 2026-12-16, T-161). `UxStatusBar`
-   * bricht dort um; bis das Fundament eine einzeilige Fassung hat, hält diese
-   * Regel die Zeile. Der Depotname gibt nach, Kursalter und Warnungen bleiben
-   * ganz. Der volle Name steht im Kopf der Übersicht.
-   */
-  @include below(sm) {
-    :deep(.ux-statusbar__inner),
-    :deep(.ux-statusbar__left) {
-      flex-wrap: nowrap;
-      white-space: nowrap;
-    }
-
-    :deep(.ux-statusbar__left > *) {
-      flex: none;
-    }
-
-    :deep(.ux-statusbar__left > .ux-statusbar__strong) {
-      flex: 0 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-
   &__sync {
     color: token(--text-bar-secondary);
   }

@@ -390,7 +390,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   `topbar-check.mjs` (T-182, T-107: Kopfzeile ohne Überdeckung von 390 bis
   1440 px für Admins und normale Konten in DE und EN, Kontrast des
   Konto-Knopfs in jedem Theme, Abmelden, Meldungen lassen die Knöpfe frei;
-  braucht `--demo-accounts` ohne `--demo-details`).
+  braucht `--demo-accounts` ohne `--demo-details`) und
+  `mobile-details-check.mjs` (T-183: Statusleiste am Telefon einzeilig und im
+  Ausfall vollständig, Hinweise am Fragezeichen im Bild, Tastaturrahmen der
+  Einstellungs-Reiter; braucht `--demo-accounts`).
   Die Prüfskripte enden mit Exit-Code 1 bei Abweichung. Der Aufruf steht
   jeweils im Kopfkommentar. Eine neue StockInfo-Route braucht einen
   sichtbaren Schritt, der sie aufruft; sonst schlägt die Routenabdeckung fehl.
