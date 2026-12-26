@@ -639,7 +639,10 @@ export const en: MessageSchema = {
     replaceNow: 'Replace now',
     replaceTitle: 'Replace the current portfolio?',
     replaceText:
-      '“{name}” with {positions} and all settings will be replaced by the backup. This cannot be undone.',
+      '“{name}” with {positions}, its daily values and asset selection, and all settings will be replaced by the backup.',
+    alsoReplaced:
+      'The existing portfolio “{name}” with {positions}, its daily values and asset selection will also be overwritten with the state from the backup.',
+    irreversible: 'This cannot be undone.',
     replaceAction: 'Replace',
     saved: 'Saved: {file}',
     exportFailed: 'The backup could not be created: {reason}',

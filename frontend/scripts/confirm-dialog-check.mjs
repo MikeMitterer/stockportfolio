@@ -6,7 +6,8 @@
 // Escape und Enter brechen ab, ohne etwas zu ändern; bei der Position bleibt
 // der Bearbeitungsdialog darunter offen. Danach wird bestätigt und die Wirkung
 // geprüft (Position, Backup, Basiswährung, Depot, Links zurücksetzen, Konto
-// deaktivieren, lokaler Altbestand). Ein einzelner Link geht ohne Rückfrage.
+// deaktivieren, lokaler Altbestand). Überschreibt ein Backup außer dem aktiven
+// auch ein weiteres Depot, müssen beide genannt sein. Ein einzelner Link geht ohne Rückfrage.
 // Endet bei jeder Abweichung mit Exit-Code 1.
 //
 // Voraussetzung ist der Teststack mit synthetischen Konten:
@@ -153,6 +154,26 @@ try {
   await checkDialog('Basiswährung', { title: 'Basiswährung ändern?', action: 'Umstellen', danger: false })
   await confirm()
   check('Basiswährung · umgestellt', await visible(depot.locator('.depots__currency').getByText('USD')), 'die Währung blieb')
+
+  // 4 · Backup eines vorhandenen, nicht aktiven Depots: Beide Depots stehen in der Warnung.
+  await openSettings('backup')
+  await page.locator('.backup input[type="file"]').setInputFiles(backupPath)
+  const alsoReplaced = `Auch das vorhandene Depot „${backup.portfolio.name}“ mit`
+  check('Zweites Depot · Vorschau warnt', await visible(page.locator('.backup__warning', { hasText: alsoReplaced })), 'der Hinweis fehlt')
+  await replaceButton.click()
+  await checkDialog('Zweites Depot', backupDialog)
+  const collisionText = await page.locator('.ux-confirm__text').innerText()
+  check(
+    'Zweites Depot · Rückfrage nennt beide',
+    collisionText.startsWith('„Wegwerfdepot“ mit') && collisionText.includes(alsoReplaced),
+    collisionText,
+  )
+  const requestsBefore = restoreRequests
+  await cancelWith('Escape')
+  await openSettings('data')
+  await depots.first().waitFor({ timeout: 10000 })
+  check('Zweites Depot · Escape bricht ab', restoreRequests === requestsBefore && (await depots.count()) === 2, 'das Backup wurde eingespielt')
+
   const depotDialog = { title: 'Depot „Wegwerfdepot“ löschen?', action: 'Löschen', danger: true }
   await depot.getByRole('button', { name: 'Löschen' }).click()
   await checkDialog('Depot', depotDialog)
@@ -163,7 +184,7 @@ try {
   await confirm()
   check('Depot · gelöscht', (await depots.count()) === 1, 'das Depot steht noch da')
 
-  // 4 · Links: einzeln ohne Rückfrage, Zurücksetzen mit.
+  // 5 · Links: einzeln ohne Rückfrage, Zurücksetzen mit.
   await openSettings('links')
   const links = page.locator('.linkeditor__row')
   await links.first().waitFor({ timeout: 10000 })
@@ -180,7 +201,7 @@ try {
   await confirm()
   check('Links · zurückgesetzt', (await links.count()) === linkCount, `${await links.count()} statt ${linkCount} Links`)
 
-  // 5 · Konto deaktivieren: nicht rot, weil Reaktivieren es aufhebt.
+  // 6 · Konto deaktivieren: nicht rot, weil Reaktivieren es aufhebt.
   await page.goto(`${origin}/#/admin/users`)
   const account = page
     .locator('.user-admin__account')
@@ -197,7 +218,7 @@ try {
   await reactivate.click()
   check('Konto · wieder aktiv', await visible(account.getByRole('button', { name: 'Deaktivieren' })), 'Deaktivieren fehlt')
 
-  // 6 · Altbestand: ein Depot in die alte Browserdatenbank legen und neu laden.
+  // 7 · Altbestand: ein Depot in die alte Browserdatenbank legen und neu laden.
   await page.evaluate(
     (portfolio) =>
       new Promise((done, reject) => {

@@ -50,6 +50,38 @@ const historyDayCount = computed(
 
 const positionCount = computed(() => pending.value?.portfolio.positions.length ?? 0)
 
+/**
+ * Ein anderes vorhandenes Depot, das dieses Backup ebenfalls überschreibt.
+ *
+ * Das Einspielen entfernt das aktive Depot und schreibt das aus der Datei unter
+ * dessen eigener Kennung. Gibt es diese Kennung schon als weiteres Depot, geht
+ * auch dessen aktueller Stand verloren.
+ */
+const alsoReplaced = computed(() => {
+  const id = pending.value?.portfolio.id
+  if (id === portfolioStore.portfolio?.id) return null
+  return portfolioStore.all.find((entry) => entry.id === id) ?? null
+})
+
+const alsoReplacedText = computed(() => {
+  const entry = alsoReplaced.value
+  return entry
+    ? t('backup.alsoReplaced', { name: entry.name, positions: positionsLabel(entry.positionCount) })
+    : ''
+})
+
+const replaceText = computed(() => {
+  const text = t('backup.replaceText', {
+    name: portfolioStore.portfolio?.name ?? '',
+    positions: positionsLabel(portfolioStore.positions.length),
+  })
+  return [text, alsoReplacedText.value, t('backup.irreversible')].filter(Boolean).join(' ')
+})
+
+function positionsLabel(count: number): string {
+  return t('units.positions', count, { named: { count: integer(count) } })
+}
+
 /** Zeitpunkt des Backups, lesbar. */
 const exportedAtLabel = computed(() => {
   const raw = pending.value?.exportedAt
@@ -280,11 +312,10 @@ const pendingCashTotal = computed(() =>
       <p class="backup__warning">
         {{
           t('backup.replaceWarning', {
-            positions: t('units.positions', portfolioStore.positions.length, {
-              named: { count: integer(portfolioStore.positions.length) },
-            }),
+            positions: positionsLabel(portfolioStore.positions.length),
           })
         }}
+        {{ alsoReplacedText }}
       </p>
 
       <div class="backup__confirm">
@@ -298,14 +329,7 @@ const pendingCashTotal = computed(() =>
     <UxConfirmDialog
       v-model:show="replaceDialog"
       :title="t('backup.replaceTitle')"
-      :text="
-        t('backup.replaceText', {
-          name: portfolioStore.portfolio?.name ?? '',
-          positions: t('units.positions', portfolioStore.positions.length, {
-            named: { count: integer(portfolioStore.positions.length) },
-          }),
-        })
-      "
+      :text="replaceText"
       :confirm-label="t('backup.replaceAction')"
       :cancel-label="t('actions.cancel')"
       danger

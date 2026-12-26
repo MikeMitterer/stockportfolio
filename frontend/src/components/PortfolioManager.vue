@@ -33,7 +33,6 @@ const pendingCurrency = ref<{ id: string; from: string; to: string; rate: FxRate
 )
 const currencyDialog = ref(false)
 const pendingDelete = ref<PortfolioSummary | null>(null)
-const deleteDialog = ref(false)
 const changeDescription = computed(() => {
   const pending = pendingCurrency.value
   if (!pending) return ''
@@ -135,11 +134,6 @@ async function confirmCurrency(): Promise<void> {
   }
 }
 
-function askDelete(entry: PortfolioSummary): void {
-  pendingDelete.value = entry
-  deleteDialog.value = true
-}
-
 async function remove(): Promise<void> {
   if (!pendingDelete.value) return
   busy.value = true
@@ -151,7 +145,7 @@ async function remove(): Promise<void> {
   } catch (cause) {
     error.value = messageOf(cause)
   } finally {
-    deleteDialog.value = false
+    pendingDelete.value = null
     busy.value = false
   }
 }
@@ -174,7 +168,7 @@ function messageOf(cause: unknown): string {
     />
     <!-- Der Umfang gehört in die Rückfrage: „Depot löschen?“ allein sagt nicht, wie viel verloren geht. -->
     <UxConfirmDialog
-      v-model:show="deleteDialog"
+      :show="pendingDelete !== null"
       :title="t('portfolios.deleteTitle', { name: pendingDelete?.name ?? '' })"
       :text="
         t('portfolios.deleteText', {
@@ -187,6 +181,7 @@ function messageOf(cause: unknown): string {
       :cancel-label="t('actions.cancel')"
       danger
       :busy="busy"
+      @update:show="pendingDelete = null"
       @confirm="remove"
     />
     <p class="depots__intro">
@@ -252,7 +247,7 @@ function messageOf(cause: unknown): string {
             type="error"
             :disabled="!canDelete || busy"
             :title="canDelete ? undefined : t('portfolios.lastRemains')"
-            @click="askDelete(entry)"
+            @click="pendingDelete = entry"
           >
             {{ t('actions.delete') }}
           </NButton>

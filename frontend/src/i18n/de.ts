@@ -662,7 +662,10 @@ export const de = {
     replaceNow: 'Jetzt ersetzen',
     replaceTitle: 'Aktuelles Depot ersetzen?',
     replaceText:
-      '„{name}“ mit {positions} und alle Einstellungen werden durch das Backup ersetzt. Das lässt sich nicht rückgängig machen.',
+      '„{name}“ mit {positions}, Tageswerten und Asset-Auswahl sowie alle Einstellungen werden durch das Backup ersetzt.',
+    alsoReplaced:
+      'Auch das vorhandene Depot „{name}“ mit {positions}, Tageswerten und Asset-Auswahl wird mit dem Stand aus dem Backup überschrieben.',
+    irreversible: 'Das lässt sich nicht rückgängig machen.',
     replaceAction: 'Ersetzen',
     saved: 'Backup erstellt: {file}',
     exportFailed: 'Das Backup konnte nicht erstellt werden: {reason}',

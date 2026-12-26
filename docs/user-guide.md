@@ -392,7 +392,10 @@ aller Währungsreihen der Tageswerte. Kurse sind nicht enthalten, die App holt
 sie ohnehin neu.
 
 Beim Wiederherstellen wird die Datei geprüft und ihr Inhalt zuerst angezeigt.
-Nichts wird ohne Bestätigung überschrieben. Der Server übernimmt die
+Nichts wird ohne Bestätigung überschrieben. Das Backup ersetzt das aktive
+Depot und alle Einstellungen. Gibt es das Depot aus der Datei noch als
+weiteres Depot, wird auch dieses überschrieben; Vorschau und Rückfrage nennen
+dann beide. Der Server übernimmt die
 bestätigte Wiederherstellung in einem Schritt. Ältere Backups mit der
 früheren Gruppe `Aktien / ETFs` ordnen ETFs dabei einmalig nach `ETFs` um.
 

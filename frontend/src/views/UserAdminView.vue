@@ -27,7 +27,6 @@ const newRole = ref<'admin' | 'user'>('user')
 const resetPasswords = reactive<Record<string, string>>({})
 const resetAccountId = ref<string | null>(null)
 const pendingDeactivation = ref<PortfolioUser | null>(null)
-const deactivateDialog = ref(false)
 /*
  * Eigener Kennwortwechsel des Admins (T-94): bisheriges Kennwort, neues und
  * dessen Wiederholung. Normale Konten sehen diese Ansicht nicht; der Server
@@ -128,11 +127,6 @@ async function changeOwnPassword(): Promise<void> {
   }
 }
 
-function askDeactivation(user: PortfolioUser): void {
-  pendingDeactivation.value = user
-  deactivateDialog.value = true
-}
-
 async function deactivateUser(): Promise<void> {
   if (!pendingDeactivation.value) return
   busy.value = true
@@ -143,7 +137,7 @@ async function deactivateUser(): Promise<void> {
   } catch (error) {
     reportError(error)
   } finally {
-    deactivateDialog.value = false
+    pendingDeactivation.value = null
     busy.value = false
   }
 }
@@ -262,7 +256,7 @@ onMounted(() => {
                 type="warning"
                 secondary
                 :disabled="busy"
-                @click="askDeactivation(account)"
+                @click="pendingDeactivation = account"
                 >{{ t('auth.deactivate') }}</NButton
               >
             </NSpace>
@@ -381,12 +375,13 @@ onMounted(() => {
 
     <!-- Nicht rot: Es geht nichts verloren, Reaktivieren hebt es auf. -->
     <UxConfirmDialog
-      v-model:show="deactivateDialog"
+      :show="pendingDeactivation !== null"
       :title="t('auth.deactivateTitle', { username: pendingDeactivation?.username ?? '' })"
       :text="t('auth.deactivateText')"
       :confirm-label="t('auth.deactivate')"
       :cancel-label="t('actions.cancel')"
       :busy="busy"
+      @update:show="pendingDeactivation = null"
       @confirm="deactivateUser"
     />
   </div>
