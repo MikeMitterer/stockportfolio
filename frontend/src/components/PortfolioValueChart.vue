@@ -126,8 +126,8 @@ const referenceHint = computed(() => {
 /**
  * Die Linien in der Reihenfolge des Diagramms.
  *
- * Zuerst die, die die Achse trägt: Ihr erster Wert ist der Bezug der
- * Prozentachse, und auf ihn ist auch der Index normiert.
+ * Zuerst die, die die Achse trägt: Auf ihren ersten Wert ist der Index
+ * normiert, und er wäre der Bezug einer Prozentachse.
  */
 const lines = computed<ChartLine[]>(() => {
   const snapshots: ChartLine = {
@@ -151,6 +151,23 @@ const lines = computed<ChartLine[]>(() => {
     axisPoints.value === shownBacktest.value ? [backtest, snapshots] : [snapshots, backtest]
   // Leere Linien stünden sonst in der Legende.
   return [...depot, reference].filter((line) => line.points.length > 0)
+})
+
+/**
+ * Eine Prozentachse gibt es nur, wenn alle Linien beim selben Wert beginnen.
+ *
+ * Sie kennt einen einzigen Bezug, der Tooltip rechnet je Linie ab deren eigenem
+ * Anfang. Rückblick und Tageswerte beginnen meist verschieden: Derselbe Punkt
+ * stünde rechts im Plus und im Tooltip im Minus. Die Veränderung über dem
+ * Diagramm bleibt davon unberührt.
+ */
+const sharedStart = computed(() => {
+  const [first, ...others] = lines.value.map((line) => line.points[0]!.y)
+  // Der normierte Index trifft den Depotwert nur bis auf Rundungsreste.
+  return (
+    first !== undefined &&
+    others.every((start) => Math.abs(start - first) <= Math.abs(first) * 1e-9)
+  )
 })
 
 const { formatAxisValue, formatPercent, formatDate } = useChartFormats(() => [
@@ -246,7 +263,7 @@ const chartLabel = computed(() =>
       :format-axis-value="formatAxisValue"
       :format-date="formatDate"
       :format-percent="formatPercent"
-      percent-axis
+      :percent-axis="sharedStart"
       :change-label="t('history.sinceStart')"
       :legend="shownReference.length > 0"
       :chart-label="chartLabel"
@@ -274,6 +291,11 @@ const chartLabel = computed(() =>
   &__real,
   &__lock {
     display: inline-flex;
+  }
+
+  /* Ein gesperrter Knopf schluckt den Tipp; so erreicht er den Rahmen darum. */
+  &__lock :deep(button) {
+    pointer-events: none;
   }
 
   &__change {

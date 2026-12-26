@@ -83,3 +83,34 @@ describe('Wertverlauf — Ausschnitt „Echt"', () => {
     expect(wrapper.find('.value-chart__real button').attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('Wertverlauf — Prozentachse', () => {
+  const hasPercentAxis = (wrapper: ReturnType<typeof mountChart>) =>
+    wrapper.getComponent(UxLineChart).props('percentAxis')
+
+  it('entfällt, wenn Rückblick und Tageswerte verschieden beginnen', () => {
+    // Rückblick 900 → 959 steigt, die Messung 1000 → 990 fällt: Eine Achse
+    // zeigte am Endpunkt Gewinn, der Tooltip Verlust.
+    const [first, second] = dailyValues(2)
+    const wrapper = mountChart([first!, { ...second!, close: 990 }])
+
+    expect(hasPercentAxis(wrapper)).toBe(false)
+    expect(wrapper.find('.value-chart__change').text()).toMatch(/^[-−]1,0/)
+  })
+
+  it('steht da, solange nur eine Linie gezeichnet wird', async () => {
+    expect(hasPercentAxis(mountChart([]))).toBe(true)
+
+    const wrapper = mountChart(dailyValues(10))
+    await wrapper.find('.value-chart__real button').trigger('click')
+    expect(hasPercentAxis(wrapper)).toBe(true)
+  })
+
+  it('bleibt mit einem Index, der auf der Depotlinie beginnt', async () => {
+    const wrapper = mountChart([])
+    await wrapper.setProps({ reference: { name: 'Index', points: dailyValues(60, 37) } })
+
+    expect(lineWeights(wrapper)).toEqual({ backtest: 'muted', reference: 'dashed' })
+    expect(hasPercentAxis(wrapper)).toBe(true)
+  })
+})

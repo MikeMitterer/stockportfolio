@@ -302,6 +302,8 @@ try {
       fail(measuredLabel, 'mit einem Tageswert nicht gesperrt')
     // Auf dem Telefon öffnet ein Tipp auf den gesperrten Knopf die Erklärung.
     await page.setViewportSize({ width: 390, height: 844 })
+    // Erst nach dem Umbau reagiert der Knopf auf Tippen statt auf Überfahren.
+    await page.waitForTimeout(500)
     const box = await page.locator('.value-chart__lock').boundingBox()
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await page
@@ -332,10 +334,16 @@ try {
       .sort()
       .join()
     if (both !== 'backtest,snapshots') fail(measuredLabel, `Linien vor der Wahl: ${both}`)
+    // Zwei Linien mit verschiedenem Anfang haben keinen gemeinsamen Bezug.
+    const drawsPercent = async () =>
+      (await readCanvasTexts(page, canvas)).some((text) => text.includes('%'))
+    if (await drawsPercent()) fail(measuredLabel, 'Prozentachse trotz verschiedener Anfangswerte')
     if (imageDir) await screenshotChart('value-history-both.png')
     await measuredButton.click()
     const measured = Object.keys(await linesById()).join()
     if (measured !== 'snapshots') fail(measuredLabel, `Linien nach der Wahl: ${measured}`)
+    await page.mouse.move(0, viewport.height - 1)
+    if (!(await drawsPercent())) fail(measuredLabel, 'Prozentachse fehlt bei einer einzigen Linie')
     if (imageDir) await screenshotChart('value-history-measured.png')
     if (passed(measuredLabel))
       console.log(
