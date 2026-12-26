@@ -110,6 +110,26 @@ describe('useApiStatusStore', () => {
     expect(status.error).toBe(i18n.global.t('notify.noClient'))
   })
 
+  it('wartet länger als der eigene Server und nennt danach das Zeitlimit', async () => {
+    vi.useFakeTimers()
+    try {
+      const status = useApiStatusStore()
+      const running = status.check(clientWith(() => new Promise(() => {})))
+
+      // Der eigene Server gibt nach 60 s auf; sein Satz soll noch ankommen.
+      await vi.advanceTimersByTimeAsync(61_000)
+      expect(status.checking).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(5_000)
+      await running
+      expect(status.state).toBe('offline')
+      expect(status.error).toContain('Timeout')
+      expect(status.checking).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('gibt die konfigurierte Adresse unverändert zurück', () => {
     // Sie stammt aus dem .env-File und ist im Container die einzige Stelle,
     // an der sich das angesprochene Backend ablesen lässt.
@@ -169,51 +189,6 @@ describe('useApiStatusStore — ensureChecked', () => {
 })
 
 /**
- * Die Adresse getrennt vom Satz.
- *
- * Im Dialog soll sie anklickbar sein — wer eine falsche Adresse sieht, will
- * sie ausprobieren, statt sie abzutippen. Aus dem fertigen Satz ließe sie sich
- * nur per Regex herausschneiden; sie steht ohnehin im Fehler.
- */
-describe('useApiStatusStore — Adresse des Fehlschlags', () => {
-  it('merkt sich die angefragte Adresse', async () => {
-    const client = clientWith(async () => {
-      throw new ApiError(0, 'Failed to fetch', 'https://falsch.example/health')
-    })
-    const store = useApiStatusStore()
-
-    await store.check(client)
-
-    expect(store.errorUrl).toBe('https://falsch.example/health')
-  })
-
-  it('lässt sie leer, wenn der Fehler keine trägt', async () => {
-    const client = clientWith(async () => {
-      throw new Error('irgendwas')
-    })
-    const store = useApiStatusStore()
-
-    await store.check(client)
-
-    expect(store.errorUrl).toBeNull()
-  })
-
-  it('räumt sie weg, sobald der Dienst wieder antwortet', async () => {
-    const store = useApiStatusStore()
-    await store.check(
-      clientWith(async () => {
-        throw new ApiError(0, 'Failed to fetch', 'https://falsch.example/health')
-      }),
-    )
-    expect(store.errorUrl).not.toBeNull()
-
-    await store.check(clientWith(async () => ({ status: 'ok', version: '1.0' })))
-
-    expect(store.errorUrl).toBeNull()
-  })
-})
-
-/**
  * Was der Review vom 2026-08-20 gefunden hat.
  *
  * Beide Fälle betreffen `ensureChecked` und beide waren von den bisherigen
@@ -252,7 +227,7 @@ describe('useApiStatusStore — ensureChecked neben laufendem check', () => {
     await Promise.all([store.check(client), store.ensureChecked(client)])
 
     expect(store.error).toContain('Failed to fetch')
-    expect(store.errorUrl).toBe('https://x.example/health')
+    expect(store.error).toContain('https://x.example/health')
   })
 
   /**

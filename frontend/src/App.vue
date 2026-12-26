@@ -16,7 +16,7 @@ import {
 import AppStatusBar from '@/components/AppStatusBar.vue'
 import { naiveLocales } from '@/i18n/naiveLocale'
 import AppTopbar from '@/components/AppTopbar.vue'
-import AppApiAlert from '@/components/AppApiAlert.vue'
+import AppOutageNotice from '@/components/AppOutageNotice.vue'
 import { useRelativeTime } from '@/composables/useRelativeTime'
 import { useApiStatusStore } from '@/stores/apiStatus'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -156,7 +156,7 @@ onMounted(() => {
 })
 
 /*
- * Die Meldung dazu steht in `AppApiAlert` — sie braucht den
+ * Die Meldung dazu steht in `AppOutageNotice` — sie braucht den
  * NotificationProvider über sich, und der wird hier erst im Template
  * aufgespannt. Ein `useNotifier()` an dieser Stelle findet ihn nicht und reißt
  * beim Start die ganze Oberfläche mit.
@@ -216,7 +216,7 @@ async function refresh(): Promise<void> {
           -->
           <UxNotificationProvider :max="3">
             <!-- Zeichnet nichts; meldet nur, wenn der Dienst schweigt. -->
-            <AppApiAlert />
+            <AppOutageNotice />
             <!--
               Spaltenlayout, Grundfläche und die Frage, warum `position:
               sticky` allein die Statuszeile nicht unten hält, stehen im

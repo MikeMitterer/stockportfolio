@@ -460,9 +460,9 @@ export const en: MessageSchema = {
     historyFailed: 'Price history could not be loaded',
     assetsFailed: 'Instruments could not be loaded',
     noClient: 'No API client available',
-    apiOfflineTitle: 'Service unreachable',
+    apiOfflineTitle: 'StockInfo unreachable',
     apiOfflineBody:
-      'StockPortfolio gets its prices from a StockInfo instance. That address is not answering — until it is back, the last loaded prices remain in use; their age is shown in the header.',
+      'Until it is back, the last loaded prices remain in use; their age is shown in the header.',
     apiOfflineRetry: 'Check again',
     apiOfflineSettings: 'Go to status page',
     unknownError: 'Unknown error',

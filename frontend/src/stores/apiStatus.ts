@@ -8,30 +8,51 @@
  * angezeigt wird die Adresse, die der Server aus `STOCKINFO_API_URL` nutzt.
  * Sie steht nur hier, damit Statuszeile und Statusseite dieselbe zeigen.
  *
- * Bewusst ein Store und kein Composable: Statuszeile und Einstellungen zeigen
- * denselben Zustand. Zwei Instanzen hätten getrennt geprüft und sich
+ * Die Mechanik — eine Anfrage zur Zeit, Alter des Befunds — kommt aus
+ * `useBackendHealth` im Fundament (T-175). Hier bleibt, was das Paket nicht
+ * kennt: Antwortzeit, gemeldeter Status und der Satz zum Fehler.
+ *
+ * Bewusst ein Store um das Composable: Statuszeile, Meldung und Statusseite
+ * zeigen denselben Zustand. Zwei Instanzen hätten getrennt geprüft und sich
  * widersprechen können.
  */
 
 import { acceptHMRUpdate, defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { consola } from 'consola'
+import { useBackendHealth, type BackendHealthResult, type BackendState } from '@mmit/ux-foundation'
 import { translate } from '@/i18n'
 import { ApiError, describeFailure } from '@/api/stockinfo/errors'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 
-export type ApiState = 'unknown' | 'checking' | 'online' | 'offline'
+/**
+ * Länger als das Zeitlimit des eigenen Servers (`STOCKINFO_TIMEOUT_MS`, 60 s):
+ * Antwortet StockInfo nicht, soll dessen Satz ankommen und nicht der Abbruch
+ * hier. Greifen kann diese Grenze nur, wenn auch der eigene Server hängt.
+ */
+const HEALTH_TIMEOUT_MS = 65_000
 
 export const useApiStatusStore = defineStore('apiStatus', () => {
-  const state = ref<ApiState>('unknown')
   const status = ref<string | null>(null)
-  const version = ref<string | null>(null)
   const latencyMs = ref<number | null>(null)
-  const checkedAt = ref<string | null>(null)
+  const error = ref<string | null>(null)
+  /** Läuft gerade eine Prüfung? `state` behält dabei den letzten Befund. */
+  const checking = ref(false)
   /** StockInfo-Adresse des Servers; `null`, solange sie unbekannt ist. */
   const target = ref<string | null>(null)
   /** Adresse des StockInfo-Dashboards (T-166); `null`, solange sie unbekannt ist. */
   const dashboardTarget = ref<string | null>(null)
+
+  /** Der Client der angestoßenen Prüfung; das Composable kennt keinen. */
+  let activeClient: StockInfoClient | null = null
+
+  const health = useBackendHealth({ check: requestHealth, timeoutMs: HEALTH_TIMEOUT_MS })
+
+  const state = computed<BackendState>(() => health.state.value)
+  const version = computed(() => health.version.value || null)
+  const checkedAt = computed(() =>
+    health.lastChecked.value === null ? null : new Date(health.lastChecked.value).toISOString(),
+  )
 
   /** Legt die vom Server gemeldeten StockInfo-Adressen für die Anzeige ab. */
   function setTarget(value: string | null, dashboard: string | null = null): void {
@@ -39,133 +60,88 @@ export const useApiStatusStore = defineStore('apiStatus', () => {
     dashboardTarget.value = dashboard
   }
 
-  /*
-   * Das gerade laufende Versprechen — kein `ref`, weil es niemand anzeigt.
-   * Es sorgt dafür, dass gleichzeitig startende Ansichten sich denselben
-   * Health-Check teilen, statt je einen eigenen loszuschicken.
-   */
-  let laufenderCheck: Promise<void> | null = null
-  const error = ref<string | null>(null)
+  function recordFailure(reason: string): void {
+    // Alte Werte verwerfen: Sonst stünde ein Status auf der Seite, den gerade
+    // niemand bestätigt.
+    status.value = null
+    error.value = reason
+    consola.warn('status: Health-Check fehlgeschlagen', { reason })
+  }
+
+  /** Die Prüffunktion für `useBackendHealth`; ein Wurf bedeutet „offline“. */
+  async function requestHealth(signal: AbortSignal): Promise<BackendHealthResult> {
+    const client = activeClient
+    if (!client) {
+      recordFailure(translate('notify.noClient'))
+      throw new Error('StockInfoClient fehlt')
+    }
+
+    signal.addEventListener('abort', () =>
+      recordFailure(describeFailure(new ApiError(0, 'Timeout', `${client.url}/health`))),
+    )
+    const started = performance.now()
+    try {
+      const response = await client.health()
+      // Nach dem Abbruch gilt der Befund „offline“; eine späte Antwort ändert ihn nicht.
+      if (signal.aborted) return {}
+      status.value = response.status
+      error.value = null
+      return { version: response.version }
+    } catch (cause) {
+      if (!signal.aborted) recordFailure(describeFailure(cause))
+      throw cause
+    } finally {
+      latencyMs.value = Math.round(performance.now() - started)
+    }
+  }
+
+  /** Hält `checking`, solange die Prüfung läuft — gleich, wer sie angestoßen hat. */
+  async function tracked(check: Promise<BackendState>): Promise<BackendState> {
+    checking.value = true
+    try {
+      return await check
+    } finally {
+      checking.value = false
+    }
+  }
 
   /**
-   * Die Adresse, die nicht geantwortet hat — getrennt vom Satz darüber.
-   *
-   * Damit die Oberfläche sie anklickbar machen kann: Wer eine falsche Adresse
-   * sieht, will sie ausprobieren, statt sie abzutippen. Aus dem fertigen Satz
-   * ließe sie sich nur per Regex herausschneiden.
-   */
-  const errorUrl = ref<string | null>(null)
-
-  /**
-   * Fragt `/health` ab.
+   * Fragt `/health` jetzt ab; läuft schon eine Prüfung, wird sie geteilt.
    *
    * @param client Der injizierte API-Client; `null`, wenn keiner bereitsteht.
    */
   async function check(client: StockInfoClient | null): Promise<void> {
-    /*
-     * Auch der ausdrückliche Aufruf trägt sich ein.
-     *
-     * Vorher tat das nur `ensureChecked`, und zwar für sein eigenes
-     * Versprechen. Beim Start stößt aber `App.vue` den Check an, und die
-     * Ansicht ruft kurz darauf `ensureChecked`: Der Zustand stand dann auf
-     * `checking`, kein Versprechen war hinterlegt — also lief ein zweiter
-     * Health-Check, der `error` und `errorUrl` des ersten zurücksetzte,
-     * während dessen Anfrage noch unterwegs war.
-     */
-    laufenderCheck = fuehreCheckAus(client)
-    try {
-      await laufenderCheck
-    } finally {
-      laufenderCheck = null
-    }
-  }
-
-  /** Der eigentliche Abruf — ohne Buchführung über laufende Prüfungen. */
-  async function fuehreCheckAus(client: StockInfoClient | null): Promise<void> {
-    if (!client) {
-      state.value = 'offline'
-      error.value = translate('notify.noClient')
-      return
-    }
-
-    state.value = 'checking'
-    error.value = null
-    errorUrl.value = null
-    const started = performance.now()
-
-    try {
-      const response = await client.health()
-      latencyMs.value = Math.round(performance.now() - started)
-      status.value = response.status
-      version.value = response.version
-      state.value = 'online'
-      errorUrl.value = null
-    } catch (cause) {
-      latencyMs.value = Math.round(performance.now() - started)
-      // Alte Werte verwerfen: Sonst stünde eine Version auf der Seite, die
-      // gerade niemand bestätigt.
-      status.value = null
-      version.value = null
-      state.value = 'offline'
-      error.value = describeFailure(cause)
-      errorUrl.value = cause instanceof ApiError ? cause.url : null
-      consola.warn('status: Health-Check fehlgeschlagen', { reason: error.value })
-    } finally {
-      checkedAt.value = new Date().toISOString()
-    }
+    if (!checking.value) activeClient = client
+    await tracked(health.checkNow())
   }
 
   /**
-   * Läuft der Dienst? Fragt höchstens einmal und teilt die Antwort.
+   * Läuft der Dienst? Fragt nur, wenn der letzte Befund zu alt ist.
    *
-   * Vorher liefen Health-Check und Kursabruf gleichzeitig los: Wenn die
-   * Ansichten luden, wusste noch niemand, dass der Dienst tot ist — acht
-   * Abrufe liefen in ihre Zeitüberschreitung, und hinterher meldete die App
-   * „8 Kurse fehlen". Zwei Meldungen für eine Ursache, die vorher feststand.
+   * Die Ansichten warten darauf, bevor sie Kurse laden: Gegen einen toten
+   * Dienst kostete das je Position eine Zeitüberschreitung, und hinterher
+   * meldete die App fehlende Kurse für eine Ursache, die vorher feststand.
    *
-   * Das laufende Versprechen wird geteilt, damit gleichzeitig startende
-   * Ansichten nicht je einen eigenen Check auslösen. Ein ausdrückliches
-   * `check()` bleibt davon unberührt — wer nachsieht, will es wirklich wissen.
+   * Ohne Frist gilt der Befund unbegrenzt; mit Frist altert er, sonst bliebe
+   * die App nach einem einzigen `offline` bis zum Sitzungsende dabei.
    *
    * @returns Der Zustand nach der Prüfung; wirft nie.
    */
   async function ensureChecked(
     client: StockInfoClient,
     maxAgeMinutes = Number.POSITIVE_INFINITY,
-  ): Promise<ApiState> {
-    // Läuft schon einer — gleich von wem angestoßen —, wird er abgewartet.
-    if (laufenderCheck) {
-      await laufenderCheck
-      return state.value
-    }
-
-    if (befundGilt(maxAgeMinutes)) return state.value
-
-    await check(client)
-    return state.value
-  }
-
-  /**
-   * Taugt der letzte Befund noch?
-   *
-   * Ohne Frist gilt er unbegrenzt — das ist der Startfall, in dem einmal
-   * geprüft und das Ergebnis geteilt wird. Mit Frist altert er: Sonst bliebe
-   * die App nach einem einzigen `offline` bis zum Sitzungsende dabei, auch
-   * wenn der Dienst längst wieder antwortet. Seit der Health-Check aus der
-   * Statuszeile heraus ist, prüft beim Ansichtswechsel sonst niemand mehr nach.
-   */
-  function befundGilt(maxAgeMinutes: number): boolean {
-    if (state.value !== 'online' && state.value !== 'offline') return false
-    if (!Number.isFinite(maxAgeMinutes)) return true
-    if (maxAgeMinutes <= 0) return false
-
-    const stand = checkedAt.value ? Date.parse(checkedAt.value) : Number.NaN
-    if (Number.isNaN(stand)) return false
-    return Date.now() - stand < maxAgeMinutes * 60_000
+  ): Promise<BackendState> {
+    if (!checking.value) activeClient = client
+    // Frist 0 heißt „immer prüfen“; das Paket hielte einen Befund aus derselben
+    // Millisekunde noch für frisch.
+    return tracked(
+      maxAgeMinutes <= 0 ? health.checkNow() : health.ensureChecked(maxAgeMinutes * 60_000),
+    )
   }
 
   return {
     state,
+    checking,
     status,
     version,
     latencyMs,
@@ -173,7 +149,6 @@ export const useApiStatusStore = defineStore('apiStatus', () => {
     error,
     check,
     ensureChecked,
-    errorUrl,
     target,
     dashboardTarget,
     setTarget,
