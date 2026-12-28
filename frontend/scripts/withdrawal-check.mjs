@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -37,7 +37,12 @@
 //      Kursen zurück, nennt die Herkunft und hält ihn fest; ohne Kurse bleibt
 //      er offen, und ein anderes Depot ändert ihn nicht. Zuletzt wird er
 //      gelöscht.
-//  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
+//  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen; die
+//      Warnung steht auch als Toast da. Dann führt StockInfo zwei Indizes
+//      (untergeschoben, der Teststack hat keine): Die Seite rechnet mit dem
+//      MSCI ACWI statt mit dem gewählten Papier, der Dividendenzuschlag wirkt,
+//      die Wahl des anderen Index übersteht das Neuladen, und sein alter
+//      letzter Kurs wird gemeldet. Ohne Index gilt wieder das Papier.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
 //      Annahmen zu; auch in der englischen Oberfläche.
@@ -92,6 +97,19 @@ function pathYs(path) {
   return [...(path ?? '').matchAll(/[ML]\s*-?[\d.]+\s+(-?[\d.]+)/g)].map((match) =>
     Number(match[1]),
   )
+}
+
+/** Schwankende Monatsschlüsse eines Index, der letzte Kurs `daysAgo` Tage alt. */
+function monthlyCloses({ years, daysAgo }) {
+  const last = new Date(Date.now() - daysAgo * 86_400_000)
+  return Array.from({ length: years * 12 + 1 }, (_, index) => {
+    const back = years * 12 - index
+    const date = back
+      ? new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth() - back + 1, 0))
+      : last
+    const close = 100 * 1.06 ** (index / 12) * (1 + 0.2 * Math.sin(index / 9))
+    return { date: date.toISOString().slice(0, 10), close }
+  })
 }
 
 /** Anfragen an andere Herkünfte als StockPortfolio (Schritt 12). */
@@ -321,9 +339,8 @@ try {
     if (!suggested || suggested === '0') fail(baseLabel, `Vorschlag „${suggested}“`)
 
     // Ohne Basis bittet die Seite um eine Wahl.
-    const resultText = await result.innerText()
-    if (!resultText.includes('Wähle ein Wertpapier'))
-      fail(basisLabel, `Ergebnis ohne Basis: „${resultText.slice(0, 120)}“`)
+    // Erst der geladene Katalog sagt, ob stattdessen ein Index gilt.
+    await result.getByText('Wähle ein Wertpapier').waitFor({ timeout: 20000 })
 
     await chooseBasis(longBasis)
     await page.locator('.withdrawal-kpis').first().waitFor({ timeout: 30000 })
@@ -700,11 +717,104 @@ try {
       { timeout: 20000 },
     )
     if (await page.locator('.withdrawal-kpis').count()) fail(shortLabel, 'Kennzahlen trotzdem da')
+    const toast = page.locator('.n-notification', { hasText: 'Zu wenig Kursdaten' })
+    await toast.waitFor({ timeout: 5000 })
+    if (!(await toast.innerText()).includes(shortBasis))
+      fail(shortLabel, 'Toast nennt das Papier nicht')
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-toast.png') })
     await chooseBasis(longBasis)
     await page.locator('.withdrawal-kpis').first().waitFor({ timeout: 30000 })
     if (passed(shortLabel)) console.log(`OK  ${shortLabel}: ${shortBasis} abgewiesen`)
   } catch (error) {
     fail(shortLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 10 · Index aus StockInfo statt des gewählten Papiers.
+  const indexLabel = 'Index als Renditebasis'
+  try {
+    const { page: indexPage, context } = await openWindow()
+    await signIn(indexPage, credentials, 'admin', credentialsPath)
+    const indexes = [
+      { symbol: '^990100-USD-STRD', name: 'MSCI World', years: 50, daysAgo: 30 },
+      { symbol: '^892400-USD-STRD', name: 'MSCI ACWI', years: 38, daysAgo: 1 },
+    ]
+    await indexPage.route('**/api/stockinfo/instruments', async (route) => {
+      const response = await route.fetch()
+      const papers = await response.json()
+      const listings = indexes.map(({ symbol, name }) => ({
+        ...papers[0],
+        listing_id: symbol,
+        identity: { kind: 'index', index_symbol: symbol },
+        isin: null,
+        symbol,
+        name,
+        type: 'index',
+        currency: 'USD',
+      }))
+      return route.fulfill({ response, json: [...listings, ...papers] })
+    })
+    await indexPage.route('**/api/stockinfo/quote/by-symbol/*/daily*', (route) => {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname)
+      const index = indexes.find(({ symbol }) => path.includes(symbol))
+      return index ? route.fulfill({ json: monthlyCloses(index) }) : route.continue()
+    })
+    const line = indexPage.locator('.withdrawal__basis-line')
+    const reload = async () => {
+      await indexPage.goto(`${origin}/#/withdrawal?view=simulate`)
+      await indexPage.reload()
+      await line.waitFor({ timeout: 30000 })
+    }
+    await reload()
+    const suggested = await line.innerText()
+    if (!suggested.includes('MSCI ACWI') || suggested.includes(longBasis))
+      fail(indexLabel, `Datenbasis „${suggested}“`)
+    if (!suggested.includes('2,0 % Dividendenzuschlag'))
+      fail(indexLabel, `Zuschlag fehlt: „${suggested}“`)
+    if (await indexPage.locator('.withdrawal__outdated').count())
+      fail(indexLabel, 'Kurs von gestern gilt als veraltet')
+    if (imageDir) await indexPage.screenshot({ path: resolve(imageDir, 'withdrawal-index.png') })
+
+    const worst = indexPage.locator('.spread, .withdrawal__course').first()
+    const before = await worst.innerText()
+    const dividend = indexPage.locator('.withdrawal__dividend input')
+    await dividend.fill('0')
+    await dividend.press('Tab')
+    await indexPage.waitForTimeout(500)
+    if ((await line.innerText()).includes('Dividendenzuschlag'))
+      fail(indexLabel, 'Zuschlag 0 wird weiter genannt')
+    if ((await worst.innerText()) === before) fail(indexLabel, 'Zuschlag ändert die Renditen nicht')
+
+    const select = indexPage.locator('.withdrawal__basis .n-base-selection')
+    await select.click()
+    const options = indexPage.locator('.n-base-select-option')
+    await options.first().waitFor({ timeout: 10000 })
+    if ((await options.count()) !== 2) fail(indexLabel, `${await options.count()} statt 2 zur Wahl`)
+    await options.filter({ hasText: 'MSCI World' }).click()
+    // Länger als die Wartezeit vor dem Speichern.
+    await indexPage.waitForTimeout(1000)
+    await reload()
+    const chosen = await line.innerText()
+    if (!chosen.includes('MSCI World')) fail(indexLabel, `nach dem Neuladen „${chosen}“`)
+    const outdated = indexPage.locator('.withdrawal__outdated')
+    if (!(await outdated.count()) || !(await outdated.innerText()).includes('veraltet'))
+      fail(indexLabel, 'veralteter Index wird nicht gemeldet')
+    if (imageDir)
+      await indexPage.screenshot({ path: resolve(imageDir, 'withdrawal-index-outdated.png') })
+
+    // Zurück zum Vorschlag, damit ein zweiter Lauf dieselbe Ausgangslage hat.
+    await select.click()
+    await options.filter({ hasText: 'MSCI ACWI' }).click()
+    await indexPage.waitForTimeout(1000)
+
+    await indexPage.unrouteAll({ behavior: 'wait' })
+    await reload()
+    const fallback = await line.innerText()
+    if (!fallback.includes(longBasis) || fallback.includes('Dividendenzuschlag'))
+      fail(indexLabel, `ohne Index „${fallback}“`)
+    await context.close()
+    if (passed(indexLabel)) console.log(`OK  ${indexLabel}: ${suggested}`)
+  } catch (error) {
+    fail(indexLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
   // 11 · Tablet hoch und quer.

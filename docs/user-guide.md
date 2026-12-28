@@ -308,7 +308,15 @@ und führt mit einem Knopf zu den Einstellungen.
   Alter gilt nur hier; die Lebensdaten in den Einstellungen bleiben gleich.
 - **Renditebasis:** ein Wertpapier aus deinen Assets, Papiere im Depot stehen
   oben in der Liste. Aus seiner Kurshistorie stammen die Renditen der
-  Simulation.
+  Simulation. Führt StockInfo mindestens einen Index, etwa den MSCI ACWI,
+  rechnet die Simulation immer mit einem Index; zur Wahl stehen dann nur
+  Indizes. Dein gewähltes Wertpapier bleibt gespeichert und gilt wieder,
+  sobald es keinen Index mehr gibt.
+- **Dividendenzuschlag:** erscheint nur bei einem Index und kommt auf jede
+  seiner Jahresrenditen. MSCI ACWI und MSCI World enthalten in StockInfo
+  keine Dividenden, dafür sind 2 % vorgeschlagen; für jeden anderen Index 0 %.
+  Enthält ein Index Dividenden schon, wie der DAX, lass den Zuschlag auf 0.
+  Wählst du einen anderen Index, gilt wieder dessen Vorschlag.
 - **x%-Strategie:** Im ersten Jahr wird die Entnahmequote vom Basisbetrag
   entnommen, voreingestellt 4 %. Mit _Jährlich an die Inflation anpassen_
   steigt der Betrag jedes Jahr um die angenommene Inflation (Vorgabe 2 %);
@@ -357,7 +365,9 @@ nominal, also in Geld des jeweiligen Jahres.
 Unter den Kennzahlen steht die Datenbasis: Wertpapier, Zeitraum der
 Kurshistorie und Zahl der Durchläufe. Unter drei Jahren Kurshistorie
 rechnet die Seite nicht. Unter 15 Jahren rechnet sie, warnt aber, weil ein
-voller Zyklus aus Einbruch und Erholung fehlen kann. Fehlen Monate, muss die
+voller Zyklus aus Einbruch und Erholung fehlen kann. In beiden Fällen
+erscheint zusätzlich eine Meldung am Rand des Fensters. Ist der letzte Kurs
+eines Index älter als sieben Tage, warnt die Seite ebenfalls. Fehlen Monate, muss die
 Kurshistorie entsprechend weiter zurückreichen. Notiert das Papier in einer
 anderen Währung als das Depot, sagt ein Hinweis, dass Wechselkursbewegungen
 nicht enthalten sind.

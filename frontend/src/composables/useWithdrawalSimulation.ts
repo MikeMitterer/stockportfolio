@@ -2,8 +2,8 @@
  * View-Model der Entnahmeseite (T-177).
  *
  * Bündelt, was die Seite aus den Stores braucht: Zeitraum aus den
- * Lebensdaten, Basisbetrag (Vorschlag oder überschrieben), Renditebasis und
- * deren Kurshistorie — und rechnet daraus die Simulation. Die Seite zeigt
+ * Lebensdaten, Basisbetrag (Vorschlag oder überschrieben) und Renditebasis
+ * (`useWithdrawalBasis`) — und rechnet daraus die Simulation. Die Seite zeigt
  * nur an und schreibt Eingaben über `useWithdrawalSettings` zurück.
  *
  * Die Renditepfade hängen nur an Geschichte und Zeitraum, nicht an Quote oder
@@ -13,8 +13,8 @@
  */
 import { computed, ref, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
-import { majorCurrency } from '@/domain/fx'
-import { returnHistory, returnSpread, sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
+import { useWithdrawalBasis } from '@/composables/useWithdrawalBasis'
+import { returnSpread, sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
 import {
   ageOn,
   dynamicSpendingStrategy,
@@ -26,12 +26,8 @@ import {
   type WithdrawalOutcome,
   type WithdrawalStrategy,
 } from '@/domain/withdrawal'
-import { useHistoryStore } from '@/stores/history'
-import { useInstrumentsStore } from '@/stores/instruments'
-import { usePortfolioStore } from '@/stores/portfolio'
 import { useSettingsStore } from '@/stores/settings'
-import type { InstrumentSummary } from '@/api/stockinfo/types'
-import type { InstrumentRef, WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
+import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 /** Zahl der Durchläufe: genug für ruhige Perzentile, schnell genug für jede Eingabe. */
 export const RUNS = 2000
@@ -39,21 +35,10 @@ export const RUNS = 2000
 /** Fester Startwert — dieselben Eingaben ergeben dasselbe Bild. */
 const SEED = 177
 
-/** Die Simulation braucht die ganze Geschichte. */
-const HISTORY_PERIOD = 'max' as const
-
 /** Was am Zeitraum fehlt oder nicht passt. */
 export type LifeIssue =
   | { kind: 'missing'; birthDate: boolean; lifeExpectancy: boolean }
   | { kind: 'reached'; age: number; expectancy: number }
-
-/** Eine wählbare Renditebasis aus dem Katalog. */
-export interface BasisOption {
-  value: string
-  label: string
-  held: boolean
-  instrument: InstrumentRef
-}
 
 /** Ergebnis einer Strategie; im Vergleich gibt es zwei über dieselben Pfade. */
 export interface StrategyOutcome {
@@ -73,23 +58,6 @@ export interface StrategyCourse {
   years: TracedYear[]
 }
 
-/** Katalogeintrag als gewähltes Papier; ohne Währung nicht wählbar. */
-function toInstrumentRef(entry: InstrumentSummary): InstrumentRef | null {
-  if (!entry.currency) return null
-  return {
-    isin: entry.isin,
-    symbol: entry.symbol,
-    name: entry.name || entry.symbol,
-    currency: entry.currency,
-  }
-}
-
-/** Dasselbe Papier? ISIN, wenn beide eine haben, sonst das Symbol. */
-function samePaper(a: InstrumentRef, b: InstrumentRef): boolean {
-  if (a.isin && b.isin) return a.isin === b.isin
-  return a.symbol === b.symbol
-}
-
 /**
  * @param withdrawal   Annahmen der Seite, auch noch ungespeicherte.
  * @param adjust       Schreibt geänderte Annahmen.
@@ -105,9 +73,6 @@ export function useWithdrawalSimulation(
   baseCurrency: ComputedRef<string>,
 ) {
   const settingsStore = useSettingsStore()
-  const historyStore = useHistoryStore()
-  const instrumentsStore = useInstrumentsStore()
-  const portfolioStore = usePortfolioStore()
 
   const life = computed(() => settingsStore.settings.life)
 
@@ -149,53 +114,8 @@ export function useWithdrawalSimulation(
   const baseOverridden = computed(() => withdrawal.value.baseAmount !== null)
   const baseAmount = computed(() => withdrawal.value.baseAmount ?? total.value)
 
-  /** Papiere im Depot zuerst — dort sucht man zuerst. */
-  const basisOptions = computed<BasisOption[]>(() => {
-    const heldKeys = new Set(
-      portfolioStore.positions
-        .filter((position) => position.group !== 'cash')
-        .map((position) => position.isin ?? position.symbol),
-    )
-    return instrumentsStore.instruments
-      .map((entry) => {
-        const instrument = toInstrumentRef(entry)
-        if (!instrument) return null
-        return {
-          value: entry.listing_id,
-          label: `${instrument.name} · ${entry.symbol}`,
-          held: heldKeys.has(entry.isin ?? entry.symbol),
-          instrument,
-        }
-      })
-      .filter((option): option is BasisOption => option !== null)
-      .sort((a, b) => Number(b.held) - Number(a.held) || a.label.localeCompare(b.label))
-  })
-
-  /** Eintrag der Auswahlliste zur gespeicherten Basis. */
-  const selectedOption = computed(() => {
-    const basis = withdrawal.value.basis
-    if (!basis) return null
-    return (
-      basisOptions.value.find(
-        (option) =>
-          option.instrument.symbol === basis.symbol && samePaper(option.instrument, basis),
-      ) ??
-      basisOptions.value.find((option) => samePaper(option.instrument, basis)) ??
-      null
-    )
-  })
-
-  const series = computed(() =>
-    withdrawal.value.basis ? historyStore.get(withdrawal.value.basis, HISTORY_PERIOD) : null,
-  )
-
-  const history = computed(() => (series.value ? returnHistory(series.value.points) : null))
-
-  /** Notiert die Basis in anderer Währung als das Depot? */
-  const currencyMismatch = computed(() => {
-    const basis = withdrawal.value.basis
-    return !!basis && majorCurrency(basis.currency) !== baseCurrency.value
-  })
+  const returnBasis = useWithdrawalBasis(withdrawal, adjust, client, baseCurrency)
+  const { history } = returnBasis
 
   const paths = computed(() => {
     if (!history.value || horizon.value <= 0) return []
@@ -254,37 +174,17 @@ export function useWithdrawalSimulation(
     }))
   })
 
-  /** Lädt die Kurshistorie der gewählten Basis. */
-  async function loadHistory(): Promise<void> {
-    const basis = withdrawal.value.basis
-    if (!basis) return
-    await historyStore.ensure(client, basis, HISTORY_PERIOD)
-  }
-
-  /** Wählt eine Basis aus der Liste und lädt ihre Geschichte. */
-  async function chooseBasis(value: string | null): Promise<void> {
-    const option = basisOptions.value.find((entry) => entry.value === value)
-    adjust({ basis: option?.instrument ?? null })
-    await loadHistory()
-  }
-
   return {
+    ...returnBasis,
     startAge,
     endAge,
     lifeIssue,
     horizon,
     baseAmount,
     baseOverridden,
-    basisOptions,
-    selectedOption,
-    series,
-    history,
-    currencyMismatch,
     outcomes,
     spread,
     course,
     courses,
-    loadHistory,
-    chooseBasis,
   }
 }

@@ -34,3 +34,28 @@ export function splitIndexPositions(
     dropped: positions.filter(isIndexPosition),
   }
 }
+
+/**
+ * Kursindizes ohne Dividenden, in der Reihenfolge des Vorschlags (T-189).
+ *
+ * Ob eine Reihe Dividenden enthält, sagt StockInfo nur in seinem Vertrag, nicht
+ * in der Antwort. MSCI ACWI steht vorn, weil er Schwellenländer einschließt.
+ */
+const PRICE_INDEXES = ['^892400-USD-STRD', '^990100-USD-STRD']
+
+/** Übliche Dividendenrendite eines Weltindex in Prozent. */
+const WORLD_DIVIDEND_PERCENT = 2
+
+/** Rang eines Index im Vorschlag; kleiner ist besser. */
+export function indexRank(symbol: string): number {
+  const rank = PRICE_INDEXES.indexOf(symbol)
+  return rank === -1 ? PRICE_INDEXES.length : rank
+}
+
+/**
+ * Vorgeschlagener Dividendenzuschlag. Ein unbekannter Index bekommt keinen:
+ * Enthält er Dividenden schon, wie der DAX, zählten sie sonst doppelt.
+ */
+export function suggestedDividendPercent(symbol: string): number {
+  return PRICE_INDEXES.includes(symbol) ? WORLD_DIVIDEND_PERCENT : 0
+}

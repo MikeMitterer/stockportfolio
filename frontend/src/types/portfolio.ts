@@ -258,8 +258,12 @@ export interface WithdrawalPlan {
 
 /** Annahmen der Entnahme-Simulation samt Entnahmeplan. */
 export interface WithdrawalSettings extends WithdrawalRules {
-  /** Papier, aus dessen Kurshistorie die Renditen gezogen werden. */
+  /** Papier, aus dessen Kurshistorie die Renditen stammen, solange StockInfo keinen Index führt. */
   basis: InstrumentRef | null
+  /** Gewählter Index; `null` heißt: der vorgeschlagene (T-189). */
+  indexBasis: InstrumentRef | null
+  /** Dividendenzuschlag auf Indexrenditen in Prozent; `null` heißt: Vorschlag je Index. */
+  dividendPercent: number | null
   /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
   baseAmount: number | null
   /** Gezeigte Strategie oder der Vergleich beider. */
