@@ -1,25 +1,32 @@
 /**
  * Hinweise an „Dieses Jahr“ der Entnahmeseite (T-188).
  *
- * Rechnet der Plan mit einem aufgezeichneten Januarwert, weicht die Karte vom
- * Dashboard ab; dann nennt sie Herkunft und heutigen Wert. Reicht das Depot
- * nicht für den geplanten Betrag, steht statt einer Grenze der Depotwert da.
+ * Der Plan rechnet mit dem Stand vom Januar. Hat die App ihn nicht
+ * aufgezeichnet, entsteht er aus Januarkursen und heutigem Bestand. Beides
+ * weicht vom Dashboard ab; die Karte nennt deshalb Herkunft und heutigen Wert.
+ * Reicht das Depot nicht für den geplanten Betrag, steht statt einer Grenze
+ * der Depotwert da.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { deleteDB } from 'idb'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
+import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
+import { closeDb, DB_NAME } from '@/db/schema'
+import { emptyPortfolio } from '@/db/seed'
+import type { RebalancingResult } from '@/domain/rebalancing'
+import type { HistoryPoint } from '@/domain/sparkline'
 import { i18n, type AppLocale } from '@/i18n'
-import type { WithdrawalPlanEntry, WithdrawalSettings } from '@/types/portfolio'
+import { usePortfolioStore } from '@/stores/portfolio'
+import type { Position, WithdrawalPlanEntry, WithdrawalSettings } from '@/types/portfolio'
 
 const year = new Date().getFullYear()
+const recorded = vi.hoisted(() => ({ points: [] as { date: string; close: number }[] }))
 
 vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
 vi.mock('@/stores/valueHistory', () => ({
-  useValueHistoryStore: () => ({
-    ensure: async () => undefined,
-    snapshotLine: [{ date: `${new Date().getFullYear()}-01-05`, close: 440_000 }],
-  }),
+  useValueHistoryStore: () => ({ ensure: async () => undefined, snapshotLine: recorded.points }),
 }))
 
 const rules = {
@@ -31,47 +38,131 @@ const rules = {
   floorPercent: 2.5,
 }
 
-function render(locale: AppLocale, years: WithdrawalPlanEntry[] = []) {
+const positions: Position[] = [
+  { symbol: 'AAA', units: 1000 },
+  { symbol: 'BBB', units: 500 },
+].map(({ symbol, units }) => ({
+  id: symbol,
+  isin: null,
+  symbol,
+  displayName: symbol,
+  kind: 'etf',
+  group: 'stocks',
+  units,
+  targetPercent: 50,
+  enabled: true,
+}))
+
+/** Heute sind beide Papiere zusammen 700.000 wert. */
+const valuation = {
+  total: 700_000,
+  rows: positions.map((position) => ({
+    position,
+    isActive: true,
+    baseCurrency: 'EUR',
+    quote: { currency: 'EUR' },
+    marketValue: 350_000,
+  })),
+} as unknown as RebalancingResult
+
+/** Kurse zum Jahresanfang: 1000 × 300 + 500 × 200 = 400.000. */
+const histories: Record<string, HistoryPoint[]> = {
+  AAA: [
+    { date: `${year}-01-02`, close: 300 },
+    { date: `${year}-02-02`, close: 350 },
+  ],
+  BBB: [
+    { date: `${year}-01-02`, close: 200 },
+    { date: `${year}-02-02`, close: 700 },
+  ],
+}
+
+async function render(
+  locale: AppLocale,
+  years: WithdrawalPlanEntry[] = [],
+  papers: Record<string, HistoryPoint[]> = {},
+) {
   i18n.global.locale.value = locale
-  setActivePinia(createPinia())
+  const portfolio = usePortfolioStore()
+  portfolio.portfolio = emptyPortfolio('Test', 'EUR')
+  portfolio.portfolio.positions.push(...positions)
+  const client = {
+    getDailyHistoryBySymbol: async (symbol: string) => papers[symbol] ?? [],
+  } as unknown as StockInfoClient
   const withdrawal = {
     ...rules,
     plan: { startYear: year - 1, startAmount: 500_000, rules, years },
   } as WithdrawalSettings
-  return mount(WithdrawalPlanPanel, {
+  const wrapper = mount(WithdrawalPlanPanel, {
     props: {
       withdrawal,
-      total: 700_000,
+      valuation,
       currency: 'EUR',
       formatMoney: (value: number) => String(Math.round(value)),
     },
+    global: { provide: { [STOCK_INFO_CLIENT as symbol]: client } },
   })
+  // IndexedDB und Abrufe laufen über mehrere Umläufe.
+  for (let round = 0; round < 20; round += 1) {
+    await new Promise((done) => setTimeout(done, 0))
+    await flushPromises()
+  }
+  return wrapper
 }
 
+beforeEach(async () => {
+  setActivePinia(createPinia())
+  recorded.points = []
+  await closeDb()
+  await deleteDB(DB_NAME)
+})
+
 const initialLocale = i18n.global.locale.value
-afterEach(() => {
+afterEach(async () => {
   i18n.global.locale.value = initialLocale
+  await closeDb()
 })
 
 describe('Depotwert vor der Entnahme', () => {
   it.each<[AppLocale, string]>([
     ['de', 'Stand vom Januar, heute 700000'],
     ['en', 'As of January, today 700000'],
-  ])('nennt auf %s die Herkunft eines Januarwerts', (locale, expected) => {
-    const card = render(locale).get('.plan__value')
+  ])('nimmt auf %s den aufgezeichneten Januarwert und nennt ihn', async (locale, expected) => {
+    recorded.points = [{ date: `${year}-01-05`, close: 440_000 }]
+    const card = (await render(locale, [], histories)).get('.plan__value')
     expect(card.text()).toContain('440000')
     expect(card.text()).toContain(expected)
   })
 
-  it('nennt keine Herkunft bei einem eingetragenen Wert', () => {
-    const card = render('de', [{ year, value: 450_000, withdrawn: null }]).get('.plan__value')
+  it.each<[AppLocale, string]>([
+    ['de', 'aus Januarkursen und heutigem Bestand, heute 700000'],
+    ['en', 'from January prices and today’s holdings, today 700000'],
+  ])('rechnet ihn auf %s ohne Aufzeichnung zurück', async (locale, expected) => {
+    // Nur ein Tageswert vom Sommer: Die App war im Januar nicht offen.
+    recorded.points = [{ date: `${year}-07-01`, close: 650_000 }]
+    const panel = await render(locale, [], histories)
+    expect(panel.get('.plan__value').text()).toContain('400000')
+    expect(panel.get('.plan__value').text()).toContain(expected)
+    // Ziel 4 % von 400.000 = 16.000; Untergrenze 20.000 × 1,02 × 0,975.
+    expect(panel.get('.plan__dynamic').text()).toContain('19890')
+  })
+
+  it('nimmt den heutigen Wert, wenn der Kursverlauf eines Papiers fehlt', async () => {
+    const card = (await render('de', [], { AAA: histories.AAA! })).get('.plan__value')
+    expect(card.text()).toContain('700000')
+    expect(card.text()).not.toContain('Januar')
+  })
+
+  it('nennt keine Herkunft bei einem eingetragenen Wert', async () => {
+    const entered = [{ year, value: 450_000, withdrawn: null }]
+    const card = (await render('de', entered, histories)).get('.plan__value')
     expect(card.text()).toContain('450000')
-    expect(card.text()).not.toContain('Stand vom Januar')
+    expect(card.text()).not.toContain('Januar')
   })
 })
 
-it('erklärt einen vom Depotwert gedeckelten Betrag', () => {
-  const panel = render('de', [{ year, value: 10_000, withdrawn: null }])
+it('erklärt einen vom Depotwert gedeckelten Betrag', async () => {
+  const panel = await render('de', [{ year, value: 10_000, withdrawn: null }])
   expect(panel.get('.plan__dynamic').text()).toContain('10000')
   expect(panel.get('.plan__limit').text()).toContain('nur noch 10000')
   expect(panel.get('.plan__cell-dynamic').text()).toContain('ganzer Depotwert')

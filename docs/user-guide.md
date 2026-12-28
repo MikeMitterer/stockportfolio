@@ -258,12 +258,14 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 
 - **Startjahr und Startbetrag:** Der Startbetrag ist der Depotwert vor der
   ersten Entnahme.
-- **Depotwert je Jahr:** Für das laufende Jahr gilt der aktuelle Depotwert,
-  außer die App hat im Januar einen Wert aufgezeichnet. Für frühere Jahre
-  verwendet sie ebenfalls den ersten aufgezeichneten Januarwert. Rechnet das
-  laufende Jahr mit einem Januarwert, steht das neben dem Depotwert, zusammen
-  mit dem heutigen. Du kannst jeden Wert überschreiben. Mehr als der Depotwert
-  eines Jahres ist nie möglich.
+- **Depotwert je Jahr:** Ab dem zweiten Jahr gilt der Stand vom Januar, auch
+  wenn du die App erst später öffnest. Hat sie damals keinen Tageswert
+  aufgezeichnet, rechnet sie ihn aus den Januarkursen und deinem heutigen
+  Bestand. Neben dem Depotwert steht, woher er kommt und wie hoch er heute
+  ist. Hast du seither gekauft, verkauft oder entnommen, überschreibe ihn.
+  Fehlen die Januarkurse oder liegen Papiere in fremder Währung im Depot,
+  gilt für das laufende Jahr der heutige Wert.
+- **Obergrenze:** Mehr als der Depotwert eines Jahres ist nie möglich.
 - **Tatsächlich entnommen:** Daran misst Dynamic Spending im Folgejahr die
   Grenzen. Ohne Eintrag gilt der mögliche Betrag. Trägst du eine Entnahme
   ein, hält der Plan auch den gezeigten Depotwert dieses Jahres fest.

@@ -859,6 +859,7 @@ export const de = {
     limitCeiling:
       'Bei Dynamic Spending greift die Obergrenze: Ohne sie wären es {target}. Der Betrag steigt nur so weit, wie die Regel es zulässt.',
     valueRecorded: 'Stand vom Januar, heute {today}',
+    valueComputed: 'aus Januarkursen und heutigem Bestand, heute {today}',
     limitValue:
       'Dynamic Spending sähe mehr vor, im Depot sind aber nur noch {value}. Mehr lässt sich nicht entnehmen.',
     limitNone: 'Bei Dynamic Spending greift keine Grenze: Der Betrag ist {rate} des Depotwerts.',
@@ -886,7 +887,7 @@ export const de = {
     tagCeiling: 'Obergrenze',
     tagValue: 'ganzer Depotwert',
     planHint:
-      'Trage ein, was du wirklich entnommen hast: Daran misst Dynamic Spending im Folgejahr die Grenzen. Ohne Eintrag gilt der mögliche Betrag. Fehlende Depotwerte ergänzt die App aus aufgezeichneten Januarwerten.',
+      'Trage ein, was du wirklich entnommen hast: Daran misst Dynamic Spending im Folgejahr die Grenzen. Ohne Eintrag gilt der mögliche Betrag. Fehlende Depotwerte ergänzt die App mit dem Stand vom Januar; ohne Aufzeichnung rechnet sie ihn aus den damaligen Kursen und dem heutigen Bestand.',
     planRemove: 'Plan löschen',
     planRemoveTitle: 'Entnahmeplan löschen?',
     planRemoveText: 'Startjahr, Startbetrag und alle eingetragenen Jahre gehen verloren.',

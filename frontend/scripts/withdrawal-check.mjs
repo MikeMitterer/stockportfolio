@@ -33,7 +33,8 @@
 //   9. Dieses Jahr: ohne Plan der Betrag, als begänne die Entnahme heute. Mit
 //      Plan stimmen die Beträge an beiden Grenzen, bei fast leerem Depot und
 //      nach einer abweichenden Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
-//      übernommen werden. Zuletzt wird er gelöscht.
+//      übernommen werden. Ohne Aufzeichnung rechnet er den Januarwert aus den
+//      Kursen zurück und nennt die Herkunft. Zuletzt wird er gelöscht.
 //  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
@@ -564,6 +565,31 @@ try {
     await fillNumber(plan.locator('.plan__start-year input'), String(year - 1))
     await fillNumber(plan.locator('.plan__start-amount input'), '500000')
     if ((await page.locator('.plan__row').count()) !== 2) fail(planLabel, 'nicht zwei Planjahre')
+
+    // Januarwert ohne Aufzeichnung: Die Testkurse beginnen erst im Herbst, der
+    // zweite Browser bekommt deshalb je Papier einen Januarkurs dazu.
+    await page.waitForLoadState('networkidle')
+    const summer = await openWindow()
+    await summer.page.route(/\/api\/stockinfo\/quote\/.*\/daily\?period=max/, async (route) => {
+      const response = await route.fetch()
+      const points = await response.json()
+      const january = { ...points[0], date: `${year}-01-02`, close: points[0].close / 2 }
+      const later = points.filter((point) => point.date > january.date)
+      await route.fulfill({ response, json: [january, ...later] })
+    })
+    await signIn(summer.page, credentials, 'admin', credentialsPath)
+    await summer.page.goto(`${origin}/#/withdrawal`)
+    const valueCard = summer.page.locator('.plan__value')
+    await valueCard.getByText('Januar').waitFor({ timeout: 20000 })
+    const shownValue = await valueCard.locator('.kpi__value').innerText()
+    const valueOrigin = await valueCard.locator('.kpi__hint').innerText()
+    if (!valueOrigin.includes('heute') || valueOrigin.endsWith(shownValue.trim()))
+      fail(planLabel, `Januarwert „${shownValue}“, Herkunft „${valueOrigin}“`)
+    if (imageDir)
+      await summer.page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-plan-january.png') })
+    await summer.context.close()
 
     await fillNumber(cell(year, 'value'), '400000')
     await expectAmounts('Einbruch', '20.400', '19.890')

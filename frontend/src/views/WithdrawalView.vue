@@ -205,7 +205,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
     <WithdrawalPlanPanel
       v-if="area === 'current'"
       :withdrawal="withdrawal"
-      :total="total"
+      :valuation="valuation"
       :currency="baseCurrency"
       :format-money="formatMoney"
       @change="adjust"

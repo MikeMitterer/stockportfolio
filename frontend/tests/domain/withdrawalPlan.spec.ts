@@ -89,14 +89,20 @@ describe('Entnahmeplan', () => {
     expect(next.limit).toBe('floor')
   })
 
-  it('kennzeichnet nur Depotwerte aus der Aufzeichnung', () => {
+  it('nimmt eingetragene, dann aufgezeichnete, dann zurückgerechnete Januarwerte', () => {
     const years = [{ year: 2026, value: 480_000, withdrawn: null }]
     const recorded = new Map([
       [2026, 470_000],
       [2027, 490_000],
     ])
-    const rows = planYears(plan({ years }), 2028, 500_000, recorded)
-    expect(rows.map((row) => row.recorded)).toEqual([false, false, true, false])
+    const computed = new Map([
+      [2026, 1],
+      [2027, 2],
+      [2028, 495_000],
+    ])
+    const rows = planYears(plan({ years }), 2028, 500_000, recorded, computed)
+    expect(rows.map((row) => row.value)).toEqual([500_000, 480_000, 490_000, 495_000])
+    expect(rows.map((row) => row.january)).toEqual([null, null, 'recorded', 'computed'])
   })
 
   it('hat vor dem Startjahr keine Jahre', () => {

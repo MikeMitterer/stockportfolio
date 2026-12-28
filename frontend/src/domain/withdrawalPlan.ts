@@ -15,13 +15,16 @@ import {
   type WithdrawalStrategy,
 } from './withdrawal'
 
+/** Aufgezeichneter Tageswert oder Rückrechnung aus Kursen und heutigem Bestand. */
+export type JanuarySource = 'recorded' | 'computed'
+
 /** Ein Jahr des Plans. */
 export interface PlanYear {
   year: number
   /** Depotwert vor der Entnahme; `null`, wenn ihn niemand kennt. */
   value: number | null
-  /** Stammt der Depotwert aus den aufgezeichneten Januarwerten? */
-  recorded: boolean
+  /** Herkunft eines Januarwerts; `null` bei eingetragenem oder heutigem Wert. */
+  january: JanuarySource | null
   /** Möglicher Betrag der x%-Strategie. */
   fixed: number
   /** Möglicher Betrag nach Dynamic Spending; `null` ohne Depotwert. */
@@ -55,33 +58,37 @@ function fixedRule(rules: WithdrawalRules): WithdrawalStrategy {
  * @param plan         Entnahmeplan.
  * @param currentYear  Laufendes Kalenderjahr.
  * @param currentValue Depotwert heute.
- * @param recorded     Aufgezeichnete Depotwerte je Jahr, falls keiner eingetragen ist.
+ * @param recorded     Aufgezeichnete Januarwerte je Jahr, falls keiner eingetragen ist.
+ * @param computed     Zurückgerechnete Januarwerte je Jahr, falls keiner aufgezeichnet ist.
  */
 export function planYears(
   plan: WithdrawalPlan,
   currentYear: number,
   currentValue: number,
   recorded: ReadonlyMap<number, number> = new Map(),
+  computed: ReadonlyMap<number, number> = new Map(),
 ): PlanYear[] {
   const { rules, startYear, startAmount: base } = plan
   const inflation = rules.inflationPercent / 100
   const fixedStrategy = fixedRule(rules)
   const entries = new Map(plan.years.map((entry) => [entry.year, entry]))
 
-  const valueOf = (year: number): Pick<PlanYear, 'value' | 'recorded'> => {
-    if (year === startYear) return { value: base, recorded: false }
+  const valueOf = (year: number): Pick<PlanYear, 'value' | 'january'> => {
+    if (year === startYear) return { value: base, january: null }
     const entered = entries.get(year)?.value ?? null
-    if (entered !== null) return { value: entered, recorded: false }
-    const january = recorded.get(year) ?? null
-    if (january !== null) return { value: january, recorded: true }
-    return { value: year === currentYear ? currentValue : null, recorded: false }
+    if (entered !== null) return { value: entered, january: null }
+    const measured = recorded.get(year)
+    if (measured !== undefined) return { value: measured, january: 'recorded' }
+    const derived = computed.get(year)
+    if (derived !== undefined) return { value: derived, january: 'computed' }
+    return { value: year === currentYear ? currentValue : null, january: null }
   }
 
   const rows: PlanYear[] = []
   let fixedPrevious: number | null = null
   let dynamicPrevious: number | null = null
   for (let year = startYear; year <= currentYear; year += 1) {
-    const { value, recorded: fromRecord } = valueOf(year)
+    const { value, january } = valueOf(year)
     const withdrawn = entries.get(year)?.withdrawn ?? null
     const fixed: number = fixedStrategy({
       year: year - startYear,
@@ -96,7 +103,7 @@ export function planYears(
     rows.push({
       year,
       value,
-      recorded: fromRecord,
+      january,
       fixed: Math.min(fixed, available),
       dynamic: step && Math.min(step.amount, available),
       limit: step && (step.amount > available ? 'value' : step.limit),
@@ -111,7 +118,7 @@ export function planYears(
 }
 
 /**
- * Erster aufgezeichneter Depotwert je Jahr, sofern er aus dem Januar stammt.
+ * Erster Depotwert je Jahr, sofern er aus dem Januar stammt.
  *
  * Ein Wert vom Sommer wäre kein Stand zu Jahresbeginn; dann bleibt das Jahr
  * offen, statt still mit einem falschen Zeitpunkt zu rechnen.

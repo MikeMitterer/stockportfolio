@@ -6,18 +6,20 @@
  * Braucht weder Lebensdaten noch eine Renditebasis: Gerechnet wird mit den
  * tatsächlichen Depotwerten, nicht mit einer Simulation.
  */
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NAlert, NButton, NCard, NInputNumber } from 'naive-ui'
 import { UxConfirmDialog } from '@mmit/ux-foundation'
+import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import KpiCard from '@/components/KpiCard.vue'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
 import { percent, percentSigned } from '@/domain/formatters'
+import type { RebalancingResult } from '@/domain/rebalancing'
 import type { WithdrawalSettings } from '@/types/portfolio'
 
 const props = defineProps<{
   withdrawal: WithdrawalSettings
-  total: number
+  valuation: RebalancingResult | null
   currency: string
   formatMoney: (value: number) => string
 }>()
@@ -28,6 +30,7 @@ const { t } = useI18n()
 
 const {
   currentYear,
+  total,
   plan,
   rules,
   years,
@@ -42,8 +45,9 @@ const {
 } = useWithdrawalPlan(
   computed(() => props.withdrawal),
   (changes) => emit('change', changes),
-  computed(() => props.total),
+  computed(() => props.valuation),
   computed(() => props.currency),
+  inject<StockInfoClient | null>(STOCK_INFO_CLIENT, null),
 )
 
 const removing = ref(false)
@@ -78,6 +82,11 @@ const limitTags = {
   value: 'withdrawal.tagValue',
 } as const
 
+const januaryNotes = {
+  recorded: 'withdrawal.valueRecorded',
+  computed: 'withdrawal.valueComputed',
+} as const
+
 /**
  * Veränderung zum Vorjahr und, bei einem Januarwert, dessen Herkunft: Er weicht
  * sonst ohne Erklärung vom Dashboard ab.
@@ -88,8 +97,8 @@ const valueHint = computed(() => {
   const parts: string[] = []
   if (before && now)
     parts.push(t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) }))
-  if (current.value?.recorded)
-    parts.push(t('withdrawal.valueRecorded', { today: props.formatMoney(props.total) }))
+  if (current.value?.january)
+    parts.push(t(januaryNotes[current.value.january], { today: props.formatMoney(total.value) }))
   return parts.join(' · ') || undefined
 })
 

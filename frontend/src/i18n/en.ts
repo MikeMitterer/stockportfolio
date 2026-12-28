@@ -833,6 +833,7 @@ export const en: MessageSchema = {
     limitCeiling:
       'Dynamic Spending hits the ceiling: without it, the amount would be {target}. It only rises as far as the rule allows.',
     valueRecorded: 'As of January, today {today}',
+    valueComputed: 'from January prices and today’s holdings, today {today}',
     limitValue:
       'Dynamic Spending would allow more, but only {value} is left in the portfolio. You cannot withdraw more than that.',
     limitNone: 'Dynamic Spending hits no limit: the amount is {rate} of the portfolio value.',
@@ -860,7 +861,7 @@ export const en: MessageSchema = {
     tagCeiling: 'Ceiling',
     tagValue: 'Entire portfolio',
     planHint:
-      'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies. The app fills missing portfolio values from recorded January values.',
+      'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies. The app fills missing portfolio values with the value as of January; without a recorded one, it calculates it from the prices back then and today’s holdings.',
     planRemove: 'Delete plan',
     planRemoveTitle: 'Delete the withdrawal plan?',
     planRemoveText: 'Start year, starting amount and all entered years will be lost.',
