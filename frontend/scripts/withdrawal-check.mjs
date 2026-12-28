@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-208).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -12,7 +12,7 @@
 //      nach dem Neuladen und in einem zweiten, frisch angemeldeten Browser
 //      noch da.
 //   4. Der Basisbetrag schlägt den Depotwert vor; ein überschriebener Betrag
-//      gilt (erste Entnahme 4 % davon), „Depotwert übernehmen“ stellt den
+//      gilt (erste Entnahme 4 % davon), das Symbol „Depotwert übernehmen“ stellt den
 //      Vorschlag wieder her.
 //   5. Ohne Renditebasis bittet die Seite um eine Wahl; mit der Langreihe
 //      erscheinen Kennzahlen, Datenbasis und beide Banddiagramme, ohne Warnung
@@ -30,7 +30,7 @@
 //      und verschiedene Entnahmen, kennzeichnet die Jahre an der Untergrenze
 //      und erklärt sie als Text, zeigt Depotwert und tatsächliche Quote
 //      (Tastatur, Tooltip und Text), die Schwankung der Basis steht dabei, und
-//      das nicht modale Fenster der Annahmen steht neben dem Ergebnis,
+//      das nicht modale Fenster „Parameter“ steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
 //      „Neu auslosen“ ändert Verlauf, Kennzahlen und Bänder, eine Quote danach
 //      nur die Entnahme; nach dem Neuladen steht die erste Auslosung da.
@@ -62,9 +62,9 @@
 //      Die Datenbasis nennt den kürzeren Zeitraum ab 1995 und die D-Mark als
 //      Ersatz. Ohne Wechselkurse ändern sich die Renditen, und der Hinweis auf
 //      fehlende Wechselkursbewegungen erscheint.
-//  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
-//      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
-//      Annahmen zu; auch in der englischen Oberfläche. Antippen zeigt im
+//  11. Tablet hoch und quer: Parameter neben dem Ergebnis, Eingaben wirken.
+//      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster
+//      „Parameter“ zu; auch in der englischen Oberfläche. Antippen zeigt im
 //      einzelnen Verlauf das Jahr unter dem Finger, und es bleibt stehen.
 //  12. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
@@ -202,9 +202,9 @@ try {
     await page.waitForTimeout(500)
   }
 
-  /** Das Fenster verdeckt weder Ergebnis noch Kopfzeile, und jede Annahme ist erreichbar. */
+  /** Das Fenster verdeckt weder Ergebnis noch Kopfzeile, und jeder Parameter ist erreichbar. */
   async function expectBeside(label, where) {
-    const panel = await page.locator('.withdrawal__assumptions').boundingBox()
+    const panel = await page.locator('.withdrawal__parameters').boundingBox()
     const beside = await result.boundingBox()
     if (beside.x + beside.width > panel.x) fail(label, `${where}: Fenster verdeckt das Ergebnis`)
     const topbar = await page.locator('.ux-topbar').boundingBox()
@@ -397,8 +397,26 @@ try {
     if (!first.includes('20.000')) fail(baseLabel, `erste Entnahme „${first}“ statt 20.000`)
     if (imageDir)
       await page.locator('.withdrawal').screenshot({ path: resolve(imageDir, 'withdrawal.png') })
-    await restore.click()
+    // Das Symbol steht rechts neben der Beschriftung und nennt sich im Tooltip.
+    const caption = await base.locator('.settings__label').boundingBox()
+    const icon = await restore.boundingBox()
+    const middle = icon.y + icon.height / 2
+    if (
+      icon.x < caption.x + caption.width ||
+      middle < caption.y ||
+      middle > caption.y + caption.height
+    )
+      fail(baseLabel, 'Symbol steht nicht rechts neben der Beschriftung')
+    if ((await restore.innerText()).trim()) fail(baseLabel, 'Knopf zeigt Text statt Symbol')
+    if ((await restore.getAttribute('title')) !== 'Depotwert übernehmen')
+      fail(baseLabel, 'Symbol ohne Tooltip')
+    const inputTop = (await base.locator('input').boundingBox()).y
+    if (imageDir) await base.screenshot({ path: resolve(imageDir, 'withdrawal-base.png') })
+    await restore.focus()
+    await page.keyboard.press('Enter')
     await page.waitForTimeout(300)
+    if (Math.abs((await base.locator('input').boundingBox()).y - inputTop) > 0.5)
+      fail(baseLabel, 'Feld springt, wenn das Symbol verschwindet')
     if (!(await base.innerText()).includes('Vorschlag: aktueller Depotwert'))
       fail(baseLabel, 'Vorschlag nicht wiederhergestellt')
     if ((await base.locator('input').inputValue()) !== suggested)
@@ -588,17 +606,24 @@ try {
     // Das Fenster steht rechts neben dem Ergebnis, bleibt beim Scrollen da und
     // gibt den Platz frei, wenn es geschlossen wird.
     await expectBeside(courseLabel, '1440 px')
-    const panel = page.locator('.withdrawal__assumptions')
+    const panel = page.locator('.withdrawal__parameters')
     const before = await result.boundingBox()
+    await panel.getByText('Parameter', { exact: true }).waitFor({ timeout: 5000 })
+    await page.getByRole('button', { name: 'Parameter ausblenden' }).waitFor({ timeout: 5000 })
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await page.waitForTimeout(300)
     if ((await panel.boundingBox()).y > 100) fail(courseLabel, 'Fenster scrollt mit der Seite weg')
     await page.evaluate(() => window.scrollTo(0, 0))
-    await panel.getByRole('button', { name: 'Schließen' }).click()
+    const close = panel.getByRole('button', { name: 'Schließen' })
+    if ((await close.innerText()).trim() || (await close.getAttribute('title')) !== 'Schließen')
+      fail(courseLabel, 'Schließen ist kein Symbol mit Tooltip')
+    await close.focus()
+    await page.keyboard.press('Enter')
+    await panel.waitFor({ state: 'detached', timeout: 5000 })
     if (await panel.count()) fail(courseLabel, 'Fenster schließt nicht')
     if ((await result.boundingBox()).width <= before.width)
       fail(courseLabel, 'Ergebnis nutzt den frei gewordenen Platz nicht')
-    await page.getByRole('button', { name: 'Annahmen anzeigen' }).click()
+    await page.getByRole('button', { name: 'Parameter anzeigen' }).click()
     await panel.waitFor({ timeout: 5000 })
     if (imageDir)
       await page
@@ -610,7 +635,7 @@ try {
     fail(courseLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // Durchläufe neu auslosen (T-205).
+  // Durchläufe neu auslosen (T-205, T-207).
   const redrawLabel = 'Neu auslosen'
   try {
     const drawing = async () => {
@@ -631,6 +656,11 @@ try {
     const rate = page.locator('.strategy__rate input')
     const first = await drawing()
     const button = page.getByRole('button', { name: 'Neu auslosen', exact: true })
+    if (
+      (await button.innerText()).trim() ||
+      (await button.getAttribute('title')) !== 'Neu auslosen'
+    )
+      fail(redrawLabel, 'Knopf ist kein Symbol mit Tooltip')
     await button.focus()
     await page.keyboard.press('Enter')
     const second = await drawing()
@@ -644,7 +674,11 @@ try {
 
     await fillNumber(rate, '5')
     const changed = await drawing()
-    if (changed.bars !== second.bars) fail(redrawLabel, 'geänderte Quote zieht neue Börsenjahre')
+    if (changed.bars !== second.bars) {
+      const back = changed.bars === first.bars ? ', die Seite zeigt wieder die erste Auslosung' : ''
+      fail(redrawLabel, `geänderte Quote ändert die Börsenjahre${back}`)
+      console.log(second.bars.slice(0, 600), '\n---\n', changed.bars.slice(0, 600))
+    }
     if (changed.course === second.course) fail(redrawLabel, 'geänderte Quote wirkt nicht')
     await fillNumber(rate, '4')
     await page.waitForTimeout(600)
@@ -1239,7 +1273,7 @@ try {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     if (overflow > 0) fail(mobileLabel, `${overflow} px waagrechtes Scrollen`)
-    if (await page.locator('.withdrawal__assumptions').count())
+    if (await page.locator('.withdrawal__parameters').count())
       fail(mobileLabel, 'Fenster verdeckt das Ergebnis schon beim Öffnen')
     if (imageDir)
       await page
@@ -1269,7 +1303,6 @@ try {
     for (const [query, heading, ready] of [
       ['', 'Possible withdrawal', '.plan__history'],
       ['?view=simulate', 'A single course', '.withdrawal__course'],
-      ['?view=simulate', 'Draw again', '.withdrawal__course-notes'],
       ['?view=simulate', 'Simulation', '.withdrawal__floor-reason'],
     ]) {
       await english.page.goto(`${origin}/#/withdrawal${query}`)
@@ -1301,10 +1334,17 @@ try {
           .screenshot({ path: resolve(imageDir, 'withdrawal-course-mobile.png') })
       }
     }
+    if (!(await english.page.getByRole('button', { name: 'Draw again', exact: true }).count()))
+      fail(mobileLabel, 'EN: „Draw again“ fehlt')
     // Klappköpfe sind mit dem Finger auch am Rand zu treffen (T-203).
     const heads = english.page.locator('.withdrawal__outcome .section__toggle')
-    await english.page.locator('[aria-controls="withdrawal-assumptions"]').tap()
-    const groupHeads = english.page.locator('.withdrawal__assumptions .section__toggle')
+    await english.page.getByRole('button', { name: 'Show parameters' }).tap()
+    await english.page.getByRole('button', { name: 'Hide parameters' }).waitFor({ timeout: 5000 })
+    await english.page
+      .locator('.withdrawal__parameters')
+      .getByText('Parameters', { exact: true })
+      .waitFor({ timeout: 5000 })
+    const groupHeads = english.page.locator('.withdrawal__parameters .section__toggle')
     for (const [locator, content] of [
       [groupHeads, '.withdrawal__base'],
       [heads, '.withdrawal-kpis'],
@@ -1337,7 +1377,10 @@ try {
           path: resolve(imageDir, `withdrawal-heads-${content.slice(1)}.png`),
         })
       if (locator === groupHeads)
-        await english.page.locator('.withdrawal__assumptions').getByText('Close').tap()
+        await english.page
+          .locator('.withdrawal__parameters')
+          .getByRole('button', { name: 'Close' })
+          .tap()
     }
     await english.context.close()
     if (passed(mobileLabel))
