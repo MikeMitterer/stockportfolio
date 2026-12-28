@@ -1207,8 +1207,47 @@ try {
           .screenshot({ path: resolve(imageDir, 'withdrawal-course-mobile.png') })
       }
     }
+    // Klappköpfe sind mit dem Finger auch am Rand zu treffen (T-203).
+    const heads = english.page.locator('.withdrawal__outcome .section__toggle')
+    await english.page.locator('[aria-controls="withdrawal-assumptions"]').tap()
+    const groupHeads = english.page.locator('.withdrawal__assumptions .section__toggle')
+    for (const [locator, content] of [
+      [groupHeads, '.withdrawal__base'],
+      [heads, '.withdrawal-kpis'],
+    ]) {
+      await locator.first().waitFor({ timeout: 10000 })
+      for (const head of await locator.all()) {
+        const { height } = await head.boundingBox()
+        if (height < 44)
+          fail(mobileLabel, `Klappkopf „${await head.innerText()}“: ${height} px hoch`)
+      }
+      const first = locator.first()
+      const body = english.page.locator(content).first()
+      for (const [y, open] of [
+        [2, false],
+        [42, true],
+      ]) {
+        await first.tap({ position: { x: 60, y } })
+        await english.page.waitForTimeout(200)
+        if ((await body.isVisible()) !== open)
+          fail(mobileLabel, `Tippen bei ${y} px klappt „${await first.innerText()}“ nicht`)
+      }
+      // Zugeklappte Köpfe liegen am engsten; ihre Trefferflächen überlappen nicht.
+      for (const head of await locator.all()) await head.tap()
+      const boxes = await Promise.all((await locator.all()).map((head) => head.boundingBox()))
+      for (const [index, box] of boxes.slice(1).entries())
+        if (box.y < boxes[index].y + boxes[index].height - 0.5)
+          fail(mobileLabel, `Klappköpfe ${index + 1} und ${index + 2} überlappen`)
+      if (imageDir)
+        await english.page.screenshot({
+          path: resolve(imageDir, `withdrawal-heads-${content.slice(1)}.png`),
+        })
+      if (locator === groupHeads)
+        await english.page.locator('.withdrawal__assumptions').getByText('Close').tap()
+    }
     await english.context.close()
-    if (passed(mobileLabel)) console.log(`OK  ${mobileLabel}: kein waagrechtes Scrollen`)
+    if (passed(mobileLabel))
+      console.log(`OK  ${mobileLabel}: kein waagrechtes Scrollen, Klappköpfe mit dem Finger`)
   } catch (error) {
     fail(mobileLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }

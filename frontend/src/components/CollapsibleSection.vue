@@ -61,6 +61,12 @@ const bodyId = useId()
 
     width: 100%;
     text-align: left;
+
+    /* Für Finger 44 px hoch; der Außenabstand gleicht aus, die Karte wächst kaum. */
+    @media (any-pointer: coarse) {
+      min-height: 44px;
+      margin-block: calc(-1 * var(--space-3));
+    }
   }
 
   &__body {
