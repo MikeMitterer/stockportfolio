@@ -8,7 +8,7 @@ Leere Abschnitte heißen „noch nicht entschieden“; „keine“ ist eine Ents
 
 ## Sensible Daten
 
-- **Geburtsdatum** (_Einstellungen → Lebensdaten_, für die Seite „Entnahme“):
+- **Geburtsdatum** (_Einstellungen → Entnahme_, für die Seite „Entnahme“):
   eine personenbezogene Angabe. Es liegt mit den übrigen Einstellungen je
   Konto in der SQLite-Datenbank der Konto-API, erreicht über den Live-Abgleich
   nur Browser desselben Kontos und steht in jedem JSON-Backup. An StockInfo
