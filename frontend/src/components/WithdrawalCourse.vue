@@ -7,8 +7,9 @@ import { useI18n } from 'vue-i18n'
 import { NButton, NRadio, NRadioGroup, NSpace } from 'naive-ui'
 import { UxIcon } from '@mmit/ux-foundation'
 import WithdrawalCourseChart, { type CourseSeries } from '@/components/WithdrawalCourseChart.vue'
-import type { CourseKey } from '@/composables/useWithdrawalSimulation'
-import { percent, percentSigned } from '@/domain/formatters'
+import { RUNS, type CourseKey } from '@/composables/useWithdrawalSimulation'
+import { integer, percent, percentSigned } from '@/domain/formatters'
+import { BLOCK_YEARS } from '@/domain/montecarlo'
 import { withdrawalShare, type AmountLimit } from '@/domain/withdrawal'
 import { numberRanges } from '@/domain/withdrawalPlan'
 import type { WithdrawalRules } from '@/types/portfolio'
@@ -27,6 +28,13 @@ const emit = defineEmits<{ redraw: [] }>()
 const course = defineModel<CourseKey>('course', { required: true })
 
 const { t } = useI18n()
+
+/** Zur Wahl stehende Verläufe und was sie zeigen (T-210). */
+const kinds: Record<CourseKey, { label: string; meaning: string }> = {
+  poor: { label: 'withdrawal.coursePoor', meaning: 'withdrawal.coursePoorMeans' },
+  middle: { label: 'withdrawal.courseMiddle', meaning: 'withdrawal.courseMiddleMeans' },
+  good: { label: 'withdrawal.courseGood', meaning: 'withdrawal.courseGoodMeans' },
+}
 
 const limitNotes = {
   ceiling: 'withdrawal.courseCeiling',
@@ -87,13 +95,20 @@ const courseNotes = computed(() =>
 
 <template>
   <div class="withdrawal__course">
-    <p class="course__note">{{ t('withdrawal.courseIntro') }}</p>
+    <p class="course__note withdrawal__method">
+      {{ t('withdrawal.method', { block: BLOCK_YEARS, runs: integer(RUNS) }) }}
+    </p>
+    <ul class="course__note course__kinds">
+      <li v-for="(texts, key) in kinds" :key="key">
+        <strong>{{ t(texts.label) }}:</strong> {{ t(texts.meaning) }}
+      </li>
+    </ul>
     <div class="course__choice">
       <NRadioGroup v-model:value="course" :aria-label="t('withdrawal.courseHeading')">
         <NSpace>
-          <NRadio value="poor">{{ t('withdrawal.coursePoor') }}</NRadio>
-          <NRadio value="middle">{{ t('withdrawal.courseMiddle') }}</NRadio>
-          <NRadio value="good">{{ t('withdrawal.courseGood') }}</NRadio>
+          <NRadio v-for="(texts, key) in kinds" :key="key" :value="key">
+            {{ t(texts.label) }}
+          </NRadio>
         </NSpace>
       </NRadioGroup>
       <NButton
@@ -124,6 +139,11 @@ const courseNotes = computed(() =>
   margin: 0;
 
   @include muted(var(--font-sm));
+}
+
+.course__kinds {
+  padding: 0;
+  list-style: none;
 }
 
 .course__choice {

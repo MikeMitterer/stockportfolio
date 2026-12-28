@@ -1,25 +1,35 @@
 <script setup lang="ts">
 /**
  * Ein einzelner Verlauf der Entnahme (T-188): oben die Börsenrendite jedes
- * Jahres als Säule, darunter je Strategie der Depotwert und die Entnahme. Erst
- * der Depotwert erklärt, warum eine Grenze jahrelang greift (T-202).
+ * Jahres als Säule, darunter je Strategie der Depotwert als Fläche und die
+ * Entnahme als Linie darüber. Erst der Depotwert erklärt, warum eine Grenze
+ * jahrelang greift (T-202). Beide haben eine eigene Achse ab null: links der
+ * Depotwert, rechts die Entnahme, die sonst am Boden klebte (T-210).
  *
  * Die Banddiagramme zeigen Perzentile über alle Durchläufe; die Schwankung
  * einzelner Jahre mittelt sich darin weg. Hier ist sie zu sehen, samt dem, was
  * eine Strategie daraus macht. Farbe trennt nie allein: Verluste hängen unter
- * der Nulllinie, die zweite Strategie ist gestrichelt. Dreiecke auf der Linie
+ * der Nulllinie, die zweite Strategie ist gestrichelt und ihre Fläche schraffiert. Dreiecke auf der Linie
  * zeigen Jahre, in denen eine Grenze den Betrag bestimmt hat (T-200).
  *
  * Bedienbar wie ein Schieberegler über die Jahre: Die Pfeiltasten wählen das
  * Jahr, und ein Screenreader liest dieselben Angaben wie im Tooltip.
  */
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BandTone } from '@/components/WithdrawalBandChart.vue'
+import WithdrawalCourseLegend from '@/components/WithdrawalCourseLegend.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
-import { edgeAnchor, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
-import { money, percent, percentInt, percentSigned } from '@/domain/formatters'
-import { withdrawalShare, type SpendingLimit, type TracedYear } from '@/domain/withdrawal'
+import {
+  alignedTicks,
+  edgeAnchor,
+  indexAtRatio,
+  limitMark,
+  niceTicks,
+  tickIndices,
+} from '@/domain/chart'
+import { integer, money, percent, percentInt, percentSigned } from '@/domain/formatters'
+import { withdrawalShare, type TracedYear } from '@/domain/withdrawal'
 
 /** Verlauf einer Strategie. */
 export interface CourseSeries {
@@ -36,28 +46,29 @@ const props = defineProps<{ title: string; series: CourseSeries[]; currency: str
 const { t } = useI18n()
 
 const RETURNS = { top: 22, height: 90 }
-const VALUES = { top: 148, height: 110 }
-const AMOUNTS = { top: 294, height: 130 }
+const AMOUNTS = { top: 148, height: 220 }
 const HEIGHT = AMOUNTS.top + AMOUNTS.height + 26
-const MARGIN = { left: 84, right: 16 }
+const WIDE_MARGIN = { left: 84, right: 72 }
+/** Schmal stehen die Beträge ohne Währung da; sie steht dann bei der Achse. */
+const NARROW_MARGIN = { left: 60, right: 48 }
 const LABEL_GAP = 10
 /** Abstand der Überschrift einer Fläche von deren Oberkante. */
 const CAPTION_GAP = 10
-/** Halbe Breite der Dreiecke auf der Linie. */
-const MARK_SIZE = 4
 /** Darunter gilt das Diagramm als schmal, etwa am Telefon. */
 const NARROW_WIDTH = 520
 
 const container = useTemplateRef<HTMLElement>('container')
 const width = useElementWidth(container)
-const plotWidth = computed(() => Math.max(1, width.value - MARGIN.left - MARGIN.right))
+const narrow = computed(() => width.value < NARROW_WIDTH)
+const margin = computed(() => (narrow.value ? NARROW_MARGIN : WIDE_MARGIN))
+const plotWidth = computed(() => Math.max(1, width.value - margin.value.left - margin.value.right))
 
 /** Die Börsenjahre sind für alle Strategien dieselben. */
 const years = computed(() => props.series[0]?.years ?? [])
 const slot = computed(() => plotWidth.value / Math.max(1, years.value.length))
 
 /** Mitte der Spalte eines Jahres. */
-const x = (index: number): number => MARGIN.left + (index + 0.5) * slot.value
+const x = (index: number): number => margin.value.left + (index + 0.5) * slot.value
 
 function scale(ticks: number[], area: { top: number; height: number }) {
   const min = ticks[0] ?? 0
@@ -88,35 +99,29 @@ const bars = computed(() =>
   }),
 )
 
-/** Eine Fläche mit Geldbeträgen: eigene Achse und eine Linie je Strategie. */
-function moneyArea(field: 'value' | 'withdrawal', area: { top: number; height: number }) {
-  const values = props.series.flatMap((entry) => entry.years.map((year) => year[field]))
-  const ticks = niceTicks(0, Math.max(1, ...values), 3)
-  const y = scale(ticks, area)
-  const lines = props.series.map(({ tone, years: traced }) => ({
-    tone,
-    path: traced
-      .map(
-        (year, index) =>
-          `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)} ${y(year[field]).toFixed(1)}`,
-      )
-      .join(' '),
-  }))
-  return { field, area, ticks, y, lines }
-}
+const highest = (field: 'value' | 'withdrawal') =>
+  Math.max(1, ...props.series.flatMap((entry) => entry.years.map((year) => year[field])))
 
-const valueArea = computed(() => moneyArea('value', VALUES))
-const amountArea = computed(() => moneyArea('withdrawal', AMOUNTS))
-const captions = {
-  value: 'withdrawal.chartValue',
-  withdrawal: 'withdrawal.chartWithdrawal',
-} as const
+const valueTicks = computed(() => niceTicks(0, highest('value'), 4))
+const amountTicks = computed(() => alignedTicks(highest('withdrawal'), valueTicks.value.length - 1))
+const valueY = computed(() => scale(valueTicks.value, AMOUNTS))
+const amountY = computed(() => scale(amountTicks.value, AMOUNTS))
 
-/** Dreieck mit der Spitze zur Grenze: nach oben Obergrenze, nach unten Untergrenze. */
-function limitMark(limit: SpendingLimit, centerX: number, centerY: number): string {
-  const tip = limit === 'ceiling' ? -MARK_SIZE : MARK_SIZE
-  return `M${centerX} ${centerY + tip}l${MARK_SIZE} ${-1.75 * tip}h${-2 * MARK_SIZE}z`
-}
+const curves = computed(() =>
+  props.series.map(({ tone, years: traced }) => {
+    const path = (y: (year: TracedYear) => number) =>
+      `M${traced.map((year, index) => `${x(index).toFixed(1)} ${y(year).toFixed(1)}`).join(' L')}`
+    const edge = path((year) => valueY.value(year.value))
+    const bottom = AMOUNTS.top + AMOUNTS.height
+    return {
+      tone,
+      edge,
+      area: `${edge} L${x(traced.length - 1).toFixed(1)} ${bottom} L${x(0).toFixed(1)} ${bottom} Z`,
+      line: path((year) => amountY.value(year.withdrawal)),
+    }
+  }),
+)
+const hatchId = useId()
 
 const marks = computed(() =>
   props.series.flatMap((entry) =>
@@ -126,7 +131,7 @@ const marks = computed(() =>
             {
               id: `${entry.tone}-${age}`,
               limit,
-              path: limitMark(limit, x(index), amountArea.value.y(withdrawal)),
+              path: limitMark(limit, x(index), amountY.value(withdrawal)),
             },
           ]
         : [],
@@ -139,19 +144,16 @@ const shownLimits = computed(() =>
     marks.value.some((mark) => mark.limit === limit),
   ),
 )
-const legendLabels = {
-  ceiling: 'withdrawal.legendCeiling',
-  floor: 'withdrawal.legendFloor',
-} as const
 const limitTags = {
   ceiling: 'withdrawal.tagCeiling',
   floor: 'withdrawal.tagFloor',
   value: 'withdrawal.tagValue',
 } as const
 
-const narrow = computed(() => width.value < NARROW_WIDTH)
 const timeTicks = computed(() => tickIndices(years.value.length, narrow.value ? 4 : 6))
 const formatMoney = (value: number) => money(value, props.currency)
+const axisAmount = (value: number) => (narrow.value ? integer(value) : formatMoney(value))
+const axisTitle = (key: string) => (narrow.value ? `${t(key)} (${props.currency})` : t(key))
 
 /** Gezeigtes Jahr, über Zeiger oder Tastatur gewählt. */
 const selected = ref<number | null>(null)
@@ -159,7 +161,7 @@ const selected = ref<number | null>(null)
 function onMove(event: PointerEvent): void {
   const box = (event.currentTarget as SVGElement).getBoundingClientRect()
   const span = Math.max(1, plotWidth.value - slot.value)
-  const ratio = (event.clientX - box.left - MARGIN.left - slot.value / 2) / span
+  const ratio = (event.clientX - box.left - margin.value.left - slot.value / 2) / span
   selected.value = indexAtRatio(ratio, years.value.length)
 }
 
@@ -258,19 +260,19 @@ const tooltipStyle = computed(() => {
         @pointerleave="onLeave"
         @pointercancel="selected = null"
       >
-        <text :x="MARGIN.left" :y="RETURNS.top - CAPTION_GAP" class="course-chart__axis">
+        <text :x="margin.left" :y="RETURNS.top - CAPTION_GAP" class="course-chart__axis">
           {{ t('withdrawal.chartReturn') }}
         </text>
         <g v-for="tick in returnTicks" :key="`return-${tick}`">
           <line
-            :x1="MARGIN.left"
-            :x2="MARGIN.left + plotWidth"
+            :x1="margin.left"
+            :x2="margin.left + plotWidth"
             :y1="returnY(tick)"
             :y2="returnY(tick)"
             :class="['course-chart__grid', { 'course-chart__grid--zero': tick === 0 }]"
           />
           <text
-            :x="MARGIN.left - LABEL_GAP"
+            :x="margin.left - LABEL_GAP"
             :y="returnY(tick) + 3"
             text-anchor="end"
             class="course-chart__axis"
@@ -288,38 +290,74 @@ const tooltipStyle = computed(() => {
           :class="['course-chart__bar', { 'course-chart__bar--loss': bar.loss }]"
         />
 
-        <g v-for="{ field, area, ticks, y, lines } in [valueArea, amountArea]" :key="field">
-          <text :x="MARGIN.left" :y="area.top - CAPTION_GAP" class="course-chart__axis">
-            {{ t(captions[field]) }}
+        <defs>
+          <pattern
+            :id="hatchId"
+            width="6"
+            height="6"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <line x1="0" x2="0" y1="0" y2="6" class="course-chart__hatch" />
+          </pattern>
+        </defs>
+        <text
+          :x="narrow ? LABEL_GAP : margin.left"
+          :y="AMOUNTS.top - CAPTION_GAP"
+          class="course-chart__axis"
+        >
+          {{ axisTitle('withdrawal.axisValue') }}
+        </text>
+        <text
+          :x="narrow ? width - LABEL_GAP : margin.left + plotWidth"
+          :y="AMOUNTS.top - CAPTION_GAP"
+          text-anchor="end"
+          class="course-chart__axis"
+        >
+          {{ axisTitle('withdrawal.axisWithdrawal') }}
+        </text>
+        <g v-for="(tick, index) in valueTicks" :key="`value-${tick}`">
+          <line
+            :x1="margin.left"
+            :x2="margin.left + plotWidth"
+            :y1="valueY(tick)"
+            :y2="valueY(tick)"
+            class="course-chart__grid"
+          />
+          <text
+            :x="margin.left - LABEL_GAP"
+            :y="valueY(tick) + 3"
+            text-anchor="end"
+            class="course-chart__axis"
+          >
+            {{ axisAmount(tick) }}
           </text>
-          <g v-for="tick in ticks" :key="tick">
-            <line
-              :x1="MARGIN.left"
-              :x2="MARGIN.left + plotWidth"
-              :y1="y(tick)"
-              :y2="y(tick)"
-              class="course-chart__grid"
-            />
-            <text
-              :x="MARGIN.left - LABEL_GAP"
-              :y="y(tick) + 3"
-              text-anchor="end"
-              class="course-chart__axis"
-            >
-              {{ formatMoney(tick) }}
-            </text>
-          </g>
+          <text
+            :x="margin.left + plotWidth + LABEL_GAP"
+            :y="valueY(tick) + 3"
+            class="course-chart__axis"
+          >
+            {{ axisAmount(amountTicks[index]!) }}
+          </text>
+        </g>
+        <!-- Erst alle Flächen, dann alle Linien: Keine Fläche verdeckt eine Entnahme. -->
+        <g v-for="curve in curves" :key="`area-${curve.tone}`">
           <path
-            v-for="line in lines"
-            :key="line.tone"
-            :d="line.path"
-            :class="[
-              'course-chart__line',
-              `course-chart__line--${line.tone}`,
-              `course-chart__line--${field}`,
-            ]"
+            :d="curve.area"
+            :class="['course-chart__area', `course-chart__area--${curve.tone}`]"
+          />
+          <path v-if="curve.tone === 'secondary'" :d="curve.area" :fill="`url(#${hatchId})`" />
+          <path
+            :d="curve.edge"
+            :class="['course-chart__edge', `course-chart__edge--${curve.tone}`]"
           />
         </g>
+        <path
+          v-for="curve in curves"
+          :key="`line-${curve.tone}`"
+          :d="curve.line"
+          :class="['course-chart__line', `course-chart__line--${curve.tone}`]"
+        />
         <path
           v-for="mark in marks"
           :key="mark.id"
@@ -362,25 +400,7 @@ const tooltipStyle = computed(() => {
       </div>
     </div>
 
-    <ul class="course-chart__legend">
-      <li class="course-chart__legend-item">
-        <span class="course-chart__patch" />
-        {{ t('withdrawal.legendReturn') }}
-      </li>
-      <li v-for="entry in series" :key="entry.label" class="course-chart__legend-item">
-        <span :class="['course-chart__swatch', `course-chart__swatch--${entry.tone}`]" />
-        {{ t('withdrawal.legendWithdrawal', { strategy: entry.label }) }}
-      </li>
-      <li v-for="limit in shownLimits" :key="limit" class="course-chart__legend-item">
-        <svg width="10" height="10" aria-hidden="true">
-          <path
-            :d="limitMark(limit, 5, limit === 'ceiling' ? 5.5 : 4.5)"
-            :class="['course-chart__mark', `course-chart__mark--${limit}`]"
-          />
-        </svg>
-        {{ t(legendLabels[limit]) }}
-      </li>
-    </ul>
+    <WithdrawalCourseLegend :series="series" :limits="shownLimits" />
   </figure>
 </template>
 
@@ -410,6 +430,34 @@ const tooltipStyle = computed(() => {
     }
   }
 
+  &__area {
+    &--primary {
+      fill: token(--accent, 0.18);
+    }
+
+    &--secondary {
+      fill: token(--text-secondary, 0.1);
+    }
+  }
+
+  &__hatch {
+    stroke: token(--text-secondary, 0.35);
+    stroke-width: 1.5;
+  }
+
+  &__edge {
+    fill: none;
+    stroke-width: 1;
+
+    &--primary {
+      stroke: token(--accent, 0.45);
+    }
+
+    &--secondary {
+      stroke: token(--text-secondary, 0.45);
+    }
+  }
+
   &__line {
     fill: none;
     stroke-width: 2;
@@ -432,21 +480,6 @@ const tooltipStyle = computed(() => {
     &--floor {
       fill: token(--status-out);
     }
-  }
-
-  &__swatch {
-    width: 1.25rem;
-    border-top: 2px solid token(--accent);
-
-    &--secondary {
-      border-top: 2px dashed token(--text-secondary);
-    }
-  }
-
-  &__patch {
-    width: 0.625rem;
-    height: 0.625rem;
-    background: linear-gradient(token(--status-ok) 50%, token(--status-out) 50%);
   }
 
   &__tip {
