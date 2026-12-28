@@ -325,11 +325,15 @@ export STOCKPORTFOLIO_DATA_DIR
 # Mit DEV_STOCKINFO=remote startet kein StockInfo; dann gilt STOCKINFO_API_URL (T-148).
 # Die Statusseite verlinkt das StockInfo-Dashboard (T-166): lokal dessen eigener Port, remote
 # STOCKINFO_DASHBOARD_URL oder ohne sie die API-Adresse (scripts/dev-stack.sh --address dashboard).
+# Eine veraltete Einrichtung holt dev-up nach, sonst fehlen im Browser Exporte neuerer Pakete
+# (T-198). Erst nach der Portprüfung und nicht als Vorbedingung: Läuft der Dev-Stack schon,
+# tauschte npm ci ihm sonst node_modules unter den Füßen aus.
 .PHONY: dev-up dev-down
 dev-up: require-tools ## App, Konto-API und StockInfo laufen im Hintergrund (Overmind)
 	@command -v overmind >/dev/null || { echo "  ✗ overmind fehlt; overmind und tmux installieren." >&2; exit 1; }
 	@command -v tmux >/dev/null || { echo "  ✗ tmux fehlt; tmux installieren." >&2; exit 1; }
 	@dev-ports --check
+	@$(MAKE) --no-print-directory require-setup
 	@scripts/dev-stack.sh --up
 	@ADDRESS=$$(scripts/dev-stack.sh --address) && \
 		DASHBOARD=$$(scripts/dev-stack.sh --address dashboard) && \
