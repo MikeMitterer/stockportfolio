@@ -162,6 +162,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
     key: strategy,
     label: strategyName(strategy),
     tone: STRATEGY_TONES[strategy],
+    targetPercent: strategy === 'dynamic' ? withdrawal.value.dynamicRatePercent : null,
     years,
   })),
 )

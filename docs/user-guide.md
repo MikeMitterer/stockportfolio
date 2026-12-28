@@ -371,8 +371,8 @@ nominal, also in Geld des jeweiligen Jahres.
   Median.
 - _Spanne der Jahresentnahme_: vom niedrigsten 10. bis zum höchsten 90.
   Perzentil aller Jahre.
-- _Ein einzelner Verlauf_: die Börsenrendite jedes Jahres und darunter, was
-  jede Strategie in diesem Jahr entnimmt. _Schlecht_, _Mittel_ und _Gut_
+- _Ein einzelner Verlauf_: die Börsenrendite jedes Jahres, darunter je
+  Strategie der Depotwert zu Jahresbeginn und die Entnahme. _Schlecht_, _Mittel_ und _Gut_
   stehen für das 10., 50. und 90. Perzentil aller Durchläufe, geordnet nach
   der Entnahme, die ein Verlauf bis zum Ende trägt. Hier siehst du, wie
   Schwankungen auf Dynamic Spending wirken; die Bänder darunter glätten sie.
@@ -380,7 +380,9 @@ nominal, also in Geld des jeweiligen Jahres.
   den Betrag bestimmt hat; darunter stehen dieselben Jahre als Text. An der
   Untergrenze kann die Entnahme auch in guten Börsenjahren sinken: Mit 2 %
   Inflation und 2,5 % Untergrenze sind es 0,55 % im Jahr, solange die Quote
-  vom Depotwert weniger ergibt.
+  vom Depotwert weniger ergibt. Zeigst oder tippst du auf ein Jahr, siehst du, welcher
+  Anteil des Depotwerts entnommen wird und welche Quote das Ziel ist. Mit der
+  Tastatur wählst du das Jahr über die Pfeiltasten.
 - _Schwankung der Renditebasis_: Volatilität, beste und schlechteste zwölf
   Monate und der Anteil der Zeiträume mit Verlust.
 - Zwei Diagramme für Depotwert und Entnahme je Alter. Die Fläche zeigt, wo

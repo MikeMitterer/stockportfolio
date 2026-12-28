@@ -265,6 +265,11 @@ export interface TracedYear {
   limit: AmountLimit | null
 }
 
+/** Entnahme als Anteil am Depotwert in Prozent; `null`, wenn das Depot aufgebraucht ist. */
+export function withdrawalShare({ value, withdrawal }: TracedYear): number | null {
+  return value > 0 ? (withdrawal / value) * 100 : null
+}
+
 /** Rechnet eine Strategie über einen einzelnen Pfad und behält jedes Jahr. */
 export function tracePath(
   path: number[],

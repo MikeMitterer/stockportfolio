@@ -1,27 +1,33 @@
 <script setup lang="ts">
 /**
  * Ein einzelner Verlauf der Entnahme (T-188): oben die Börsenrendite jedes
- * Jahres als Säule, darunter die Entnahme je Strategie.
+ * Jahres als Säule, darunter je Strategie der Depotwert und die Entnahme. Erst
+ * der Depotwert erklärt, warum eine Grenze jahrelang greift (T-202).
  *
  * Die Banddiagramme zeigen Perzentile über alle Durchläufe; die Schwankung
  * einzelner Jahre mittelt sich darin weg. Hier ist sie zu sehen, samt dem, was
  * eine Strategie daraus macht. Farbe trennt nie allein: Verluste hängen unter
  * der Nulllinie, die zweite Strategie ist gestrichelt. Dreiecke auf der Linie
  * zeigen Jahre, in denen eine Grenze den Betrag bestimmt hat (T-200).
+ *
+ * Bedienbar wie ein Schieberegler über die Jahre: Die Pfeiltasten wählen das
+ * Jahr, und ein Screenreader liest dieselben Angaben wie im Tooltip.
  */
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BandTone } from '@/components/WithdrawalBandChart.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
 import { edgeAnchor, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
-import { money, percentInt, percentSigned } from '@/domain/formatters'
-import type { SpendingLimit, TracedYear } from '@/domain/withdrawal'
+import { money, percent, percentInt, percentSigned } from '@/domain/formatters'
+import { withdrawalShare, type SpendingLimit, type TracedYear } from '@/domain/withdrawal'
 
 /** Verlauf einer Strategie. */
 export interface CourseSeries {
   key: string
   label: string
   tone: BandTone
+  /** Angestrebter Anteil am Depotwert in Prozent; `null`, wenn die Strategie keinen kennt. */
+  targetPercent: number | null
   years: TracedYear[]
 }
 
@@ -29,13 +35,18 @@ const props = defineProps<{ title: string; series: CourseSeries[]; currency: str
 
 const { t } = useI18n()
 
-const RETURNS = { top: 12, height: 100 }
-const AMOUNTS = { top: 140, height: 150 }
+const RETURNS = { top: 22, height: 90 }
+const VALUES = { top: 148, height: 110 }
+const AMOUNTS = { top: 294, height: 130 }
 const HEIGHT = AMOUNTS.top + AMOUNTS.height + 26
 const MARGIN = { left: 84, right: 16 }
 const LABEL_GAP = 10
+/** Abstand der Überschrift einer Fläche von deren Oberkante. */
+const CAPTION_GAP = 10
 /** Halbe Breite der Dreiecke auf der Linie. */
 const MARK_SIZE = 4
+/** Darunter gilt das Diagramm als schmal, etwa am Telefon. */
+const NARROW_WIDTH = 520
 
 const container = useTemplateRef<HTMLElement>('container')
 const width = useElementWidth(container)
@@ -59,12 +70,7 @@ const returnTicks = computed(() => {
   const values = years.value.map((year) => year.annualReturn * 100)
   return niceTicks(Math.min(0, ...values), Math.max(0, ...values), 3)
 })
-const amountTicks = computed(() => {
-  const values = props.series.flatMap((entry) => entry.years.map((year) => year.withdrawal))
-  return niceTicks(0, Math.max(1, ...values), 3)
-})
 const returnY = computed(() => scale(returnTicks.value, RETURNS))
-const amountY = computed(() => scale(amountTicks.value, AMOUNTS))
 
 const bars = computed(() =>
   years.value.map((year, index) => {
@@ -82,17 +88,29 @@ const bars = computed(() =>
   }),
 )
 
-const lines = computed(() =>
-  props.series.map((entry) => ({
-    ...entry,
-    path: entry.years
+/** Eine Fläche mit Geldbeträgen: eigene Achse und eine Linie je Strategie. */
+function moneyArea(field: 'value' | 'withdrawal', area: { top: number; height: number }) {
+  const values = props.series.flatMap((entry) => entry.years.map((year) => year[field]))
+  const ticks = niceTicks(0, Math.max(1, ...values), 3)
+  const y = scale(ticks, area)
+  const lines = props.series.map(({ tone, years: traced }) => ({
+    tone,
+    path: traced
       .map(
         (year, index) =>
-          `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)} ${amountY.value(year.withdrawal).toFixed(1)}`,
+          `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)} ${y(year[field]).toFixed(1)}`,
       )
       .join(' '),
-  })),
-)
+  }))
+  return { field, area, ticks, y, lines }
+}
+
+const valueArea = computed(() => moneyArea('value', VALUES))
+const amountArea = computed(() => moneyArea('withdrawal', AMOUNTS))
+const captions = {
+  value: 'withdrawal.chartValue',
+  withdrawal: 'withdrawal.chartWithdrawal',
+} as const
 
 /** Dreieck mit der Spitze zur Grenze: nach oben Obergrenze, nach unten Untergrenze. */
 function limitMark(limit: SpendingLimit, centerX: number, centerY: number): string {
@@ -106,9 +124,9 @@ const marks = computed(() =>
       limit === 'ceiling' || limit === 'floor'
         ? [
             {
-              id: `${entry.key}-${age}`,
+              id: `${entry.tone}-${age}`,
               limit,
-              path: limitMark(limit, x(index), amountY.value(withdrawal)),
+              path: limitMark(limit, x(index), amountArea.value.y(withdrawal)),
             },
           ]
         : [],
@@ -131,21 +149,74 @@ const limitTags = {
   value: 'withdrawal.tagValue',
 } as const
 
-const timeTicks = computed(() => tickIndices(years.value.length, width.value < 520 ? 4 : 6))
+const narrow = computed(() => width.value < NARROW_WIDTH)
+const timeTicks = computed(() => tickIndices(years.value.length, narrow.value ? 4 : 6))
 const formatMoney = (value: number) => money(value, props.currency)
 
-const hovered = ref<number | null>(null)
+/** Gezeigtes Jahr, über Zeiger oder Tastatur gewählt. */
+const selected = ref<number | null>(null)
 
 function onMove(event: PointerEvent): void {
   const box = (event.currentTarget as SVGElement).getBoundingClientRect()
   const span = Math.max(1, plotWidth.value - slot.value)
   const ratio = (event.clientX - box.left - MARGIN.left - slot.value / 2) / span
-  hovered.value = indexAtRatio(ratio, years.value.length)
+  selected.value = indexAtRatio(ratio, years.value.length)
 }
 
+/**
+ * Nur die Maus verlässt das Diagramm wirklich. Ein Finger meldet dasselbe beim
+ * Loslassen; das angetippte Jahr bleibt dann stehen, bis der Fokus weggeht.
+ */
+function onLeave(event: PointerEvent): void {
+  if (event.pointerType !== 'touch') selected.value = null
+}
+
+function select(index: number): void {
+  selected.value = Math.min(years.value.length - 1, Math.max(0, index))
+}
+const step = (by: number) => select((selected.value ?? 0) + by)
+
+/** Anteil am Depotwert, bei Dynamic Spending mit dem Ziel daneben. */
+function shareText(year: TracedYear, target: number | null): string {
+  const share = withdrawalShare(year)
+  if (share === null) return t('withdrawal.tipDepleted')
+  const params = { share: percent(share), value: formatMoney(year.value) }
+  return target === null
+    ? t('withdrawal.tipShare', params)
+    : t('withdrawal.tipShareTarget', { ...params, target: percent(target) })
+}
+
+/** Angaben zu einem Jahr, für Tooltip und Screenreader dieselben. */
+const details = computed(() => {
+  const index = Math.min(selected.value ?? 0, years.value.length - 1)
+  const market = years.value[index]
+  if (!market) return null
+  return {
+    age: market.age,
+    heading: t('withdrawal.tipAge', { age: market.age }),
+    market: t('withdrawal.tipReturn', { value: percentSigned(market.annualReturn * 100) }),
+    strategies: props.series.map(({ label, targetPercent, years: traced }) => {
+      const year = traced[index]!
+      const tag = year.limit && year.value > 0 ? ` · ${t(limitTags[year.limit])}` : ''
+      return {
+        label,
+        amount: `${label}: ${formatMoney(year.withdrawal)}${tag}`,
+        share: shareText(year, targetPercent),
+      }
+    }),
+  }
+})
+const spokenDetails = computed(() => {
+  if (!details.value) return ''
+  const { heading, market, strategies } = details.value
+  return [heading, market, ...strategies.flatMap(({ amount, share }) => [amount, share])].join('. ')
+})
+
 const tooltipStyle = computed(() => {
-  if (hovered.value === null) return {}
-  const left = x(hovered.value)
+  if (selected.value === null) return {}
+  // Schmal hätte das Tooltip neben dem Zeiger keinen Platz.
+  if (narrow.value) return { left: '8px', top: '8px' }
+  const left = x(selected.value)
   const flip = left > width.value / 2
   return {
     left: `${flip ? left - 12 : left + 12}px`,
@@ -158,17 +229,38 @@ const tooltipStyle = computed(() => {
 <template>
   <figure class="course-chart">
     <figcaption class="course-chart__title">{{ title }}</figcaption>
-    <div ref="container" class="course-chart__canvas">
+    <div
+      ref="container"
+      class="course-chart__canvas"
+      role="slider"
+      tabindex="0"
+      :aria-label="title"
+      :aria-valuemin="years[0]?.age"
+      :aria-valuemax="years[years.length - 1]?.age"
+      :aria-valuenow="details?.age"
+      :aria-valuetext="spokenDetails"
+      @keydown.right.prevent="step(1)"
+      @keydown.up.prevent="step(1)"
+      @keydown.left.prevent="step(-1)"
+      @keydown.down.prevent="step(-1)"
+      @keydown.home.prevent="select(0)"
+      @keydown.end.prevent="select(years.length - 1)"
+      @focus="selected ??= 0"
+      @blur="selected = null"
+    >
       <svg
         :width="width"
         :height="HEIGHT"
         class="course-chart__svg"
-        role="img"
-        :aria-label="title"
+        aria-hidden="true"
         @pointermove="onMove"
         @pointerdown="onMove"
-        @pointerleave="hovered = null"
+        @pointerleave="onLeave"
+        @pointercancel="selected = null"
       >
+        <text :x="MARGIN.left" :y="RETURNS.top - CAPTION_GAP" class="course-chart__axis">
+          {{ t('withdrawal.chartReturn') }}
+        </text>
         <g v-for="tick in returnTicks" :key="`return-${tick}`">
           <line
             :x1="MARGIN.left"
@@ -196,29 +288,38 @@ const tooltipStyle = computed(() => {
           :class="['course-chart__bar', { 'course-chart__bar--loss': bar.loss }]"
         />
 
-        <g v-for="tick in amountTicks" :key="`amount-${tick}`">
-          <line
-            :x1="MARGIN.left"
-            :x2="MARGIN.left + plotWidth"
-            :y1="amountY(tick)"
-            :y2="amountY(tick)"
-            class="course-chart__grid"
-          />
-          <text
-            :x="MARGIN.left - LABEL_GAP"
-            :y="amountY(tick) + 3"
-            text-anchor="end"
-            class="course-chart__axis"
-          >
-            {{ formatMoney(tick) }}
+        <g v-for="{ field, area, ticks, y, lines } in [valueArea, amountArea]" :key="field">
+          <text :x="MARGIN.left" :y="area.top - CAPTION_GAP" class="course-chart__axis">
+            {{ t(captions[field]) }}
           </text>
+          <g v-for="tick in ticks" :key="tick">
+            <line
+              :x1="MARGIN.left"
+              :x2="MARGIN.left + plotWidth"
+              :y1="y(tick)"
+              :y2="y(tick)"
+              class="course-chart__grid"
+            />
+            <text
+              :x="MARGIN.left - LABEL_GAP"
+              :y="y(tick) + 3"
+              text-anchor="end"
+              class="course-chart__axis"
+            >
+              {{ formatMoney(tick) }}
+            </text>
+          </g>
+          <path
+            v-for="line in lines"
+            :key="line.tone"
+            :d="line.path"
+            :class="[
+              'course-chart__line',
+              `course-chart__line--${line.tone}`,
+              `course-chart__line--${field}`,
+            ]"
+          />
         </g>
-        <path
-          v-for="entry in lines"
-          :key="entry.key"
-          :d="entry.path"
-          :class="['course-chart__line', `course-chart__line--${entry.tone}`]"
-        />
         <path
           v-for="mark in marks"
           :key="mark.id"
@@ -237,9 +338,9 @@ const tooltipStyle = computed(() => {
           {{ t('withdrawal.ageAxis', { age: years[index]!.age }) }}
         </text>
         <line
-          v-if="hovered !== null"
-          :x1="x(hovered)"
-          :x2="x(hovered)"
+          v-if="selected !== null"
+          :x1="x(selected)"
+          :x2="x(selected)"
           :y1="RETURNS.top"
           :y2="AMOUNTS.top + AMOUNTS.height"
           class="course-chart__cursor"
@@ -247,21 +348,16 @@ const tooltipStyle = computed(() => {
       </svg>
 
       <div
-        v-if="hovered !== null && years[hovered]"
+        v-if="selected !== null && details"
         class="course-chart__tip"
         :style="tooltipStyle"
+        aria-hidden="true"
       >
-        <div>{{ t('withdrawal.tipAge', { age: years[hovered]!.age }) }}</div>
-        <div class="tabular-nums">
-          {{
-            t('withdrawal.tipReturn', { value: percentSigned(years[hovered]!.annualReturn * 100) })
-          }}
-        </div>
-        <div v-for="entry in series" :key="entry.key" class="tabular-nums">
-          {{ entry.label }}: {{ formatMoney(entry.years[hovered]!.withdrawal) }}
-          <template v-if="entry.years[hovered]!.limit">
-            · {{ t(limitTags[entry.years[hovered]!.limit!]) }}
-          </template>
+        <div>{{ details.heading }}</div>
+        <div class="tabular-nums">{{ details.market }}</div>
+        <div v-for="entry in details.strategies" :key="entry.label" class="tabular-nums">
+          <div>{{ entry.amount }}</div>
+          <div class="course-chart__share">{{ entry.share }}</div>
         </div>
       </div>
     </div>
@@ -271,7 +367,7 @@ const tooltipStyle = computed(() => {
         <span class="course-chart__patch" />
         {{ t('withdrawal.legendReturn') }}
       </li>
-      <li v-for="entry in lines" :key="entry.key" class="course-chart__legend-item">
+      <li v-for="entry in series" :key="entry.label" class="course-chart__legend-item">
         <span :class="['course-chart__swatch', `course-chart__swatch--${entry.tone}`]" />
         {{ t('withdrawal.legendWithdrawal', { strategy: entry.label }) }}
       </li>
@@ -355,6 +451,10 @@ const tooltipStyle = computed(() => {
 
   &__tip {
     font-size: 0.6875rem;
+  }
+
+  &__share {
+    color: token(--text-secondary);
   }
 }
 </style>
