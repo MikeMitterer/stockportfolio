@@ -2,7 +2,7 @@
  * View-Model für „Dieses Jahr“ auf der Entnahmeseite (T-188).
  *
  * Ohne Plan zeigt es den Betrag, als begänne die Entnahme heute, mit den
- * Annahmen aus „Simulation“. Mit Plan gelten dessen eigene Regeln.
+ * Parametern aus „Simulation“. Mit Plan gelten dessen eigene Regeln.
  *
  * Hat die App im Januar einen Tageswert aufgezeichnet, hält sie ihn im Plan
  * fest. Sonst bietet sie eine Schätzung aus damaligen Kursen und heutigem

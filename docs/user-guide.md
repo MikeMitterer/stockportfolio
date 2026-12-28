@@ -309,8 +309,8 @@ deine eigenen Einträge kannst du trotzdem ändern.
 
 ### Simulation
 
-Die Annahmen stehen rechts in einem eigenen Fenster, das für sich scrollt.
-Jede Änderung wirkt sofort auf das Ergebnis daneben. _Annahmen ausblenden_
+Die Parameter stehen rechts in einem eigenen Fenster, das für sich scrollt.
+Jede Änderung wirkt sofort auf das Ergebnis daneben. _Parameter ausblenden_
 gibt dem Ergebnis die volle Breite. Die Seite ist für Tablet und Desktop
 gedacht; am Telefon liegt das Fenster über dem Ergebnis und ist anfangs zu.
 Gerechnet wird ab deinem heutigen Alter bis zur Lebenserwartung, die
@@ -325,11 +325,11 @@ aus, mit der Tastatur über Eingabe- oder Leertaste. Der Browser merkt sich,
 was zu ist. Eine zugeklappte Gruppe rechnet weiter mit ihren Werten, und die
 Datenbasis mit ihren Hinweisen steht immer da.
 
-**Annahmen:**
+**Parameter:**
 
 - **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
-  eigenen Betrag eintragen; _Depotwert übernehmen_ stellt den Vorschlag
-  wieder her.
+  eigenen Betrag eintragen; dann erscheint neben der Beschriftung ein Pfeil,
+  _Depotwert übernehmen_, der den Vorschlag wiederherstellt.
 - **Rechnen bis Alter:** Vorgeschlagen ist die Lebenserwartung. Ein anderes
   Alter gilt nur hier; die Lebensdaten in den Einstellungen bleiben gleich.
 - **Renditebasis:** ein Wertpapier aus deinen Assets, Papiere im Depot stehen
@@ -370,9 +370,9 @@ nominal, also in Geld des jeweiligen Jahres.
 
 **Warum die Verläufe gleich bleiben:** Bei gleichen Angaben zeigt die Seite
 immer dieselben 2.000 Verläufe. Änderst du eine Quote, siehst du so deren
-Wirkung und nicht eine neue Zufallsfolge. _Neu auslosen_ beim einzelnen
-Verlauf zieht 2.000 neue; Kennzahlen, Verlauf und beide Diagramme rechnen
-danach mit ihnen. Wie stark sich die Zahlen dabei bewegen, zeigt dir, wie viel
+Wirkung und nicht eine neue Zufallsfolge. Das Aktualisieren-Symbol beim
+einzelnen Verlauf, _Neu auslosen_, zieht 2.000 neue; Kennzahlen, Verlauf und
+beide Diagramme rechnen danach mit ihnen. Wie stark sich die Zahlen dabei bewegen, zeigt dir, wie viel
 am Zufall der Auslosung liegt; ob die Börse künftig so läuft wie früher, sagt
 es nicht. Beim nächsten Öffnen der Seite gilt wieder die erste Auslosung.
 

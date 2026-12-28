@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NRadio, NRadioGroup, NSpace } from 'naive-ui'
+import { UxIcon } from '@mmit/ux-foundation'
 import WithdrawalCourseChart, { type CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import type { CourseKey } from '@/composables/useWithdrawalSimulation'
 import { percent, percentSigned } from '@/domain/formatters'
@@ -95,7 +96,16 @@ const courseNotes = computed(() =>
           <NRadio value="good">{{ t('withdrawal.courseGood') }}</NRadio>
         </NSpace>
       </NRadioGroup>
-      <NButton @click="emit('redraw')">{{ t('withdrawal.courseRedraw') }}</NButton>
+      <NButton
+        size="small"
+        quaternary
+        circle
+        :aria-label="t('withdrawal.courseRedraw')"
+        :title="t('withdrawal.courseRedraw')"
+        @click="emit('redraw')"
+      >
+        <template #icon><UxIcon name="refresh" /></template>
+      </NButton>
     </div>
     <WithdrawalCourseChart
       :title="t('withdrawal.courseChart')"
