@@ -34,7 +34,8 @@
 //      Plan stimmen die Beträge an beiden Grenzen, bei fast leerem Depot und
 //      nach einer abweichenden Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
 //      übernommen werden. Ohne Aufzeichnung rechnet er den Januarwert aus den
-//      Kursen zurück und nennt die Herkunft. Zuletzt wird er gelöscht.
+//      Kursen zurück, nennt die Herkunft und hält ihn fest. Zuletzt wird er
+//      gelöscht.
 //  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
@@ -566,6 +567,9 @@ try {
     await fillNumber(plan.locator('.plan__start-amount input'), '500000')
     if ((await page.locator('.plan__row').count()) !== 2) fail(planLabel, 'nicht zwei Planjahre')
 
+    // Ohne Januarkurse bittet die Seite um den Eintrag. Im Januar selbst hat der
+    // Teststack Kurse aus dem Monat, dann gibt es nichts zu bitten.
+    if (new Date().getMonth() > 2) await page.locator('.plan__missing').waitFor({ timeout: 20000 })
     // Januarwert ohne Aufzeichnung: Die Testkurse beginnen erst im Herbst, der
     // zweite Browser bekommt deshalb je Papier einen Januarkurs dazu.
     await page.waitForLoadState('networkidle')
@@ -578,6 +582,14 @@ try {
       await route.fulfill({ response, json: [january, ...later] })
     })
     await signIn(summer.page, credentials, 'admin', credentialsPath)
+    // Gespeichert wird leicht verzögert; vorher darf das Fenster nicht zugehen.
+    const planSaved = summer.page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PUT' &&
+        (response.request().postData() ?? '').includes('"computed"'),
+      { timeout: 20000 },
+    )
+    planSaved.catch(() => undefined)
     await summer.page.goto(`${origin}/#/withdrawal`)
     const valueCard = summer.page.locator('.plan__value')
     await valueCard.getByText('Januar').waitFor({ timeout: 20000 })
@@ -589,7 +601,17 @@ try {
       await summer.page
         .locator('.withdrawal')
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan-january.png') })
+    if (!(await planSaved).ok()) fail(planLabel, 'Januarwert nicht gespeichert')
     await summer.context.close()
+
+    // Festgehalten im Plan: Der erste Browser kennt keine Januarkurse und zeigt
+    // trotzdem denselben Wert.
+    await page.reload()
+    const currentRow = page.locator('.plan__row', { hasText: String(year) }).first()
+    await currentRow.getByText('zurückgerechnet').waitFor({ timeout: 20000 })
+    const kept = await page.locator('.plan__value .kpi__value').innerText()
+    if (kept !== shownValue)
+      fail(planLabel, `festgehaltener Januarwert „${kept}“ statt „${shownValue}“`)
 
     await fillNumber(cell(year, 'value'), '400000')
     await expectAmounts('Einbruch', '20.400', '19.890')

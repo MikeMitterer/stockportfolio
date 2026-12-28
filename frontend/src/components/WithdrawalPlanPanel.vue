@@ -37,6 +37,8 @@ const {
   current,
   previous,
   rulesDiffer,
+  otherPortfolio,
+  januaryMissing,
   createPlan,
   changePlan,
   adoptRules,
@@ -80,6 +82,12 @@ const limitTags = {
   floor: 'withdrawal.tagFloor',
   ceiling: 'withdrawal.tagCeiling',
   value: 'withdrawal.tagValue',
+} as const
+
+/** Kennzeichen in der Tabelle, woher ein festgehaltener Januarwert stammt. */
+const januaryTags = {
+  recorded: 'withdrawal.tagRecorded',
+  computed: 'withdrawal.tagComputed',
 } as const
 
 const januaryNotes = {
@@ -155,6 +163,12 @@ function setStartAmount(value: number | null): void {
             :hint="valueHint"
           />
         </div>
+        <p v-if="otherPortfolio" class="plan__note plan__missing">
+          {{ t('withdrawal.planOther', { name: otherPortfolio }) }}
+        </p>
+        <p v-else-if="januaryMissing" class="plan__note plan__missing">
+          {{ t('withdrawal.januaryMissing', { year: currentYear }) }}
+        </p>
         <p class="plan__note plan__limit">{{ limitNote }}</p>
         <p class="plan__note plan__rules">{{ rulesLine }}</p>
       </template>
@@ -244,6 +258,9 @@ function setStartAmount(value: number | null): void {
                     }"
                     @update:value="setYear(row, { value: $event })"
                   />
+                  <span v-if="row.january" class="plan__limit-tag">
+                    {{ t(januaryTags[row.january]) }}
+                  </span>
                 </div>
               </td>
               <td class="plan__cell-fixed tabular-nums" :data-label="t('withdrawal.strategyFixed')">

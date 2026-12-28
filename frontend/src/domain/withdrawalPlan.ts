@@ -6,7 +6,7 @@
  * heute, für beide Strategien. Reine Funktionen, kein DOM.
  */
 
-import type { WithdrawalPlan, WithdrawalRules } from '@/types/portfolio'
+import type { JanuarySource, WithdrawalPlan, WithdrawalRules } from '@/types/portfolio'
 import {
   dynamicSpendingStep,
   fixedPercentStrategy,
@@ -14,9 +14,6 @@ import {
   type SpendingStep,
   type WithdrawalStrategy,
 } from './withdrawal'
-
-/** Aufgezeichneter Tageswert oder Rückrechnung aus Kursen und heutigem Bestand. */
-export type JanuarySource = 'recorded' | 'computed'
 
 /** Ein Jahr des Plans. */
 export interface PlanYear {
@@ -58,15 +55,11 @@ function fixedRule(rules: WithdrawalRules): WithdrawalStrategy {
  * @param plan         Entnahmeplan.
  * @param currentYear  Laufendes Kalenderjahr.
  * @param currentValue Depotwert heute.
- * @param recorded     Aufgezeichnete Januarwerte je Jahr, falls keiner eingetragen ist.
- * @param computed     Zurückgerechnete Januarwerte je Jahr, falls keiner aufgezeichnet ist.
  */
 export function planYears(
   plan: WithdrawalPlan,
   currentYear: number,
   currentValue: number,
-  recorded: ReadonlyMap<number, number> = new Map(),
-  computed: ReadonlyMap<number, number> = new Map(),
 ): PlanYear[] {
   const { rules, startYear, startAmount: base } = plan
   const inflation = rules.inflationPercent / 100
@@ -75,12 +68,8 @@ export function planYears(
 
   const valueOf = (year: number): Pick<PlanYear, 'value' | 'january'> => {
     if (year === startYear) return { value: base, january: null }
-    const entered = entries.get(year)?.value ?? null
-    if (entered !== null) return { value: entered, january: null }
-    const measured = recorded.get(year)
-    if (measured !== undefined) return { value: measured, january: 'recorded' }
-    const derived = computed.get(year)
-    if (derived !== undefined) return { value: derived, january: 'computed' }
+    const entry = entries.get(year)
+    if (entry && entry.value !== null) return { value: entry.value, january: entry.source }
     return { value: year === currentYear ? currentValue : null, january: null }
   }
 
@@ -115,6 +104,43 @@ export function planYears(
     dynamicPrevious = withdrawn || carried
   }
   return rows
+}
+
+/**
+ * Hält fehlende Januarwerte im Plan fest, für alle Jahre auf einmal.
+ *
+ * Danach stehen sie fest: Verkauft jemand später für die Entnahme, fiele eine
+ * neue Rückrechnung kleiner aus. Jahre mit Wert bleiben unberührt, gleich ob
+ * eingetragen oder schon festgehalten. Ein aufgezeichneter Wert geht vor.
+ *
+ * @param recorded Aufgezeichnete Januarwerte je Jahr.
+ * @param computed Zurückgerechnete Januarwerte je Jahr.
+ * @returns Jahre des Plans mit den ergänzten Werten; `null`, wenn nichts zu ergänzen ist.
+ */
+export function fillJanuaryValues(
+  plan: WithdrawalPlan,
+  currentYear: number,
+  recorded: ReadonlyMap<number, number>,
+  computed: ReadonlyMap<number, number>,
+): WithdrawalPlan['years'] | null {
+  const entries = new Map(plan.years.map((entry) => [entry.year, entry]))
+  let filled = false
+  // Das Startjahr hat den Startbetrag.
+  for (let year = plan.startYear + 1; year <= currentYear; year += 1) {
+    const entry = entries.get(year)
+    if (entry && entry.value !== null) continue
+    const source: JanuarySource = recorded.has(year) ? 'recorded' : 'computed'
+    const value = recorded.get(year) ?? computed.get(year)
+    if (value === undefined) continue
+    entries.set(year, {
+      year,
+      value: Math.round(value),
+      source,
+      withdrawn: entry?.withdrawn ?? null,
+    })
+    filled = true
+  }
+  return filled ? [...entries.values()].sort((a, b) => a.year - b.year) : null
 }
 
 /**

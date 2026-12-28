@@ -227,11 +227,16 @@ export interface WithdrawalRules {
   floorPercent: number
 }
 
+/** Aufgezeichneter Tageswert oder Rückrechnung aus Kursen und heutigem Bestand. */
+export type JanuarySource = 'recorded' | 'computed'
+
 /** Was in einem Jahr des Entnahmeplans tatsächlich war; `null` heißt: nicht eingetragen. */
 export interface WithdrawalPlanEntry {
   year: number
   /** Depotwert vor der Entnahme. */
   value: number | null
+  /** Herkunft eines von der App festgehaltenen Januarwerts; `null` bei eigener Angabe. */
+  source: JanuarySource | null
   withdrawn: number | null
 }
 
@@ -242,6 +247,8 @@ export interface WithdrawalPlanEntry {
  * änderte jedes Ausprobieren den Betrag, nach dem jemand wirklich entnimmt.
  */
 export interface WithdrawalPlan {
+  /** Depot, aus dem die Januarwerte stammen; `null`, wenn keines vermerkt ist. */
+  portfolioId: string | null
   startYear: number
   /** Depotwert zu Beginn; darauf beziehen sich die Quoten des ersten Jahres. */
   startAmount: number

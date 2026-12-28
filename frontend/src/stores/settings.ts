@@ -14,6 +14,7 @@ import type {
   InstrumentRef,
   LifeData,
   Settings,
+  JanuarySource,
   WithdrawalPlan,
   WithdrawalRules,
   WithdrawalSelection,
@@ -220,6 +221,8 @@ function readRules(entry: Record<string, unknown>): WithdrawalRules {
 /** Früheste und späteste Jahreszahl eines Entnahmeplans. */
 const PLAN_YEARS = { min: 1950, max: 2200 }
 
+const JANUARY_SOURCES: JanuarySource[] = ['recorded', 'computed']
+
 /**
  * Liest den Entnahmeplan; ohne gültiges Startjahr oder Startbetrag gibt es
  * keinen. Einzelne unlesbare Jahre fallen weg, der Rest des Plans bleibt.
@@ -238,9 +241,23 @@ function readPlan(value: unknown): WithdrawalPlan | null {
     const record = readRecord(item)
     const year = readYear(record.year)
     if (year === null) return []
-    return [{ year, value: readAmount(record.value), withdrawn: readAmount(record.withdrawn) }]
+    const source = JANUARY_SOURCES.find((known) => known === record.source) ?? null
+    return [
+      {
+        year,
+        value: readAmount(record.value),
+        source,
+        withdrawn: readAmount(record.withdrawn),
+      },
+    ]
   })
-  return { startYear, startAmount, rules: readRules(readRecord(entry.rules)), years }
+  return {
+    portfolioId: typeof entry.portfolioId === 'string' ? entry.portfolioId : null,
+    startYear,
+    startAmount,
+    rules: readRules(readRecord(entry.rules)),
+    years,
+  }
 }
 
 /** Liest die Annahmen der Entnahmeseite typgeprüft; Ungültiges fällt auf die Vorgabe. */

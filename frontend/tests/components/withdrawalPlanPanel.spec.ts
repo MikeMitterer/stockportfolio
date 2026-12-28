@@ -8,7 +8,7 @@
  * der Depotwert da.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { deleteDB } from 'idb'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
@@ -26,7 +26,11 @@ const recorded = vi.hoisted(() => ({ points: [] as { date: string; close: number
 
 vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
 vi.mock('@/stores/valueHistory', () => ({
-  useValueHistoryStore: () => ({ ensure: async () => undefined, snapshotLine: recorded.points }),
+  useValueHistoryStore: () => ({
+    ensure: async () => undefined,
+    loaded: true,
+    snapshotLine: recorded.points,
+  }),
 }))
 
 const rules = {
@@ -52,6 +56,9 @@ const positions: Position[] = [
   targetPercent: 50,
   enabled: true,
 }))
+
+/** Was die Karte speichern ließ. */
+let saved: Partial<WithdrawalSettings>[] = []
 
 /** Heute sind beide Papiere zusammen 700.000 wert. */
 const valuation = {
@@ -81,6 +88,7 @@ async function render(
   locale: AppLocale,
   years: WithdrawalPlanEntry[] = [],
   papers: Record<string, HistoryPoint[]> = {},
+  portfolioId: string | null = null,
 ) {
   i18n.global.locale.value = locale
   const portfolio = usePortfolioStore()
@@ -91,14 +99,19 @@ async function render(
   } as unknown as StockInfoClient
   const withdrawal = {
     ...rules,
-    plan: { startYear: year - 1, startAmount: 500_000, rules, years },
+    plan: { portfolioId, startYear: year - 1, startAmount: 500_000, rules, years },
   } as WithdrawalSettings
-  const wrapper = mount(WithdrawalPlanPanel, {
+  const wrapper: VueWrapper<InstanceType<typeof WithdrawalPlanPanel>> = mount(WithdrawalPlanPanel, {
     props: {
       withdrawal,
       valuation,
       currency: 'EUR',
       formatMoney: (value: number) => String(Math.round(value)),
+      // Wie die Seite: Geändertes kommt als Annahme zurück.
+      onChange: (changes: Partial<WithdrawalSettings>) => {
+        saved.push(changes)
+        void wrapper.setProps({ withdrawal: { ...wrapper.props('withdrawal'), ...changes } })
+      },
     },
     global: { provide: { [STOCK_INFO_CLIENT as symbol]: client } },
   })
@@ -113,6 +126,7 @@ async function render(
 beforeEach(async () => {
   setActivePinia(createPinia())
   recorded.points = []
+  saved = []
   await closeDb()
   await deleteDB(DB_NAME)
 })
@@ -145,16 +159,36 @@ describe('Depotwert vor der Entnahme', () => {
     expect(panel.get('.plan__value').text()).toContain(expected)
     // Ziel 4 % von 400.000 = 16.000; Untergrenze 20.000 × 1,02 × 0,975.
     expect(panel.get('.plan__dynamic').text()).toContain('19890')
+    // Einmal ermittelt, im Plan festgehalten.
+    expect(saved).toHaveLength(1)
+    expect(saved[0]!.plan!.years).toEqual([
+      { year, value: 400_000, source: 'computed', withdrawn: null },
+    ])
   })
 
   it('nimmt den heutigen Wert, wenn der Kursverlauf eines Papiers fehlt', async () => {
     const card = (await render('de', [], { AAA: histories.AAA! })).get('.plan__value')
     expect(card.text()).toContain('700000')
     expect(card.text()).not.toContain('Januar')
+    expect(saved).toEqual([])
+  })
+
+  it('bittet ohne Januarwert um den Eintrag', async () => {
+    const panel = await render('de', [], { AAA: histories.AAA! })
+    expect(panel.get('.plan__missing').text()).toContain(`vom Januar ${year}`)
+  })
+
+  it('ergänzt nichts aus einem anderen Depot als dem des Plans', async () => {
+    usePortfolioStore().all = [{ id: 'owner', name: 'Altersdepot' }] as ReturnType<
+      typeof usePortfolioStore
+    >['all']
+    const panel = await render('de', [], histories, 'owner')
+    expect(saved).toEqual([])
+    expect(panel.get('.plan__missing').text()).toContain('Altersdepot')
   })
 
   it('nennt keine Herkunft bei einem eingetragenen Wert', async () => {
-    const entered = [{ year, value: 450_000, withdrawn: null }]
+    const entered = [{ year, value: 450_000, source: null, withdrawn: null }]
     const card = (await render('de', entered, histories)).get('.plan__value')
     expect(card.text()).toContain('450000')
     expect(card.text()).not.toContain('Januar')
@@ -162,7 +196,7 @@ describe('Depotwert vor der Entnahme', () => {
 })
 
 it('erklärt einen vom Depotwert gedeckelten Betrag', async () => {
-  const panel = await render('de', [{ year, value: 10_000, withdrawn: null }])
+  const panel = await render('de', [{ year, value: 10_000, source: null, withdrawn: null }])
   expect(panel.get('.plan__dynamic').text()).toContain('10000')
   expect(panel.get('.plan__limit').text()).toContain('nur noch 10000')
   expect(panel.get('.plan__cell-dynamic').text()).toContain('ganzer Depotwert')

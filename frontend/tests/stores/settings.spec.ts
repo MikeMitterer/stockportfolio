@@ -314,6 +314,7 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         floorPercent: 0,
         endAge: 90,
         plan: {
+          portfolioId: 'p1',
           startYear: 2025,
           startAmount: 500_000,
           rules: {
@@ -324,7 +325,10 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
             ceilingPercent: 6,
             floorPercent: 0,
           },
-          years: [{ year: 2025, value: 500_000, withdrawn: 18_000 }],
+          years: [
+            { year: 2025, value: 500_000, source: null, withdrawn: 18_000 },
+            { year: 2026, value: 470_000, source: 'computed' as const, withdrawn: null },
+          ],
         },
       },
     }

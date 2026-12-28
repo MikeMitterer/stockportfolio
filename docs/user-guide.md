@@ -261,10 +261,15 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 - **Depotwert je Jahr:** Ab dem zweiten Jahr gilt der Stand vom Januar, auch
   wenn du die App erst später öffnest. Hat sie damals keinen Tageswert
   aufgezeichnet, rechnet sie ihn aus den Januarkursen und deinem heutigen
-  Bestand. Neben dem Depotwert steht, woher er kommt und wie hoch er heute
-  ist. Hast du seither gekauft, verkauft oder entnommen, überschreibe ihn.
-  Fehlen die Januarkurse oder liegen Papiere in fremder Währung im Depot,
-  gilt für das laufende Jahr der heutige Wert.
+  Bestand. Hast du seither gekauft, verkauft oder entnommen, überschreibe ihn.
+- **Festgehalten:** Die App ergänzt beim Öffnen alle fehlenden Jahre auf
+  einmal und speichert die Werte im Plan. Spätere Käufe und Verkäufe ändern
+  sie nicht mehr. Die Tabelle nennt, ob ein Wert aufgezeichnet oder
+  zurückgerechnet ist. Leerst du das Feld, ermittelt die App ihn neu.
+- **Ohne Januarwert:** Reichen die Kurse eines Papiers nicht bis in das Jahr
+  zurück oder liegen Papiere in fremder Währung im Depot, bleibt das Jahr
+  offen. Für das laufende Jahr gilt dann der heutige Wert, und die Seite
+  bittet dich, den vom Januar einzutragen.
 - **Obergrenze:** Mehr als der Depotwert eines Jahres ist nie möglich.
 - **Tatsächlich entnommen:** Daran misst Dynamic Spending im Folgejahr die
   Grenzen. Ohne Eintrag gilt der mögliche Betrag. Trägst du eine Entnahme
@@ -273,8 +278,9 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
   Was du unter _Durchspielen_ änderst, wirkt erst auf den Plan, wenn du dort
   die Regeln übernimmst.
 
-Der Plan gehört zu deinem Konto und ist im Backup enthalten. Er gilt für alle
-deine Depots gemeinsam und rechnet mit dem Wert des gerade gewählten.
+Der Plan gehört zu deinem Konto und ist im Backup enthalten. Es gibt einen
+Plan je Konto; die Januarwerte ergänzt die App aus dem Depot, mit dem du ihn
+begonnen hast.
 
 ### Durchspielen
 

@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest'
 import { returnSpread } from '@/domain/montecarlo'
 import { fixedPercentStrategy, pickPath, tracePath } from '@/domain/withdrawal'
-import { januaryValues, planYears } from '@/domain/withdrawalPlan'
+import { fillJanuaryValues, januaryValues, planYears } from '@/domain/withdrawalPlan'
 import type { WithdrawalPlan } from '@/types/portfolio'
 
 const RULES = {
@@ -23,7 +23,14 @@ const RULES = {
 }
 
 function plan(changes: Partial<WithdrawalPlan> = {}): WithdrawalPlan {
-  return { startYear: 2025, startAmount: 500_000, rules: RULES, years: [], ...changes }
+  return {
+    portfolioId: null,
+    startYear: 2025,
+    startAmount: 500_000,
+    rules: RULES,
+    years: [],
+    ...changes,
+  }
 }
 
 describe('Entnahmeplan', () => {
@@ -55,20 +62,20 @@ describe('Entnahmeplan', () => {
   })
 
   it('misst die Grenzen an der tatsächlichen Entnahme des Vorjahres', () => {
-    const years = [{ year: 2025, value: 500_000, withdrawn: 10_000 }]
+    const years = [{ year: 2025, value: 500_000, source: null, withdrawn: 10_000 }]
     // Obergrenze 10.000 × 1,02 × 1,05 = 10.710.
     expect(planYears(plan({ years }), 2026, 700_000).at(-1)!.dynamic).toBeCloseTo(10_710, 6)
     // Ohne Entnahme bliebe der Betrag sonst für immer null.
-    const none = [{ year: 2025, value: 500_000, withdrawn: 0 }]
+    const none = [{ year: 2025, value: 500_000, source: null, withdrawn: 0 }]
     expect(planYears(plan({ years: none }), 2026, 700_000).at(-1)!.dynamic).toBeCloseTo(21_420, 6)
   })
 
-  it('nimmt eingetragene Depotwerte vor aufgezeichneten und dem heutigen', () => {
-    const years = [{ year: 2027, value: 520_000, withdrawn: 21_000 }]
-    const recorded = new Map([[2026, 490_000]])
-    const rows = planYears(plan({ years }), 2027, 499_000, recorded)
-    expect(rows.map((row) => row.value)).toEqual([500_000, 490_000, 520_000])
-    expect(rows.at(-1)!.withdrawn).toBe(21_000)
+  it('nimmt für das laufende Jahr den heutigen Wert, solange keiner im Plan steht', () => {
+    const years = [{ year: 2026, value: 490_000, source: 'recorded' as const, withdrawn: 21_000 }]
+    const rows = planYears(plan({ years }), 2027, 499_000)
+    expect(rows.map((row) => row.value)).toEqual([500_000, 490_000, 499_000])
+    expect(rows.map((row) => row.january)).toEqual([null, 'recorded', null])
+    expect(rows[1]!.withdrawn).toBe(21_000)
   })
 
   it('lässt ein Jahr ohne Depotwert offen und rechnet danach weiter', () => {
@@ -83,26 +90,14 @@ describe('Entnahmeplan', () => {
     const current = planYears(plan(), 2026, 10_000).at(-1)!
     expect(current).toMatchObject({ fixed: 10_000, dynamic: 10_000, limit: 'value' })
     // Maßstab für das Folgejahr bleibt der geplante Betrag, wie in `runPath`.
-    const next = planYears(plan(), 2027, 400_000, new Map([[2026, 10_000]])).at(-1)!
+    const next = planYears(
+      plan({ years: [{ year: 2026, value: 10_000, source: 'computed', withdrawn: null }] }),
+      2027,
+      400_000,
+    ).at(-1)!
     expect(next.fixed).toBeCloseTo(20_000 * 1.02 ** 2, 6)
     expect(next.dynamic).toBeCloseTo(19_890 * 1.02 * 0.975, 6)
     expect(next.limit).toBe('floor')
-  })
-
-  it('nimmt eingetragene, dann aufgezeichnete, dann zurückgerechnete Januarwerte', () => {
-    const years = [{ year: 2026, value: 480_000, withdrawn: null }]
-    const recorded = new Map([
-      [2026, 470_000],
-      [2027, 490_000],
-    ])
-    const computed = new Map([
-      [2026, 1],
-      [2027, 2],
-      [2028, 495_000],
-    ])
-    const rows = planYears(plan({ years }), 2028, 500_000, recorded, computed)
-    expect(rows.map((row) => row.value)).toEqual([500_000, 480_000, 490_000, 495_000])
-    expect(rows.map((row) => row.january)).toEqual([null, null, 'recorded', 'computed'])
   })
 
   it('hat vor dem Startjahr keine Jahre', () => {
@@ -127,6 +122,40 @@ describe('Aufgezeichnete Januarwerte', () => {
 
   it('lässt ein Jahr offen, dessen erster Wert nach dem Januar liegt', () => {
     expect(januaryValues([{ date: '2026-07-01', close: 700_000 }]).size).toBe(0)
+  })
+})
+
+describe('Januarwerte festhalten', () => {
+  const span = (from: number, to: number, value: number) =>
+    new Map(Array.from({ length: to - from + 1 }, (_, index) => [from + index, value + index]))
+
+  it('ergänzt nach zehn Jahren alle Lücken auf einmal und lässt Vorhandenes stehen', () => {
+    const years = [
+      { year: 2018, value: 480_000, source: null, withdrawn: 20_000 },
+      { year: 2020, value: null, source: null, withdrawn: 21_000 },
+    ]
+    const old = plan({ startYear: 2016, years })
+    const filled = fillJanuaryValues(old, 2026, new Map([[2019, 455_000.4]]), span(2016, 2026, 1))!
+
+    expect(filled.map((entry) => entry.year)).toEqual(
+      Array.from({ length: 10 }, (_, index) => 2017 + index),
+    )
+    expect(filled.every((entry) => entry.value !== null)).toBe(true)
+    // Eigene Angabe bleibt, Aufgezeichnetes geht vor, eine Entnahme bleibt erhalten.
+    expect(filled[1]).toEqual(years[0])
+    expect(filled[2]).toMatchObject({ value: 455_000, source: 'recorded' })
+    expect(filled[3]).toMatchObject({ year: 2020, value: 5, source: 'computed', withdrawn: 21_000 })
+  })
+
+  it('rechnet Festgehaltenes nach geändertem Bestand nicht neu', () => {
+    const years = fillJanuaryValues(plan(), 2026, new Map(), new Map([[2026, 400_000]]))!
+    expect(fillJanuaryValues(plan({ years }), 2026, new Map(), new Map([[2026, 1]]))).toBeNull()
+  })
+
+  it('lässt Jahre ohne Januarwert offen', () => {
+    const years = fillJanuaryValues(plan(), 2027, new Map(), new Map([[2027, 400_000]]))!
+    expect(years.map((entry) => entry.year)).toEqual([2027])
+    expect(fillJanuaryValues(plan(), 2027, new Map(), new Map())).toBeNull()
   })
 })
 

@@ -886,8 +886,14 @@ export const de = {
     tagFloor: 'Untergrenze',
     tagCeiling: 'Obergrenze',
     tagValue: 'ganzer Depotwert',
+    tagRecorded: 'aufgezeichnet',
+    tagComputed: 'zurückgerechnet',
+    januaryMissing:
+      'Den Depotwert vom Januar {year} kennt die App nicht. Bis du ihn in der Tabelle einträgst, rechnet sie mit dem heutigen, und die Beträge ändern sich mit den Kursen.',
+    planOther:
+      'Der Plan gehört zum Depot „{name}“. Wähle es aus, damit die App fehlende Januarwerte ergänzt.',
     planHint:
-      'Trage ein, was du wirklich entnommen hast: Daran misst Dynamic Spending im Folgejahr die Grenzen. Ohne Eintrag gilt der mögliche Betrag. Fehlende Depotwerte ergänzt die App mit dem Stand vom Januar; ohne Aufzeichnung rechnet sie ihn aus den damaligen Kursen und dem heutigen Bestand.',
+      'Trage ein, was du wirklich entnommen hast: Daran misst Dynamic Spending im Folgejahr die Grenzen. Ohne Eintrag gilt der mögliche Betrag. Fehlende Depotwerte ergänzt die App mit dem Stand vom Januar und hält ihn fest; ohne Aufzeichnung rechnet sie ihn aus den damaligen Kursen und dem heutigen Bestand.',
     planRemove: 'Plan löschen',
     planRemoveTitle: 'Entnahmeplan löschen?',
     planRemoveText: 'Startjahr, Startbetrag und alle eingetragenen Jahre gehen verloren.',

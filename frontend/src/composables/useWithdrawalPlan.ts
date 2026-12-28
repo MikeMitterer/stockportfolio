@@ -6,13 +6,15 @@
  *
  * Den Depotwert zu Jahresbeginn kennt die App auch, wenn sie im Januar nicht
  * offen war: Dann rechnet sie ihn aus Kursverlauf und heutigem Bestand zurück.
+ * Jeder Januarwert wird einmal ermittelt und im Plan festgehalten.
  */
-import { computed, watch, type ComputedRef } from 'vue'
+import { consola } from 'consola'
+import { computed, ref, watch, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 import { usePortfolioBacktest } from '@/composables/usePortfolioBacktest'
 import { buildBacktest } from '@/domain/portfolioHistory'
 import type { RebalancingResult } from '@/domain/rebalancing'
-import { januaryValues, planYears, type PlanYear } from '@/domain/withdrawalPlan'
+import { fillJanuaryValues, januaryValues, planYears, type PlanYear } from '@/domain/withdrawalPlan'
 import { usePortfolioStore } from '@/stores/portfolio'
 import { useValueHistoryStore } from '@/stores/valueHistory'
 import type {
@@ -57,45 +59,83 @@ export function useWithdrawalPlan(
   const plan = computed(() => withdrawal.value.plan)
   const rules = computed(() => plan.value?.rules ?? rulesOf(withdrawal.value))
 
+  /** Ein Plan, der heuer beginnt, braucht keinen Januarwert. */
+  const needsJanuary = computed(() => !!plan.value && plan.value.startYear < currentYear)
+
+  /** Name des Depots, zu dem der Plan gehört, solange ein anderes gewählt ist. */
+  const otherPortfolio = computed(() => {
+    const owner = plan.value?.portfolioId
+    if (!owner || owner === portfolioStore.portfolio?.id) return null
+    return portfolioStore.all.find((entry) => entry.id === owner)?.name ?? null
+  })
+
+  /** Wovon die Januarwerte abhängen; leer, solange keine gebraucht werden. */
+  const januaryKey = computed(() => {
+    const portfolio = portfolioStore.portfolio
+    if (!portfolio || !needsJanuary.value || otherPortfolio.value) return ''
+    const papers = portfolioStore.positions.map((position) => position.isin ?? position.symbol)
+    return [portfolio.id, baseCurrency.value, ...papers].join('|')
+  })
+  /** Schlüssel, für den Tageswerte und Kursverläufe vorliegen. */
+  const preparedKey = ref('')
+  const prepared = computed(
+    () => januaryKey.value !== '' && preparedKey.value === januaryKey.value && valueHistory.loaded,
+  )
+
   watch(
-    () => [portfolioStore.portfolio?.id, baseCurrency.value] as const,
-    ([id, currency]) => {
-      if (id) void valueHistory.ensure(id, currency)
+    januaryKey,
+    async (key) => {
+      const id = portfolioStore.portfolio?.id
+      if (!key || !id) return
+      try {
+        // Beides abwarten: Festgehalten wird einmal, und Aufgezeichnetes geht vor.
+        await Promise.all([valueHistory.ensure(id, baseCurrency.value), backtest.loadHistories()])
+        preparedKey.value = key
+      } catch (cause) {
+        consola.warn('withdrawalPlan: Januarwerte nicht ermittelt', { cause })
+      }
     },
     { immediate: true },
   )
 
-  // Ein Plan, der heuer beginnt, braucht keinen Januarwert.
-  watch(
-    () =>
-      plan.value && plan.value.startYear < currentYear
-        ? portfolioStore.positions.map((position) => position.isin ?? position.symbol).join('|')
-        : '',
-    (papers) => {
-      if (papers) void backtest.loadHistories()
-    },
-    { immediate: true },
-  )
-
-  const recordedJanuary = computed(() => januaryValues(valueHistory.snapshotLine))
-  const computedJanuary = computed(() =>
-    backtest.historiesComplete.value
+  const missingJanuary = computed(() => {
+    if (!plan.value || !prepared.value) return null
+    const computedValues = backtest.historiesComplete.value
       ? januaryValues(buildBacktest(backtest.inputs.value))
-      : new Map<number, number>(),
+      : new Map<number, number>()
+    const recordedValues = januaryValues(valueHistory.snapshotLine)
+    return fillJanuaryValues(plan.value, currentYear, recordedValues, computedValues)
+  })
+  watch(
+    missingJanuary,
+    (filled) => {
+      if (filled) change({ years: filled, portfolioId: portfolioStore.portfolio?.id ?? null })
+    },
+    { immediate: true },
   )
 
   const years = computed<PlanYear[]>(() => {
     const source = plan.value ?? {
+      portfolioId: null,
       startYear: currentYear,
       startAmount: total.value,
       rules: rules.value,
       years: [],
     }
-    return planYears(source, currentYear, total.value, recordedJanuary.value, computedJanuary.value)
+    return planYears(source, currentYear, total.value)
   })
 
   const current = computed(() => years.value[years.value.length - 1] ?? null)
   const previous = computed(() => years.value[years.value.length - 2] ?? null)
+
+  /** Rechnet das laufende Jahr mit dem heutigen Wert, weil der vom Januar fehlt? */
+  const januaryMissing = computed(
+    () =>
+      prepared.value &&
+      backtest.completeValuation.value &&
+      !missingJanuary.value &&
+      !plan.value?.years.some((entry) => entry.year === currentYear && entry.value !== null),
+  )
 
   /** Weichen die Regeln des Plans von denen in „Durchspielen“ ab? */
   const rulesDiffer = computed(
@@ -111,6 +151,7 @@ export function useWithdrawalPlan(
   function createPlan(): void {
     adjust({
       plan: {
+        portfolioId: portfolioStore.portfolio?.id ?? null,
         startYear: currentYear,
         startAmount: Math.round(total.value),
         rules: rulesOf(withdrawal.value),
@@ -124,7 +165,7 @@ export function useWithdrawalPlan(
    *
    * Wer die Entnahme einträgt, hält den gezeigten Depotwert mit fest: Danach
    * ist das Geld aus dem Depot, und der heutige Wert wäre nicht mehr der Stand
-   * vor der Entnahme.
+   * vor der Entnahme. Ein geleerter Depotwert holt den vom Januar zurück.
    */
   function setYear(row: PlanYear, changes: Partial<WithdrawalPlanEntry>): void {
     if (!plan.value) return
@@ -132,6 +173,7 @@ export function useWithdrawalPlan(
     const entry: WithdrawalPlanEntry = {
       year: row.year,
       value: stored?.value ?? null,
+      source: 'value' in changes ? null : (stored?.source ?? null),
       withdrawn: stored?.withdrawn ?? null,
       ...changes,
     }
@@ -151,6 +193,8 @@ export function useWithdrawalPlan(
     current,
     previous,
     rulesDiffer,
+    otherPortfolio,
+    januaryMissing,
     createPlan,
     changePlan: change,
     adoptRules: () => change({ rules: rulesOf(withdrawal.value) }),

@@ -176,6 +176,7 @@ describe('parseBackup — der gute Fall', () => {
     const { ratePercent, inflationAdjusted, inflationPercent } = settings.withdrawal
     const { dynamicRatePercent, ceilingPercent, floorPercent } = settings.withdrawal
     settings.withdrawal.plan = {
+      portfolioId: 'depot-1',
       startYear: 2025,
       startAmount: 500_000,
       rules: {
@@ -186,7 +187,11 @@ describe('parseBackup — der gute Fall', () => {
         ceilingPercent,
         floorPercent,
       },
-      years: [{ year: 2025, value: 500_000, withdrawn: 18_000 }],
+      years: [
+        { year: 2025, value: 500_000, source: null, withdrawn: 18_000 },
+        { year: 2026, value: 470_000, source: 'computed', withdrawn: null },
+        { year: 2027, value: 480_000, source: 'recorded', withdrawn: null },
+      ],
     }
     const json = JSON.stringify(
       buildBackup(makePortfolio(), settings, makeAllowlist(), '0.1.0', 'jetzt'),
