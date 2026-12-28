@@ -21,7 +21,9 @@ Route `PATCH /instruments/by-id/{listing_id}/details` (`manual_overrides`).
 
 from __future__ import annotations
 
+import calendar
 import json
+import math
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -129,6 +131,10 @@ LONG_HISTORY_RETURNS = [0.18, 0.09, -0.12, 0.22, -0.35, 0.25, 0.07, 0.12, -0.04,
 LONG_HISTORY_GAP = 100
 # Kurse je Währung in EUR; jedes Paar daraus steht in `fx_rates` (wie bisher).
 EUR_PER_UNIT = {"EUR": 1.0, "USD": 0.8, "GBP": 1.2, "CAD": 1 / 1.5}
+# Frühere Monatskurse für USD/EUR (T-201): schwankend, damit die Umrechnung die
+# Renditen sichtbar ändert, und vor 1999 mit der D-Mark als Ersatz.
+FX_HISTORY_START_YEAR = 1995
+FX_HISTORY_SWING = 0.15
 # Tage der künstlichen Tagesreihe: fällt um 0,1 % je Tag bis heute.
 HISTORY_DAYS = 60
 FUND_TYPES = ["etf", "etc"]
@@ -238,13 +244,32 @@ def yaml_file_entry(seed: dict[str, Any], now: datetime) -> dict[str, Any]:
     }
 
 
+def fx_history(now: datetime) -> list[dict[str, Any]]:
+    """USD/EUR je Monatsende seit `FX_HISTORY_START_YEAR`, zuletzt der Kurs von heute."""
+    points = []
+    months = (now.year - FX_HISTORY_START_YEAR) * 12 + now.month
+    for index in range(months):
+        year, month_index = divmod(FX_HISTORY_START_YEAR * 12 + index, 12)
+        last_day = date(year, month_index + 1, calendar.monthrange(year, month_index + 1)[1])
+        swing = FX_HISTORY_SWING * math.sin((months - 1 - index) / 9)
+        point = {"date": min(last_day, now.date()).isoformat(), "rate": round(EUR_PER_UNIT["USD"] * (1 + swing), 6)}
+        if year < 1999:
+            point["substitute_currency"] = "DEM"
+        points.append(point)
+    return points
+
+
 def fx_rates(now: datetime) -> list[dict[str, Any]]:
-    return [
+    rates = [
         {"base": base, "quote": quote, "rate": EUR_PER_UNIT[base] / EUR_PER_UNIT[quote], "as_of": now.isoformat()}
         for base in EUR_PER_UNIT
         for quote in EUR_PER_UNIT
         if base != quote
     ]
+    for rate in rates:
+        if (rate["base"], rate["quote"]) == ("USD", "EUR"):
+            rate["history"] = fx_history(now)
+    return rates
 
 
 def reading(name: str, value: Any, currency: str | None = None) -> dict[str, Any]:

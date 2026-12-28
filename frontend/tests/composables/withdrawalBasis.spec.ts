@@ -49,6 +49,24 @@ function monthlyPoints(years: number, daysAgo = 0) {
   })
 }
 
+/** Antwort auf `/fx/history`; bis 1998 steht die D-Mark für den Euro. */
+function fxHistoryBody(points: { date: string; rate: number }[]) {
+  return {
+    base: 'USD',
+    quote: 'EUR',
+    interval: 'month',
+    first_date: points[0]!.date,
+    last_date: points.at(-1)!.date,
+    segments: [
+      { first_date: points[0]!.date, last_date: '1998-12-31', substitute_currency: 'DEM' },
+      { first_date: '1999-01-31', last_date: points.at(-1)!.date, substitute_currency: null },
+    ],
+    points,
+    cached: false,
+    stale: false,
+  }
+}
+
 let scope: EffectScope
 beforeEach(async () => {
   setActivePinia(createPinia())
@@ -66,11 +84,16 @@ async function simulate(
   indexes: ReturnType<typeof indexListing>[],
   histories: Record<string, ReturnType<typeof monthlyPoints>>,
   stored: Partial<WithdrawalSettings> = {},
+  rates: { date: string; rate: number }[] = [],
 ) {
   const requested: string[] = []
   const client = new StockInfoClient('https://contract.test', async (input) => {
     const path = decodeURIComponent(new URL(String(input)).pathname)
     if (path === '/instruments') return new Response(JSON.stringify([...indexes, ...papers]))
+    if (path === '/fx/history') {
+      if (rates.length > 0) return new Response(JSON.stringify(fxHistoryBody(rates)))
+      return new Response(JSON.stringify({ code: 'fx_pair_not_found' }), { status: 404 })
+    }
     const symbol = path.split('/').at(-2)!
     requested.push(symbol)
     return new Response(JSON.stringify(histories[symbol] ?? []))
@@ -169,5 +192,60 @@ describe('Renditebasis der Simulation', () => {
     const outdated = monthlyPoints(38, 20)
     const { simulation } = await simulate([indexListing(acwi, 'MSCI ACWI')], { [acwi]: outdated })
     await vi.waitFor(() => expect(simulation.outdatedSince.value).toBe(outdated.at(-1)!.date))
+  })
+
+  it('rechnet einen Dollar-Index mit früheren Wechselkursen um', async () => {
+    const prices = monthlyPoints(38)
+    // Der Dollar verliert jedes Jahr 5 %; die ersten acht Jahre fehlen.
+    const rates = prices
+      .slice(8 * 12)
+      .map(({ date }, index) => ({ date, rate: 0.95 ** (index / 12) }))
+    const { simulation, adjust } = await simulate(
+      [indexListing(acwi, 'MSCI ACWI')],
+      { [acwi]: prices },
+      { dividendPercent: 0 },
+      rates,
+    )
+    await vi.waitFor(() => expect(simulation.outcomes.value).toHaveLength(2))
+
+    expect(simulation.spread.value?.worst).toBeCloseTo(1.1 * 0.95 - 1, 5)
+    expect(simulation.history.value?.from).toBe(rates[0]!.date)
+    expect(simulation.conversion.value).toEqual({
+      currency: 'USD',
+      substitute: { currency: 'DEM', until: '1998-12-31' },
+      priceSpan: { from: prices[0]!.date, to: prices.at(-1)!.date },
+    })
+    expect(simulation.unconverted.value).toBeNull()
+
+    adjust({ dividendPercent: 2 })
+    expect(simulation.spread.value?.worst).toBeCloseTo(1.1 * 0.95 - 1 + 0.02, 5)
+  })
+
+  it('rechnet ohne Wechselkurse mit den Renditen der Kurswährung und sagt es', async () => {
+    const { simulation } = await simulate(
+      [indexListing(acwi, 'MSCI ACWI')],
+      { [acwi]: monthlyPoints(38) },
+      { dividendPercent: 0 },
+    )
+    await vi.waitFor(() => expect(simulation.historySettled.value).toBe(true))
+
+    expect(simulation.spread.value?.worst).toBeCloseTo(0.1, 5)
+    expect(simulation.conversion.value).toBeNull()
+    expect(simulation.unconverted.value).toMatchObject({ currency: 'USD' })
+  })
+
+  it('fällt auf die Kurswährung zurück, wenn die Wechselkurse zu kurz reichen', async () => {
+    const prices = monthlyPoints(38)
+    const { simulation } = await simulate(
+      [indexListing(acwi, 'MSCI ACWI')],
+      { [acwi]: prices },
+      {},
+      prices.slice(-24).map(({ date }) => ({ date, rate: 0.8 })),
+    )
+    await vi.waitFor(() => expect(simulation.historySettled.value).toBe(true))
+
+    expect(simulation.history.value?.years).toBe(38)
+    expect(simulation.unconverted.value).not.toBeNull()
+    expect(simulation.outdatedSince.value).toBeNull()
   })
 })

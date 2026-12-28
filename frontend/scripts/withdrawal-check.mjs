@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-202).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -52,6 +52,10 @@
 //      MSCI ACWI statt mit dem gewählten Papier, der Dividendenzuschlag wirkt,
 //      die Wahl des anderen Index übersteht das Neuladen, und sein alter
 //      letzter Kurs wird gemeldet. Ohne Index gilt wieder das Papier.
+//      Der Index in USD wird mit den Wechselkursen des Teststacks umgerechnet:
+//      Die Datenbasis nennt den kürzeren Zeitraum ab 1995 und die D-Mark als
+//      Ersatz. Ohne Wechselkurse ändern sich die Renditen, und der Hinweis auf
+//      fehlende Wechselkursbewegungen erscheint.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
 //      Annahmen zu; auch in der englischen Oberfläche. Antippen zeigt im
@@ -948,6 +952,45 @@ try {
 
     const worst = indexPage.locator('.spread, .withdrawal__course').first()
     const before = await worst.innerText()
+
+    // Wechselkurse des Teststacks beginnen im Januar 1995, der Index früher.
+    if (!suggested.includes('Umgerechnet von USD in EUR'))
+      fail(indexLabel, `Umrechnung fehlt: „${suggested}“`)
+    if (
+      !/Kurshistorie \d+\.0?1\.(19)?95 bis/.test(suggested) ||
+      !suggested.includes('Kurse gibt es von')
+    )
+      fail(indexLabel, `verkürzter Zeitraum fehlt: „${suggested}“`)
+    if (/[a-z]\.[A-Z]/.test(suggested)) fail(indexLabel, `Leerzeichen fehlt: „${suggested}“`)
+    const substitute = indexPage.locator('.withdrawal__substitute')
+    if (!(await substitute.count()) || !(await substitute.innerText()).includes('DEM'))
+      fail(indexLabel, 'D-Mark als Ersatzreihe wird nicht genannt')
+    const unconverted = indexPage.locator('.withdrawal__unconverted')
+    if (await unconverted.count()) fail(indexLabel, 'Hinweis trotz Umrechnung')
+
+    const fxRoute = '**/api/stockinfo/fx/history*'
+    await indexPage.route(fxRoute, (route) =>
+      route.fulfill({
+        status: 404,
+        json: { code: 'fx_pair_not_found', params: { base: 'USD', quote: 'EUR' } },
+      }),
+    )
+    await reload()
+    if (
+      !(await unconverted.count()) ||
+      !(await unconverted.innerText()).includes('keine Wechselkursbewegungen')
+    )
+      fail(indexLabel, 'ohne Wechselkurse fehlt der Hinweis')
+    if ((await line.innerText()).includes('Umgerechnet'))
+      fail(indexLabel, 'Umrechnung genannt, obwohl Wechselkurse fehlen')
+    if ((await worst.innerText()) === before)
+      fail(indexLabel, 'Umrechnung ändert die Renditen nicht')
+    if (imageDir)
+      await indexPage.screenshot({ path: resolve(imageDir, 'withdrawal-index-unconverted.png') })
+    await indexPage.unroute(fxRoute)
+    await reload()
+    if ((await worst.innerText()) !== before) fail(indexLabel, 'Umrechnung kommt nicht wieder')
+
     const dividend = indexPage.locator('.withdrawal__dividend input')
     await dividend.fill('0')
     await dividend.press('Tab')

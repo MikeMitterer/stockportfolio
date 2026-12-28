@@ -1017,6 +1017,14 @@ export const en: MessageSchema = {
     indexOutdated:
       'The last price of {name} is from {date}. The index is out of date; check it in StockInfo.',
     dividendNote: 'A dividend supplement of {percent} is added to every annual return.',
+    conversionNote: 'Converted from {currency} to {base} at month-end exchange rates.',
+    conversionShortened:
+      'Prices are available from {from} to {to}; those without an exchange rate are left out.',
+    substituteNote:
+      'Until {until}, {substitute} stands in for the euro, which has only existed since 1999.',
+    substituteOthers: 'Investors from other euro countries had different results in that period.',
+    historyGapsConverted:
+      'A price or an exchange rate is missing for {count} month. The simulation does not draw twelve-month periods that start or end there. | Prices or exchange rates are missing for {count} months. The simulation does not draw twelve-month periods that start or end there.',
     currencyNote:
       '{name} is quoted in {currency}, your portfolio in {base}. The returns contain no exchange rate movements.',
     kpiSuccess: 'Lasts until {age}',

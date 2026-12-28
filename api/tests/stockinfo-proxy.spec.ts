@@ -75,6 +75,7 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
       '/fields',
       '/instrument-types',
       '/fx',
+      '/fx/history',
       '/health',
       '/quote',
       '/quote/IE00B4L5Y983',
@@ -100,6 +101,7 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
       ['GET', '/'],
       ['GET', '/quote/a/b/c'],
       ['PUT', '/fields'],
+      ['GET', '/fx/history/USD'],
       // Die Intraday-Historie nutzt das Frontend nicht; sie bleibt zu.
       ['GET', '/quote/IE00B4L5Y983/history'],
     ]) {

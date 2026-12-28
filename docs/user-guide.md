@@ -396,9 +396,20 @@ rechnet die Seite nicht. Unter 15 Jahren rechnet sie, warnt aber, weil ein
 voller Zyklus aus Einbruch und Erholung fehlen kann. In beiden Fällen
 erscheint zusätzlich eine Meldung am Rand des Fensters. Ist der letzte Kurs
 eines Index älter als sieben Tage, warnt die Seite ebenfalls. Fehlen Monate, muss die
-Kurshistorie entsprechend weiter zurückreichen. Notiert das Papier in einer
-anderen Währung als das Depot, sagt ein Hinweis, dass Wechselkursbewegungen
-nicht enthalten sind.
+Kurshistorie entsprechend weiter zurückreichen.
+
+Notiert die Renditebasis in einer anderen Währung als das Depot, rechnet die
+Seite ihre Kurse mit früheren Wechselkursen aus StockInfo um. Die Renditen
+enthalten dann auch die Bewegung der Währung: Steigt ein Index in USD um 10 %
+und verliert der Dollar 5 % zum Euro, bleiben 4,5 %.
+
+- **Zeitraum:** Die Datenbasis nennt den Zeitraum, für den Kurse und
+  Wechselkurse vorliegen. Reichen die Kurse weiter, steht das dabei.
+- **D-Mark vor 1999:** Den Euro gibt es seit 1999, davor steht die D-Mark für
+  ihn. Ein Hinweis nennt das, denn in anderen Euroländern lief es anders.
+- **Ohne Wechselkurse:** Fehlen sie oder reichen sie für die Rechnung nicht
+  aus, bleibt es bei den Renditen der Kurswährung, und ein Hinweis sagt, dass
+  Wechselkursbewegungen nicht enthalten sind.
 
 > [!NOTE]
 > Die Simulation zeigt eine Spanne, keine Vorhersage. Die Zukunft muss keinem
@@ -426,9 +437,10 @@ Position von 100 $ ein Wert von 80 €. Pence-Kurse (`GBp`) werden zuerst durch
 - **Kein gültiger Wechselkurs:** Die Position bleibt sichtbar, fällt aber aus
   Summen und Trades heraus. Unvollständige Bewertungen überschreiben keine
   Tageswerte.
-- **Historische Rückschau:** Wo historische Wechselkurse nötig wären, ist sie
-  mit Erklärung ausgeblendet, weil StockInfo keine liefert. Dasselbe gilt für
-  einen Referenzindex in fremder Währung.
+- **Historische Rückschau:** Wo frühere Wechselkurse nötig wären, ist sie mit
+  Erklärung ausgeblendet. Dasselbe gilt für einen Referenzindex in fremder
+  Währung. Umgerechnet wird mit früheren Kursen bisher nur die Renditebasis
+  der [Entnahme-Simulation](#entnahme).
 
 Die Kurswährung sagt nichts über das Währungsrisiko: Ein in Euro notierter
 MSCI World hält trotzdem Werte in anderen Währungen. Dieses Risiko berechnet
@@ -544,6 +556,6 @@ unter 768 px eine Bereichsauswahl.
 
 | Thema | Stand |
 |---|---|
-| Historische Rückschau mit Wechselkursen | nicht verfügbar – aktuelle Kurse ersetzen keine historischen |
+| Historische Rückschau mit Wechselkursen | nicht verfügbar – frühere Wechselkurse nutzt bisher nur die Entnahme-Simulation |
 | Benachrichtigung bei Schwellen | bewusst nicht Teil der ersten Fassung |
 | Aufräumen des Kursverlauf-Zwischenspeichers | offen – er wächst nur |

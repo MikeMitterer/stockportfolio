@@ -6,6 +6,7 @@ import type {
   DetailDefinitionResponse,
   DetailValueResponse,
   FieldsResponse,
+  FxHistoryResponse,
   FxResponse,
   InstrumentTypesResponse,
   InstrumentSummary,
@@ -18,11 +19,8 @@ const currencies = new Set<string>(Intl.supportedValuesOf('currency'))
 
 /** Das Antwortpaar muss genau zur angefragten Umrechnung gehören. */
 export function normalizeFx(input: unknown, base: string, quote: string, url: string): FxResponse {
-  const data = object(input, 'fx', url)
-  if (!currencies.has(base) || !currencies.has(quote) || data.base !== base || data.quote !== quote)
-    invalid('fx.base/quote', url)
-  const rate = finiteNumber(data.rate, 'fx.rate', url)
-  if (rate <= 0) invalid('fx.rate', url)
+  const data = fxPair(input, base, quote, url)
+  const rate = positiveRate(data.rate, url)
   const cached = boolean(data.cached, 'fx.cached', url)
   const stale = boolean(data.stale, 'fx.stale', url)
   if (stale && !cached) invalid('fx.stale/cached', url)
@@ -36,6 +34,55 @@ export function normalizeFx(input: unknown, base: string, quote: string, url: st
     quote_time: timestamp(data.quote_time, 'fx.quote_time', url),
     fetched_at: timestamp(data.fetched_at, 'fx.fetched_at', url),
   }
+}
+
+function fxPair(input: unknown, base: string, quote: string, url: string) {
+  const data = object(input, 'fx', url)
+  if (!currencies.has(base) || !currencies.has(quote) || data.base !== base || data.quote !== quote)
+    invalid('fx.base/quote', url)
+  return data
+}
+
+function positiveRate(value: unknown, url: string): number {
+  const rate = finiteNumber(value, 'fx.rate', url)
+  if (rate <= 0) invalid('fx.rate', url)
+  return rate
+}
+
+/** Monatskurse eines Paars; eine Tagesreihe wäre hier eine falsche Antwort. */
+export function normalizeFxHistory(
+  input: unknown,
+  base: string,
+  quote: string,
+  url: string,
+): FxHistoryResponse {
+  const data = fxPair(input, base, quote, url)
+  if (data.interval !== 'month') invalid('fx.interval', url)
+  return {
+    base,
+    quote,
+    segments: list(data.segments, 'fx.segments', url).map((segment) => ({
+      first_date: calendarDate(segment.first_date, 'fx.segments.first_date', url),
+      last_date: calendarDate(segment.last_date, 'fx.segments.last_date', url),
+      substitute_currency: optionalText(segment.substitute_currency),
+    })),
+    points: list(data.points, 'fx.points', url).map((point) => ({
+      date: calendarDate(point.date, 'fx.points.date', url),
+      rate: positiveRate(point.rate, url),
+    })),
+  }
+}
+
+function list(value: unknown, field: string, url: string): Record<string, unknown>[] {
+  if (!Array.isArray(value)) invalid(field, url)
+  return value.map((entry) => object(entry, field, url))
+}
+
+function calendarDate(value: unknown, field: string, url: string): string {
+  const result = text(value, field, url)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(result) || !Number.isFinite(Date.parse(result)))
+    invalid(field, url)
+  return result
 }
 
 function invalid(field: string, url: string): never {

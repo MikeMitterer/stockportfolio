@@ -14,6 +14,8 @@
 //   2. Eine aufgeklappte Position zeigt den Kursverlauf als Grafik.
 //   3. „Aktualisieren“ ruft für jede Marktposition StockInfo über den Server ab.
 //   4. Assets-Übersicht und Einstellungen › Links laden Katalog, Felder und Typen.
+//      Ein Papier in USD als Renditebasis der Entnahme lädt frühere
+//      Wechselkurse (T-201).
 //   5. Die Statusseite nennt die StockInfo-Adresse des Servers, verlinkt das
 //      StockInfo-Dashboard (ohne eigene Angabe dieselbe Adresse, T-166) und
 //      meldet den Dienst als erreichbar.
@@ -280,6 +282,25 @@ try {
         .waitFor({ timeout: 20000 })
       await page.waitForLoadState('networkidle')
       return 'Assets-Übersicht und Einstellungen › Links geladen'
+    })
+
+    await check('Frühere Wechselkurse', async () => {
+      await page.goto(`${origin}/#/withdrawal?view=simulate`)
+      const loaded = page.waitForResponse(
+        (response) => response.url().includes('/api/stockinfo/fx/history'),
+        { timeout: 30000 },
+      )
+      await page.locator('.withdrawal__basis .n-base-selection').click()
+      await page.locator('.withdrawal__basis input').first().fill('T39 USD')
+      await page.locator('.n-base-select-option').filter({ hasText: 'T39 USD Listing' }).click()
+      const response = await loaded
+      if (response.status() !== 200) {
+        fail('Frühere Wechselkurse', `Status ${response.status()}`)
+        return ''
+      }
+      const { points, first_date: firstDate } = await response.json()
+      if (points.length < 12) fail('Frühere Wechselkurse', `nur ${points.length} Monatskurse`)
+      return `USD/EUR mit ${points.length} Monatskursen seit ${firstDate}`
     })
   } else {
     // 1 · Die Weiterleitung meldet StockInfo als nicht erreichbar.
