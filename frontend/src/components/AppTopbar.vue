@@ -51,6 +51,9 @@ const accountOptions = computed(() => [
 const themeStore = useThemeStore()
 const barOverrides = useNaiveThemeOverrides(buildBarNaiveOverrides, () => themeStore.current)
 
+/** Naive zeigt Gruppenzeilen in der blassesten Textfarbe, in mehreren Themes unter 4,5:1. */
+const accountMenuTheme = { groupHeaderTextColor: 'rgb(var(--text-secondary))' }
+
 function selectAccountOption(key: string): void {
   if (key === 'logout') void logout?.()
 }
@@ -183,7 +186,12 @@ const isActive = (name: string): boolean => route.name === name
         :busy="refreshing"
         @refresh="emit('refresh')"
       />
-      <NDropdown trigger="click" :options="accountOptions" @select="selectAccountOption">
+      <NDropdown
+        trigger="click"
+        :options="accountOptions"
+        :theme-overrides="accountMenuTheme"
+        @select="selectAccountOption"
+      >
         <!-- Nur um den Knopf: Das Menü darunter behält die Farben des Inhalts. -->
         <NConfigProvider :theme-overrides="barOverrides" inline-theme-disabled>
           <NButton size="small" quaternary :title="accountTitle" :aria-label="accountTitle">

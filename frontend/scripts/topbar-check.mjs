@@ -6,7 +6,7 @@
 //   2. Die Symbole von Konto und „Aktualisieren“ haben in jedem Theme genug
 //      Kontrast zur Leiste (4,5:1).
 //   3. Das Kontomenü nennt das Konto, auch mit langem Namen ganz, bleibt in
-//      den Farben des Inhalts lesbar und meldet ab.
+//      jedem Theme lesbar (4,5:1) und meldet ab.
 //   4. Eine Meldung oben rechts lässt die Knöpfe der Kopfzeile frei: Sie
 //      überdeckt sie nicht, und „Aktualisieren“ nimmt währenddessen einen
 //      Klick an.
@@ -455,29 +455,35 @@ try {
       const body = await response.json()
       return route.fulfill({ response, json: { user: { ...body.user, username: longName } } })
     })
-    for (const [locale, theme, width, expected] of [
-      ['en', 'mangolila', 390, `Signed in as ${longName}`],
-      ['de', 'sepia', 1440, `Angemeldet als ${longName}`],
-    ]) {
-      await page.setViewportSize({ width, height })
-      await reloadWith({ locale, theme })
+    const openMenu = async () => {
       await account.click()
       await page.locator(header).waitFor({ timeout: 5000 })
       await page.waitForTimeout(400)
+    }
+    for (const [locale, width, expected] of [
+      ['en', 390, `Signed in as ${longName}`],
+      ['de', 1440, `Angemeldet als ${longName}`],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await reloadWith({ locale, theme: 'mangolila' })
+      await openMenu()
       const text = await page.locator(header).innerText()
       if (text !== expected) fail(label, `${width} px: Menü zeigt „${text}“`)
       const box = await page.locator('.n-dropdown-menu').boundingBox()
       if (box.x < 0 || box.x + box.width > width) fail(label, `${width} px: Menü ragt hinaus`)
-      for (const [what, selector] of [
-        ['Konto', header],
-        ['Abmelden', action],
-      ]) {
-        const contrast = await readContrast(page, selector, '.n-dropdown-menu')
+      if (imageDir) await page.screenshot({ path: resolve(imageDir, `topbar-menu-${width}.png`) })
+    }
+    for (const theme of themes) {
+      await reloadWith({ locale: 'de', theme })
+      await openMenu()
+      const contrasts = [
+        ['Konto', await readContrast(page, header, '.n-dropdown-menu')],
+        ['Abmelden', await readContrast(page, action, '.n-dropdown-menu')],
+      ]
+      for (const [what, contrast] of contrasts)
         if (contrast < minimumContrast)
           fail(label, `${theme}: ${what} nur ${contrast.toFixed(2)}:1`)
-        readings.push(`${theme} ${what} ${contrast.toFixed(1)}`)
-      }
-      if (imageDir) await page.screenshot({ path: resolve(imageDir, `topbar-menu-${width}.png`) })
+      readings.push(`${theme} ${contrasts.map(([, contrast]) => contrast.toFixed(1)).join('/')}`)
     }
     await page.locator(action).filter({ hasText: 'Abmelden' }).click()
     await page.locator('input[type="password"]').first().waitFor({ timeout: 20000 })
