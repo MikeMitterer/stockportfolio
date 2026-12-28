@@ -11,7 +11,7 @@ import WithdrawalCourseChart, { type CourseSeries } from '@/components/Withdrawa
 import type { CourseKey } from '@/composables/useWithdrawalSimulation'
 import { percent, percentInt, percentSigned } from '@/domain/formatters'
 import type { ReturnSpread } from '@/domain/montecarlo'
-import type { AmountLimit } from '@/domain/withdrawal'
+import { withdrawalShare, type AmountLimit } from '@/domain/withdrawal'
 import { numberRanges } from '@/domain/withdrawalPlan'
 import type { WithdrawalRules } from '@/types/portfolio'
 
@@ -41,17 +41,34 @@ const limitSentences = (years: CourseSeries['years']): string[] =>
     return ages.length > 0 ? [t(limitNotes[limit], { ages: numberRanges(ages) })] : []
   })
 
+/** Jahr an der Untergrenze, in dem der größte Anteil des Depots entnommen wird. */
+const highestShare = computed(() =>
+  props.series
+    .flatMap(({ years }) => years.filter((year) => year.limit === 'floor'))
+    .map((year) => ({ age: year.age, share: withdrawalShare(year) ?? 0 }))
+    .reduce<{ age: number; share: number } | null>(
+      (highest, year) => (highest && highest.share >= year.share ? highest : year),
+      null,
+    ),
+)
+
 /** Weshalb die Entnahme an der Untergrenze auch in guten Börsenjahren weiter sinken kann. */
 const floorReason = computed(() => {
-  if (!props.series.some(({ years }) => years.some((year) => year.limit === 'floor'))) return ''
+  if (!highestShare.value) return ''
   const { floorPercent, inflationPercent, dynamicRatePercent } = props.rules
   const nominal = (1 + inflationPercent / 100) * (1 - floorPercent / 100) - 1
-  return t('withdrawal.courseFloorWhy', {
+  const why = t('withdrawal.courseFloorWhy', {
     floor: percent(floorPercent),
     inflation: percent(inflationPercent),
     nominal: percentSigned(nominal * 100, 2),
     rate: percent(dynamicRatePercent),
   })
+  const highest = t('withdrawal.courseFloorShare', {
+    share: percent(highestShare.value.share),
+    age: highestShare.value.age,
+    target: percent(dynamicRatePercent),
+  })
+  return `${why} ${highest}`
 })
 
 /** Was der gezeigte Verlauf für jede Strategie bedeutet, als Satz. */
