@@ -478,7 +478,7 @@ export const en: MessageSchema = {
     sectionLabel: 'Settings section',
     tabs: {
       calc: 'Calculation',
-      life: 'Personal data',
+      life: 'Withdrawal',
       theme: 'Theme',
       language: 'Language',
       links: 'Links',
@@ -841,6 +841,11 @@ export const en: MessageSchema = {
     rulesFlat:
       'Calculated with: x% strategy {rate}, the same amount every year; Dynamic Spending {dynamicRate}, at most +{ceiling} and −{floor}; inflation {inflation}.',
     planHeading: 'Withdrawal plan',
+    rulesFixedAdjusted:
+      'Calculated with: x% strategy {rate}, adjusted for inflation every year; inflation {inflation}.',
+    rulesFixedFlat: 'Calculated with: x% strategy {rate}, the same amount every year.',
+    rulesDynamic:
+      'Calculated with: Dynamic Spending {dynamicRate}, at most +{ceiling} and −{floor}; inflation {inflation}.',
     planMissing:
       'No plan yet: the amount above assumes that withdrawals start today. A plan remembers start year, starting amount and rules; from the second year on it applies inflation and limits.',
     planCreate: "Start a plan with today's portfolio value",
@@ -863,13 +868,19 @@ export const en: MessageSchema = {
     tagComputed: 'calculated',
     januaryMissing:
       'The app does not know the portfolio value of January {year}. Enter it in the table below; only then is the Dynamic Spending amount known.',
+    januaryMissingFixed:
+      'The app does not know the portfolio value of January {year}. You can enter it in the table below; it only affects the amount if the portfolio held less than that.',
     januaryLoading: 'Finding the portfolio value of January {year}.',
     planOther:
       'The plan belongs to the portfolio “{name}”. A different one is selected; the app does not take January values from it.',
     planOrphan:
       'The portfolio this plan belongs to does not exist here. The app therefore does not fill in January values; enter them yourself or start a new plan.',
+    withdrawnHint:
+      'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies.',
+    withdrawnHintFixed:
+      'You can enter what you really withdrew. With the x% strategy, this does not change the amount of the following years.',
     planHint:
-      'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies. The app fills missing portfolio values with the value as of January and keeps it; without a recorded one, it calculates it from the prices back then and today’s holdings.',
+      'The app fills missing portfolio values with the value as of January and keeps it; without a recorded one, it calculates it from the prices back then and today’s holdings.',
     planRemove: 'Delete plan',
     planRemoveTitle: 'Delete the withdrawal plan?',
     planRemoveText: 'Start year, starting amount and all entered years will be lost.',
@@ -924,6 +935,14 @@ export const en: MessageSchema = {
     basisMissing: 'Choose a security whose price history the simulation should use.',
     catalogueFailed: 'The list of assets could not be loaded: {reason}',
     strategy: 'Strategy',
+    preferredHeading: 'Withdrawal strategy',
+    preferred: 'Preferred strategy',
+    preferredNone: 'None set',
+    preferredHint:
+      'On the “Withdrawal” page, “This year” then shows only this strategy; the other one can be shown on demand. “Try it out” can still show both.',
+    preferredName: '{strategy} · preferred',
+    showOther: 'Show other strategy',
+    hideOther: 'Hide other strategy',
     strategyCompare: 'Comparison',
     strategyFixed: 'x% strategy',
     strategyDynamic: 'Vanguard Dynamic Spending',

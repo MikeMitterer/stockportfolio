@@ -19,7 +19,12 @@ import type { RebalancingResult } from '@/domain/rebalancing'
 import type { HistoryPoint } from '@/domain/sparkline'
 import { i18n, type AppLocale } from '@/i18n'
 import { usePortfolioStore } from '@/stores/portfolio'
-import type { Position, WithdrawalPlanEntry, WithdrawalSettings } from '@/types/portfolio'
+import type {
+  Position,
+  WithdrawalPlanEntry,
+  WithdrawalSettings,
+  WithdrawalStrategyKey,
+} from '@/types/portfolio'
 
 const year = new Date().getFullYear()
 const recorded = vi.hoisted(() => ({ points: [] as { date: string; close: number }[] }))
@@ -84,18 +89,30 @@ const histories: Record<string, HistoryPoint[]> = {
   ],
 }
 
+/** IndexedDB und Abrufe laufen über mehrere Umläufe. */
+async function settle() {
+  for (let round = 0; round < 20; round += 1) {
+    await new Promise((done) => setTimeout(done, 0))
+    await flushPromises()
+  }
+}
+
 async function render(
   locale: AppLocale,
   years: WithdrawalPlanEntry[] = [],
   papers: Record<string, HistoryPoint[]> = {},
   owner?: string,
+  gate: Promise<void> = Promise.resolve(),
 ) {
   i18n.global.locale.value = locale
   const portfolio = usePortfolioStore()
   portfolio.portfolio = emptyPortfolio('Test', 'EUR')
   portfolio.portfolio.positions.push(...positions)
   const client = {
-    getDailyHistoryBySymbol: async (symbol: string) => papers[symbol] ?? [],
+    getDailyHistoryBySymbol: async (symbol: string) => {
+      await gate
+      return papers[symbol] ?? []
+    },
   } as unknown as StockInfoClient
   const withdrawal = {
     ...rules,
@@ -121,11 +138,7 @@ async function render(
     },
     global: { provide: { [STOCK_INFO_CLIENT as symbol]: client } },
   })
-  // IndexedDB und Abrufe laufen über mehrere Umläufe.
-  for (let round = 0; round < 20; round += 1) {
-    await new Promise((done) => setTimeout(done, 0))
-    await flushPromises()
-  }
+  await settle()
   return wrapper
 }
 
@@ -218,6 +231,45 @@ describe('Depotwert vor der Entnahme', () => {
     expect(card.text()).not.toContain('700000')
   })
 
+  it('schreibt bei fremdem Depot mit einer Entnahme keinen Depotwert fest', async () => {
+    const panel = await render('de', [], histories, 'gone')
+    const input = panel.get('.plan__cell-withdrawn input')
+    await input.setValue('15000')
+    await input.trigger('blur')
+    expect(saved.at(-1)!.plan!.years).toEqual([
+      { year, value: null, source: null, withdrawn: 15_000 },
+    ])
+    expect(panel.get('.plan__value').text()).toContain('offen')
+  })
+
+  it('ergänzt den Januarwert, wenn die Entnahme während des Ladens eingetragen wird', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((done) => (release = done))
+    const panel = await render('de', [], histories, undefined, gate)
+    expect(panel.get('.plan__missing').text()).toContain('wird ermittelt')
+    const input = panel.get('.plan__cell-withdrawn input')
+    await input.setValue('15000')
+    await input.trigger('blur')
+    expect(saved.at(-1)!.plan!.years[0]).toMatchObject({ value: null, withdrawn: 15_000 })
+    release()
+    await settle()
+    expect(saved.at(-1)!.plan!.years).toEqual([
+      { year, value: 400_000, source: 'computed', withdrawn: 15_000 },
+    ])
+  })
+
+  it('ermittelt einen geleerten Depotwert neu, auch mit eingetragener Entnahme', async () => {
+    const entered = [{ year, value: 450_000, source: null, withdrawn: 15_000 }]
+    const panel = await render('de', entered, histories)
+    const input = panel.get('.plan__cell-value input')
+    await input.setValue('')
+    await input.trigger('blur')
+    await settle()
+    expect(saved.at(-1)!.plan!.years).toEqual([
+      { year, value: 400_000, source: 'computed', withdrawn: 15_000 },
+    ])
+  })
+
   it('nennt keine Herkunft bei einem eingetragenen Wert', async () => {
     const entered = [{ year, value: 450_000, source: null, withdrawn: null }]
     const card = (await render('de', entered, histories)).get('.plan__value')
@@ -231,4 +283,73 @@ it('erklärt einen vom Depotwert gedeckelten Betrag', async () => {
   expect(panel.get('.plan__dynamic').text()).toContain('10000')
   expect(panel.get('.plan__limit').text()).toContain('nur noch 10000')
   expect(panel.get('.plan__cell-dynamic').text()).toContain('ganzer Depotwert')
+})
+
+describe('Bevorzugte Strategie (T-193)', () => {
+  const known = [{ year, value: 400_000, source: null, withdrawn: null }]
+  async function renderPreferred(
+    locale: AppLocale,
+    preferredStrategy: WithdrawalStrategyKey,
+    years: WithdrawalPlanEntry[] = known,
+  ) {
+    const panel = await render(locale, years)
+    await panel.setProps({ withdrawal: { ...panel.props('withdrawal'), preferredStrategy } })
+    return panel
+  }
+  const strategies = (panel: VueWrapper) =>
+    panel.findAll('.plan__kpis > .kpi').map((card) => card.get('.kpi__label').text())
+  const columns = (panel: VueWrapper) => panel.findAll('thead th').map((cell) => cell.text())
+
+  it('zeigt nur sie und blendet die andere auf Wunsch gekennzeichnet ein', async () => {
+    const panel = await renderPreferred('de', 'fixed')
+    expect(strategies(panel)).toEqual(['x%-Strategie', 'Depotwert vor der Entnahme'])
+    expect(columns(panel)).not.toContain('Vanguard Dynamic Spending')
+    // Auch Grenzen, Regeln und Hinweise der anderen Strategie bleiben weg.
+    expect(panel.text()).not.toContain('Dynamic Spending')
+
+    const button = panel.get('.plan__other button')
+    expect(button.text()).toBe('Andere Strategie anzeigen')
+    await button.trigger('click')
+    expect(strategies(panel)).toEqual([
+      'x%-Strategie · bevorzugt',
+      'Vanguard Dynamic Spending',
+      'Depotwert vor der Entnahme',
+    ])
+    expect(columns(panel)).toContain('Vanguard Dynamic Spending')
+
+    await button.trigger('click')
+    expect(strategies(panel)).toHaveLength(2)
+  })
+
+  it.each<[AppLocale, string]>([
+    ['de', `vom Januar ${year}`],
+    ['en', `of January ${year}`],
+  ])('verlangt auf %s für die x%-Strategie keinen Januarwert', async (locale, january) => {
+    const panel = await renderPreferred(locale, 'fixed', [])
+    expect(panel.get('.plan__fixed').text()).toContain('20400')
+    expect(panel.get('.plan__missing').text()).toContain(january)
+    expect(panel.text()).not.toContain('Dynamic Spending')
+
+    // Eingeblendet braucht Dynamic Spending den Wert, und die Hinweise sagen es.
+    await panel.get('.plan__other button').trigger('click')
+    expect(panel.get('.plan__missing').text()).toContain('Dynamic Spending')
+    expect(panel.get('.plan__hint').text()).toContain('Dynamic Spending')
+  })
+
+  it('stellt Dynamic Spending voran, wenn sie bevorzugt ist', async () => {
+    const panel = await renderPreferred('en', 'dynamic')
+    expect(strategies(panel)[0]).toBe('Vanguard Dynamic Spending')
+    expect(panel.get('.plan__rules').text()).not.toContain('x% strategy')
+    await panel.get('.plan__other button').trigger('click')
+    expect(strategies(panel).slice(0, 2)).toEqual([
+      'Vanguard Dynamic Spending · preferred',
+      'x% strategy',
+    ])
+  })
+
+  it('zeigt ohne Festlegung beide gleichrangig', async () => {
+    const panel = await render('de', known)
+    expect(strategies(panel).slice(0, 2)).toEqual(['x%-Strategie', 'Vanguard Dynamic Spending'])
+    expect(panel.find('.plan__other').exists()).toBe(false)
+  })
 })

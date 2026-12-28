@@ -19,6 +19,7 @@ import type {
   WithdrawalRules,
   WithdrawalSelection,
   WithdrawalSettings,
+  WithdrawalStrategyKey,
 } from '@/types/portfolio'
 
 /**
@@ -114,6 +115,7 @@ export function defaultWithdrawal(): WithdrawalSettings {
     indexBasis: null,
     dividendPercent: null,
     baseAmount: null,
+    preferredStrategy: null,
     strategy: 'compare',
     ratePercent: 4,
     inflationAdjusted: true,
@@ -197,7 +199,8 @@ export function readLifeData(value: unknown): LifeData {
   return { birthDate, lifeExpectancy: numberWithin(entry.lifeExpectancy, 1, 130) }
 }
 
-const SELECTIONS: WithdrawalSelection[] = ['fixed', 'dynamic', 'compare']
+const STRATEGY_KEYS: WithdrawalStrategyKey[] = ['fixed', 'dynamic']
+const SELECTIONS: WithdrawalSelection[] = [...STRATEGY_KEYS, 'compare']
 
 /** Liest ein freies JSON-Objekt; alles andere gilt als leer. */
 function readRecord(value: unknown): Record<string, unknown> {
@@ -272,6 +275,7 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
     indexBasis: readInstrumentRef(entry.indexBasis),
     dividendPercent: numberWithin(entry.dividendPercent, 0, 10),
     baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
+    preferredStrategy: STRATEGY_KEYS.find((key) => key === entry.preferredStrategy) ?? null,
     strategy: SELECTIONS.find((key) => key === entry.strategy) ?? base.strategy,
     endAge: numberWithin(entry.endAge, 1, 130),
     plan: readPlan(entry.plan),
