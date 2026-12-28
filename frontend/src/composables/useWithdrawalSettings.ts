@@ -2,8 +2,9 @@
  * Annahmen der Entnahmeseite mit gebremstem Speichern (T-188).
  *
  * Ein Regler meldet beim Ziehen Dutzende Werte je Sekunde. Gerechnet wird
- * sofort mit dem Entwurf, geschrieben erst, wenn kurz nichts mehr kommt. Wer
- * die Seite verlässt, verliert dabei nichts: Der Rest geht vorher hinaus.
+ * sofort mit dem Entwurf, geschrieben erst, wenn kurz nichts mehr kommt. Beim
+ * Wechsel auf eine andere Seite der App geht der Rest vorher hinaus; beim
+ * Neuladen oder Schließen des Reiters innerhalb der Wartezeit nicht.
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useSettingsStore } from '@/stores/settings'

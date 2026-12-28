@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest'
 import { returnSpread } from '@/domain/montecarlo'
 import { fixedPercentStrategy, pickPath, tracePath } from '@/domain/withdrawal'
-import { planYears } from '@/domain/withdrawalPlan'
+import { januaryValues, planYears } from '@/domain/withdrawalPlan'
 import type { WithdrawalPlan } from '@/types/portfolio'
 
 const RULES = {
@@ -78,8 +78,49 @@ describe('Entnahmeplan', () => {
     expect(rows[2]!.dynamic).toBeCloseTo(20_000 * 1.02 ** 2 * 0.975, 6)
   })
 
+  it('zahlt höchstens den Depotwert aus und rechnet wie die Simulation weiter', () => {
+    // Geplant wären 20.400 und 19.890; im Depot liegen nur noch 10.000.
+    const current = planYears(plan(), 2026, 10_000).at(-1)!
+    expect(current).toMatchObject({ fixed: 10_000, dynamic: 10_000, limit: 'value' })
+    // Maßstab für das Folgejahr bleibt der geplante Betrag, wie in `runPath`.
+    const next = planYears(plan(), 2027, 400_000, new Map([[2026, 10_000]])).at(-1)!
+    expect(next.fixed).toBeCloseTo(20_000 * 1.02 ** 2, 6)
+    expect(next.dynamic).toBeCloseTo(19_890 * 1.02 * 0.975, 6)
+    expect(next.limit).toBe('floor')
+  })
+
+  it('kennzeichnet nur Depotwerte aus der Aufzeichnung', () => {
+    const years = [{ year: 2026, value: 480_000, withdrawn: null }]
+    const recorded = new Map([
+      [2026, 470_000],
+      [2027, 490_000],
+    ])
+    const rows = planYears(plan({ years }), 2028, 500_000, recorded)
+    expect(rows.map((row) => row.recorded)).toEqual([false, false, true, false])
+  })
+
   it('hat vor dem Startjahr keine Jahre', () => {
     expect(planYears(plan({ startYear: 2030 }), 2026, 400_000)).toEqual([])
+  })
+})
+
+describe('Aufgezeichnete Januarwerte', () => {
+  it('nimmt je Jahr den frühesten Wert aus dem Januar, unabhängig von der Reihenfolge', () => {
+    const values = januaryValues([
+      { date: '2026-01-20', close: 450_000 },
+      { date: '2026-01-05', close: 440_000 },
+      { date: '2025-12-31', close: 430_000 },
+      { date: '2026-02-01', close: 460_000 },
+      { date: '2027-01-02', close: 500_000 },
+    ])
+    expect([...values]).toEqual([
+      [2026, 440_000],
+      [2027, 500_000],
+    ])
+  })
+
+  it('lässt ein Jahr offen, dessen erster Wert nach dem Januar liegt', () => {
+    expect(januaryValues([{ date: '2026-07-01', close: 700_000 }]).size).toBe(0)
   })
 })
 

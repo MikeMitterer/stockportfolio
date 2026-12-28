@@ -832,6 +832,9 @@ export const en: MessageSchema = {
       'Dynamic Spending hits the floor: without it, the amount would be {target}. It only falls as far as the rule allows.',
     limitCeiling:
       'Dynamic Spending hits the ceiling: without it, the amount would be {target}. It only rises as far as the rule allows.',
+    valueRecorded: 'As of January, today {today}',
+    limitValue:
+      'Dynamic Spending would allow more, but only {value} is left in the portfolio. You cannot withdraw more than that.',
     limitNone: 'Dynamic Spending hits no limit: the amount is {rate} of the portfolio value.',
     rulesAdjusted:
       'Calculated with: x% strategy {rate}, adjusted for inflation every year; Dynamic Spending {dynamicRate}, at most +{ceiling} and −{floor}; inflation {inflation}.',
@@ -855,6 +858,7 @@ export const en: MessageSchema = {
     unknown: 'open',
     tagFloor: 'Floor',
     tagCeiling: 'Ceiling',
+    tagValue: 'Entire portfolio',
     planHint:
       'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies. The app fills missing portfolio values from recorded January values.',
     planRemove: 'Delete plan',

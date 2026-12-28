@@ -20,12 +20,17 @@ export interface PlanYear {
   year: number
   /** Depotwert vor der Entnahme; `null`, wenn ihn niemand kennt. */
   value: number | null
+  /** Stammt der Depotwert aus den aufgezeichneten Januarwerten? */
+  recorded: boolean
   /** Möglicher Betrag der x%-Strategie. */
   fixed: number
   /** Möglicher Betrag nach Dynamic Spending; `null` ohne Depotwert. */
   dynamic: number | null
-  /** Grenze, die den Betrag bestimmt hat; `null`, wenn keine griff. */
-  limit: SpendingLimit | null
+  /**
+   * Was den Betrag nach Dynamic Spending bestimmt hat: eine Grenze der Regel
+   * oder `value`, wenn der Depotwert nicht reicht; `null`, wenn nichts griff.
+   */
+  limit: SpendingLimit | 'value' | null
   /** Tatsächlich entnommen; `null`, wenn nichts eingetragen ist. */
   withdrawn: number | null
 }
@@ -39,10 +44,13 @@ function fixedRule(rules: WithdrawalRules): WithdrawalStrategy {
  * Mögliche Entnahmen je Jahr vom Startjahr bis heute.
  *
  * Die Grenzen von Dynamic Spending beziehen sich auf das, was im Vorjahr
- * wirklich entnommen wurde; ohne Eintrag gilt der damals mögliche Betrag. Eine
+ * wirklich entnommen wurde; ohne Eintrag gilt der damals geplante Betrag. Eine
  * eingetragene Null zählt dafür nicht als Entnahme, sonst bliebe jeder spätere
  * Betrag null. Fehlt der Depotwert eines Jahres, gilt für das Folgejahr der
  * inflationsangepasste Betrag davor.
+ *
+ * Möglich ist höchstens der Depotwert. Das Folgejahr misst sich wie in der
+ * Simulation am geplanten Betrag, nicht am gekürzten.
  *
  * @param plan         Entnahmeplan.
  * @param currentYear  Laufendes Kalenderjahr.
@@ -60,17 +68,20 @@ export function planYears(
   const fixedStrategy = fixedRule(rules)
   const entries = new Map(plan.years.map((entry) => [entry.year, entry]))
 
-  const valueOf = (year: number): number | null => {
-    if (year === startYear) return base
-    const known = entries.get(year)?.value ?? recorded.get(year) ?? null
-    return known ?? (year === currentYear ? currentValue : null)
+  const valueOf = (year: number): Pick<PlanYear, 'value' | 'recorded'> => {
+    if (year === startYear) return { value: base, recorded: false }
+    const entered = entries.get(year)?.value ?? null
+    if (entered !== null) return { value: entered, recorded: false }
+    const january = recorded.get(year) ?? null
+    if (january !== null) return { value: january, recorded: true }
+    return { value: year === currentYear ? currentValue : null, recorded: false }
   }
 
   const rows: PlanYear[] = []
   let fixedPrevious: number | null = null
   let dynamicPrevious: number | null = null
   for (let year = startYear; year <= currentYear; year += 1) {
-    const value = valueOf(year)
+    const { value, recorded: fromRecord } = valueOf(year)
     const withdrawn = entries.get(year)?.withdrawn ?? null
     const fixed: number = fixedStrategy({
       year: year - startYear,
@@ -81,12 +92,14 @@ export function planYears(
     })
     const step: SpendingStep | null =
       value === null ? null : dynamicSpendingStep(rules, value, dynamicPrevious, inflation)
+    const available = value ?? Infinity
     rows.push({
       year,
       value,
-      fixed,
-      dynamic: step?.amount ?? null,
-      limit: step?.limit ?? null,
+      recorded: fromRecord,
+      fixed: Math.min(fixed, available),
+      dynamic: step && Math.min(step.amount, available),
+      limit: step && (step.amount > available ? 'value' : step.limit),
       withdrawn,
     })
     fixedPrevious = fixed

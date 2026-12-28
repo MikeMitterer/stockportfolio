@@ -31,8 +31,8 @@
 //      das nicht modale Fenster der Annahmen steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
 //   9. Dieses Jahr: ohne Plan der Betrag, als begänne die Entnahme heute. Mit
-//      Plan stimmen die Beträge an beiden Grenzen und nach einer abweichenden
-//      Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
+//      Plan stimmen die Beträge an beiden Grenzen, bei fast leerem Depot und
+//      nach einer abweichenden Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
 //      übernommen werden. Zuletzt wird er gelöscht.
 //  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
@@ -481,7 +481,8 @@ try {
     if (!(await success()).includes(`Reicht bis ${lifeExpectancy}`))
       fail(courseLabel, 'Lebenserwartung nicht wiederhergestellt')
 
-    const slider = page.locator('.strategy__rate [role="slider"]')
+    // Über den Namen gesucht: So findet ihn auch ein Screenreader.
+    const slider = page.getByRole('slider', { name: 'Entnahmequote (%)', exact: true })
     await slider.focus()
     for (let step = 0; step < 10; step += 1) await slider.press('ArrowRight')
     await page.waitForTimeout(600)
@@ -572,6 +573,11 @@ try {
     await expectAmounts('Anstieg', '20.400', '21.420')
     if (!(await page.locator('.plan__limit').innerText()).includes('Obergrenze'))
       fail(planLabel, 'greifende Obergrenze wird nicht genannt')
+    await fillNumber(cell(year, 'value'), '10000')
+    await expectAmounts('fast leeres Depot', '10.000', '10.000')
+    if (!(await page.locator('.plan__limit').innerText()).includes('nur noch'))
+      fail(planLabel, 'Deckelung durch den Depotwert wird nicht genannt')
+    await fillNumber(cell(year, 'value'), '700000')
     await fillNumber(cell(year - 1, 'withdrawn'), '10000')
     await expectAmounts('tatsächliche Entnahme', '20.400', '10.710')
     if (imageDir)

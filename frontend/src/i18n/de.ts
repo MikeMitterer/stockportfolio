@@ -858,6 +858,9 @@ export const de = {
       'Bei Dynamic Spending greift die Untergrenze: Ohne sie wären es {target}. Der Betrag sinkt nur so weit, wie die Regel es zulässt.',
     limitCeiling:
       'Bei Dynamic Spending greift die Obergrenze: Ohne sie wären es {target}. Der Betrag steigt nur so weit, wie die Regel es zulässt.',
+    valueRecorded: 'Stand vom Januar, heute {today}',
+    limitValue:
+      'Dynamic Spending sähe mehr vor, im Depot sind aber nur noch {value}. Mehr lässt sich nicht entnehmen.',
     limitNone: 'Bei Dynamic Spending greift keine Grenze: Der Betrag ist {rate} des Depotwerts.',
     rulesAdjusted:
       'Gerechnet mit: x%-Strategie {rate}, jährlich an die Inflation angepasst; Dynamic Spending {dynamicRate}, höchstens +{ceiling} und −{floor}; Inflation {inflation}.',
@@ -881,6 +884,7 @@ export const de = {
     unknown: 'offen',
     tagFloor: 'Untergrenze',
     tagCeiling: 'Obergrenze',
+    tagValue: 'ganzer Depotwert',
     planHint:
       'Trage ein, was du wirklich entnommen hast: Daran misst Dynamic Spending im Folgejahr die Grenzen. Ohne Eintrag gilt der mögliche Betrag. Fehlende Depotwerte ergänzt die App aus aufgezeichneten Januarwerten.',
     planRemove: 'Plan löschen',

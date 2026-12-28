@@ -260,8 +260,10 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
   ersten Entnahme.
 - **Depotwert je Jahr:** Für das laufende Jahr gilt der aktuelle Depotwert,
   außer die App hat im Januar einen Wert aufgezeichnet. Für frühere Jahre
-  verwendet sie ebenfalls den ersten aufgezeichneten Januarwert. Du kannst
-  jeden Wert überschreiben.
+  verwendet sie ebenfalls den ersten aufgezeichneten Januarwert. Rechnet das
+  laufende Jahr mit einem Januarwert, steht das neben dem Depotwert, zusammen
+  mit dem heutigen. Du kannst jeden Wert überschreiben. Mehr als der Depotwert
+  eines Jahres ist nie möglich.
 - **Tatsächlich entnommen:** Daran misst Dynamic Spending im Folgejahr die
   Grenzen. Ohne Eintrag gilt der mögliche Betrag. Trägst du eine Entnahme
   ein, hält der Plan auch den gezeigten Depotwert dieses Jahres fest.
@@ -269,7 +271,8 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
   Was du unter _Durchspielen_ änderst, wirkt erst auf den Plan, wenn du dort
   die Regeln übernimmst.
 
-Der Plan gehört zu deinem Konto und ist im Backup enthalten.
+Der Plan gehört zu deinem Konto und ist im Backup enthalten. Er gilt für alle
+deine Depots gemeinsam und rechnet mit dem Wert des gerade gewählten.
 
 ### Durchspielen
 

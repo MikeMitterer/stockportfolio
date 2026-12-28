@@ -4,7 +4,7 @@
  * den genauen Wert. Der Regler deckt den üblichen Bereich ab; das Feld lässt
  * über `inputMin` und `inputMax` auch andere Werte zu.
  */
-import { useId } from 'vue'
+import { onMounted, useId, useTemplateRef } from 'vue'
 import { NInputNumber, NSlider } from 'naive-ui'
 
 const props = defineProps<{
@@ -23,6 +23,13 @@ const props = defineProps<{
 const emit = defineEmits<{ (event: 'update', value: number): void }>()
 
 const labelId = useId()
+const root = useTemplateRef<HTMLElement>('root')
+
+// Naive UI reicht keinen Namen an den fokussierbaren Griff durch; am
+// Wurzelelement von NSlider läse ihn kein Screenreader.
+onMounted(() => {
+  root.value?.querySelector('[role="slider"]')?.setAttribute('aria-labelledby', labelId)
+})
 
 /** Ein geleertes Feld behält den alten Wert. */
 function set(value: number | null): void {
@@ -31,7 +38,7 @@ function set(value: number | null): void {
 </script>
 
 <template>
-  <div class="slider-field">
+  <div ref="root" class="slider-field">
     <div class="slider-field__head">
       <span :id="labelId" class="slider-field__label">{{ label }}</span>
       <div class="slider-field__input">

@@ -64,16 +64,33 @@ const limitNote = computed(() => {
   const year = current.value
   if (!year || year.value === null) return ''
   const target = props.formatMoney((year.value * rules.value.dynamicRatePercent) / 100)
+  if (year.limit === 'value')
+    return t('withdrawal.limitValue', { value: props.formatMoney(year.value) })
   if (year.limit === 'floor') return t('withdrawal.limitFloor', { target })
   if (year.limit === 'ceiling') return t('withdrawal.limitCeiling', { target })
   return t('withdrawal.limitNone', { rate: percent(rules.value.dynamicRatePercent) })
 })
 
+/** Kennzeichen in der Tabelle, was den Betrag bestimmt hat. */
+const limitTags = {
+  floor: 'withdrawal.tagFloor',
+  ceiling: 'withdrawal.tagCeiling',
+  value: 'withdrawal.tagValue',
+} as const
+
+/**
+ * Veränderung zum Vorjahr und, bei einem Januarwert, dessen Herkunft: Er weicht
+ * sonst ohne Erklärung vom Dashboard ab.
+ */
 const valueHint = computed(() => {
   const before = previous.value?.value
   const now = current.value?.value
-  if (!before || !now) return undefined
-  return t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) })
+  const parts: string[] = []
+  if (before && now)
+    parts.push(t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) }))
+  if (current.value?.recorded)
+    parts.push(t('withdrawal.valueRecorded', { today: props.formatMoney(props.total) }))
+  return parts.join(' · ') || undefined
 })
 
 /** Prozentangabe im Fließtext: Zahl und Zeichen brechen nicht auseinander. */
@@ -230,7 +247,7 @@ function setStartAmount(value: number | null): void {
                 <span>
                   {{ row.dynamic === null ? t('withdrawal.unknown') : formatMoney(row.dynamic) }}
                   <span v-if="row.limit" class="plan__limit-tag">
-                    {{ t(row.limit === 'floor' ? 'withdrawal.tagFloor' : 'withdrawal.tagCeiling') }}
+                    {{ t(limitTags[row.limit]) }}
                   </span>
                 </span>
               </td>
