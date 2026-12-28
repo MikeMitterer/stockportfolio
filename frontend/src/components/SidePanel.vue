@@ -2,11 +2,11 @@
 /**
  * Nicht modales Fenster am rechten Rand (T-188).
  *
- * Steht unter der Kopfzeile, läuft wie der Inhalt hinter der Statusleiste
- * durch und scrollt für sich. Es gibt
- * weder Abdunklung noch Fokusfalle: Die Seite daneben bleibt lesbar und
- * bedienbar, etwa um beim Ziehen eines Reglers das Ergebnis zu verfolgen. Den
- * Platz daneben hält die Seite selbst frei (`side-panel-space`).
+ * Steht mit etwas Abstand unter der Kopfzeile, läuft wie der Inhalt hinter der
+ * Statusleiste durch und scrollt für sich. Es gibt weder Abdunklung noch
+ * Fokusfalle: Die Seite daneben bleibt lesbar und bedienbar, etwa um beim
+ * Ziehen eines Reglers das Ergebnis zu verfolgen. Den Platz daneben hält die
+ * Seite selbst frei (`side-panel-space`).
  */
 import { useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -37,13 +37,15 @@ const titleId = useId()
 .side-panel {
   position: fixed;
   z-index: 5;
-  top: var(--topbar-height);
+  top: calc(var(--topbar-height) + var(--space-3));
   right: 0;
   bottom: 0;
   display: flex;
   flex-direction: column;
   width: min(100vw, $side-panel-width);
-  border-left: 1px solid token(--border-default);
+  border: 1px solid token(--border-default);
+  border-width: 1px 0 0 1px;
+  border-top-left-radius: var(--radius-sm);
   background-color: token(--surface-card);
 
   &__head {

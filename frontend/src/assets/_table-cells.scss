@@ -31,9 +31,7 @@
 }
 
 /** Kurze Prozentüberschriften bleiben trotz Sortiersymbol in einer Zeile. */
-.cell-head-label {
-  white-space: nowrap;
-}
+.cell-head-label { white-space: nowrap; }
 
 /** Symbol oder Kürzel — die Kennung der Zeile. */
 .cell-symbol {
@@ -96,12 +94,8 @@
 .cell-num {
   font-variant-numeric: tabular-nums;
 
-  &--strong {
-    font-weight: 500;
-  }
-  &--muted {
-    color: rgb(var(--text-muted));
-  }
+  &--strong { font-weight: 500; }
+  &--muted { color: rgb(var(--text-muted)); }
 
   &--missing {
     font-size: var(--font-xs);
@@ -141,7 +135,5 @@
   font-size: var(--font-xs);
   color: rgb(var(--text-muted));
 
-  &--currency {
-    color: rgb(var(--status-out));
-  }
+  &--currency { color: rgb(var(--status-out)); }
 }

@@ -167,7 +167,8 @@ try {
     const beside = await result.boundingBox()
     if (beside.x + beside.width > panel.x) fail(label, `${where}: Fenster verdeckt das Ergebnis`)
     const topbar = await page.locator('.ux-topbar').boundingBox()
-    if (panel.y < topbar.y + topbar.height - 1) fail(label, `${where}: Fenster verdeckt Kopfzeile`)
+    if (panel.y < topbar.y + topbar.height + 8)
+      fail(label, `${where}: Fenster klebt an der Kopfzeile`)
     const last = page.locator('.strategy__floor')
     await page
       .locator('.side-panel__body')
