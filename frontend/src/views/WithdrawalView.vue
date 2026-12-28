@@ -19,12 +19,14 @@ import WithdrawalBandChart, {
   type BandSeries,
   type BandTone,
 } from '@/components/WithdrawalBandChart.vue'
+import CollapsibleSection from '@/components/CollapsibleSection.vue'
 import WithdrawalBasisField from '@/components/WithdrawalBasisField.vue'
 import WithdrawalBasisNotes from '@/components/WithdrawalBasisNotes.vue'
 import WithdrawalCourse from '@/components/WithdrawalCourse.vue'
 import type { CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
+import WithdrawalSpread from '@/components/WithdrawalSpread.vue'
 import WithdrawalStrategyFields from '@/components/WithdrawalStrategyFields.vue'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import { useAppNotification } from '@/composables/useAppNotification'
@@ -217,60 +219,81 @@ const courseSeries = computed<CourseSeries[]>(() =>
         </div>
       </NAlert>
 
-      <NCard :bordered="false" class="settings__card withdrawal__result">
+      <NCard v-if="resultNote" :bordered="false" class="settings__card withdrawal__result">
         <template #header>
           <span class="settings__card-title">{{ t('withdrawal.resultHeading') }}</span>
         </template>
-
-        <p v-if="resultNote" class="withdrawal__note">{{ resultNote }}</p>
-
-        <div v-else-if="outcomes.length > 0" class="withdrawal__outcome">
-          <WithdrawalKpis
-            v-for="{ strategy, outcome } in outcomes"
-            :key="strategy"
-            :class="`withdrawal__kpis--${strategy}`"
-            :outcome="outcome"
-            :format-money="formatMoney"
-            :heading="outcomes.length > 1 ? markedName(strategy) : undefined"
-          />
-
-          <WithdrawalBasisNotes
-            v-if="basis && history"
-            :basis="basis"
-            :history="history"
-            :dividend-percent="simulation.dividendPercent.value"
-            :outdated-since="simulation.outdatedSince.value"
-            :currency-mismatch="simulation.currencyMismatch.value"
-            :base-currency="baseCurrency"
-          />
-
-          <WithdrawalCourse
-            v-if="courseSeries.length > 0"
-            v-model:course="course"
-            :series="courseSeries"
-            :spread="spread"
-            :rules="withdrawal"
-            :currency="baseCurrency"
-            :format-money="formatMoney"
-          />
-
-          <WithdrawalBandChart
-            class="withdrawal__chart withdrawal__chart--value"
-            :title="t('withdrawal.chartValue')"
-            :series="valueSeries"
-            :currency="baseCurrency"
-          />
-          <WithdrawalBandChart
-            class="withdrawal__chart withdrawal__chart--withdrawal"
-            :title="t('withdrawal.chartWithdrawal')"
-            :series="withdrawalSeries"
-            :currency="baseCurrency"
-          />
-
-          <p class="withdrawal__caption">{{ t('withdrawal.caption') }}</p>
-          <p class="withdrawal__caption">{{ t('withdrawal.method', { block: BLOCK_YEARS }) }}</p>
-        </div>
+        <p class="withdrawal__note">{{ resultNote }}</p>
       </NCard>
+
+      <div v-else-if="outcomes.length > 0" class="withdrawal__result withdrawal__outcome">
+        <NCard :bordered="false" class="settings__card">
+          <CollapsibleSection name="withdrawal.result" :title="t('withdrawal.resultHeading')">
+            <WithdrawalKpis
+              v-for="{ strategy, outcome } in outcomes"
+              :key="strategy"
+              :class="`withdrawal__kpis--${strategy}`"
+              :outcome="outcome"
+              :format-money="formatMoney"
+              :heading="outcomes.length > 1 ? markedName(strategy) : undefined"
+            />
+          </CollapsibleSection>
+        </NCard>
+
+        <!-- Außerhalb der Karten: Warnungen bleiben auch eingeklappt sichtbar (T-203). -->
+        <WithdrawalBasisNotes
+          v-if="basis && history"
+          :basis="basis"
+          :history="history"
+          :dividend-percent="simulation.dividendPercent.value"
+          :outdated-since="simulation.outdatedSince.value"
+          :currency-mismatch="simulation.currencyMismatch.value"
+          :base-currency="baseCurrency"
+        />
+
+        <NCard v-if="courseSeries.length > 0" :bordered="false" class="settings__card">
+          <CollapsibleSection name="withdrawal.course" :title="t('withdrawal.courseHeading')">
+            <WithdrawalCourse
+              v-model:course="course"
+              :series="courseSeries"
+              :rules="withdrawal"
+              :currency="baseCurrency"
+              :format-money="formatMoney"
+            />
+          </CollapsibleSection>
+        </NCard>
+
+        <NCard v-if="spread" :bordered="false" class="settings__card">
+          <CollapsibleSection name="withdrawal.spread" :title="t('withdrawal.spreadHeading')">
+            <WithdrawalSpread :spread="spread" />
+          </CollapsibleSection>
+        </NCard>
+
+        <NCard :bordered="false" class="settings__card">
+          <CollapsibleSection name="withdrawal.value" :title="t('withdrawal.chartValue')">
+            <WithdrawalBandChart
+              class="withdrawal__chart withdrawal__chart--value"
+              :title="t('withdrawal.chartValue')"
+              :series="valueSeries"
+              :currency="baseCurrency"
+            />
+          </CollapsibleSection>
+        </NCard>
+
+        <NCard :bordered="false" class="settings__card">
+          <CollapsibleSection name="withdrawal.withdrawal" :title="t('withdrawal.chartWithdrawal')">
+            <WithdrawalBandChart
+              class="withdrawal__chart withdrawal__chart--withdrawal"
+              :title="t('withdrawal.chartWithdrawal')"
+              :series="withdrawalSeries"
+              :currency="baseCurrency"
+            />
+          </CollapsibleSection>
+        </NCard>
+
+        <p class="withdrawal__caption">{{ t('withdrawal.caption') }}</p>
+        <p class="withdrawal__caption">{{ t('withdrawal.method', { block: BLOCK_YEARS }) }}</p>
+      </div>
 
       <SidePanel
         v-if="panelOpen"
@@ -280,73 +303,85 @@ const courseSeries = computed<CourseSeries[]>(() =>
         @close="panelOpen = false"
       >
         <div class="withdrawal__fields">
-          <div class="settings__field withdrawal__base">
-            <span class="settings__label">{{ t('withdrawal.baseAmount') }}</span>
-            <!-- Umbrechend: Auf dem Telefon bliebe neben dem Knopf kaum Platz für den Betrag. -->
-            <div class="withdrawal__base-row">
-              <div class="withdrawal__base-input">
-                <NInputNumber
-                  :value="simulation.baseAmount.value"
-                  :min="0"
-                  :step="1000"
-                  :precision="0"
-                  :aria-label="t('withdrawal.baseAmount')"
-                  @update:value="setBaseAmount"
+          <CollapsibleSection
+            name="withdrawal.inputs.base"
+            :title="t('withdrawal.groupBase')"
+            :level="3"
+          >
+            <div class="settings__field withdrawal__base">
+              <span class="settings__label">{{ t('withdrawal.baseAmount') }}</span>
+              <!-- Umbrechend: Auf dem Telefon bliebe neben dem Knopf kaum Platz für den Betrag. -->
+              <div class="withdrawal__base-row">
+                <div class="withdrawal__base-input">
+                  <NInputNumber
+                    :value="simulation.baseAmount.value"
+                    :min="0"
+                    :step="1000"
+                    :precision="0"
+                    :aria-label="t('withdrawal.baseAmount')"
+                    @update:value="setBaseAmount"
+                  >
+                    <template #suffix>{{ baseCurrency }}</template>
+                  </NInputNumber>
+                </div>
+                <NButton
+                  v-if="simulation.baseOverridden.value"
+                  secondary
+                  @click="setBaseAmount(null)"
                 >
-                  <template #suffix>{{ baseCurrency }}</template>
-                </NInputNumber>
+                  {{ t('withdrawal.useSuggestion') }}
+                </NButton>
               </div>
+              <span class="settings__hint">
+                {{
+                  simulation.baseOverridden.value
+                    ? t('withdrawal.baseAmountOverridden', { amount: formatMoney(total) })
+                    : t('withdrawal.baseAmountSuggested')
+                }}
+              </span>
+            </div>
+
+            <div
+              v-if="!lifeIssue && startAge !== null && endAge !== null"
+              class="withdrawal__end-age"
+            >
+              <SliderField
+                :label="t('withdrawal.endAge')"
+                :hint="endAgeHint"
+                :value="endAge"
+                :min="startAge + 1"
+                :max="Math.max(MAX_END_AGE, endAge)"
+                :step="1"
+                @update="adjust({ endAge: $event })"
+              />
               <NButton
-                v-if="simulation.baseOverridden.value"
+                v-if="withdrawal.endAge !== null && lifeExpectancy !== null"
+                size="small"
                 secondary
-                @click="setBaseAmount(null)"
+                @click="adjust({ endAge: null })"
               >
-                {{ t('withdrawal.useSuggestion') }}
+                {{ t('withdrawal.useLifeExpectancy') }}
               </NButton>
             </div>
-            <span class="settings__hint">
-              {{
-                simulation.baseOverridden.value
-                  ? t('withdrawal.baseAmountOverridden', { amount: formatMoney(total) })
-                  : t('withdrawal.baseAmountSuggested')
-              }}
-            </span>
-          </div>
+          </CollapsibleSection>
 
-          <WithdrawalBasisField
-            :options="simulation.basisOptions.value"
-            :selected="simulation.selectedOption.value"
-            :uses-index="simulation.usesIndex.value"
-            :loading="instrumentsStore.loading"
-            :error="instrumentsStore.error"
-            :dividend-percent="simulation.dividendPercent.value"
-            :suggested-dividend="simulation.suggestedDividend.value"
-            @choose="simulation.chooseBasis"
-            @dividend="adjust({ dividendPercent: $event })"
-          />
-
-          <div
-            v-if="!lifeIssue && startAge !== null && endAge !== null"
-            class="withdrawal__end-age"
+          <CollapsibleSection
+            name="withdrawal.inputs.returns"
+            :title="t('withdrawal.groupReturns')"
+            :level="3"
           >
-            <SliderField
-              :label="t('withdrawal.endAge')"
-              :hint="endAgeHint"
-              :value="endAge"
-              :min="startAge + 1"
-              :max="Math.max(MAX_END_AGE, endAge)"
-              :step="1"
-              @update="adjust({ endAge: $event })"
+            <WithdrawalBasisField
+              :options="simulation.basisOptions.value"
+              :selected="simulation.selectedOption.value"
+              :uses-index="simulation.usesIndex.value"
+              :loading="instrumentsStore.loading"
+              :error="instrumentsStore.error"
+              :dividend-percent="simulation.dividendPercent.value"
+              :suggested-dividend="simulation.suggestedDividend.value"
+              @choose="simulation.chooseBasis"
+              @dividend="adjust({ dividendPercent: $event })"
             />
-            <NButton
-              v-if="withdrawal.endAge !== null && lifeExpectancy !== null"
-              size="small"
-              secondary
-              @click="adjust({ endAge: null })"
-            >
-              {{ t('withdrawal.useLifeExpectancy') }}
-            </NButton>
-          </div>
+          </CollapsibleSection>
 
           <WithdrawalStrategyFields :settings="withdrawal" @change="adjust" />
         </div>

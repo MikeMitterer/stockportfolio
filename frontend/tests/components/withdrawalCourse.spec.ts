@@ -31,7 +31,6 @@ function render(locale: AppLocale, path: number[]) {
       series: [
         { key: 'dynamic', label: 'Dynamic Spending', tone: 'secondary', targetPercent: 4, years },
       ],
-      spread: null,
       rules: defaultWithdrawal(),
       currency: 'EUR',
       formatMoney: (value: number) => String(Math.round(value)),

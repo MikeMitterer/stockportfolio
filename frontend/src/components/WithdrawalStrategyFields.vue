@@ -9,6 +9,7 @@
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NRadio, NRadioGroup, NSpace, NSwitch } from 'naive-ui'
+import CollapsibleSection from '@/components/CollapsibleSection.vue'
 import SliderField from '@/components/SliderField.vue'
 import StrategyInfoLink from '@/components/StrategyInfoLink.vue'
 import { useStrategyNames } from '@/composables/useStrategyNames'
@@ -56,37 +57,47 @@ const dynamicChanged = computed(() => {
 
 <template>
   <div class="strategy">
-    <div class="settings__field strategy__choice">
-      <span class="settings__label">{{ t('withdrawal.strategy') }}</span>
-      <NRadioGroup
-        :value="settings.strategy"
-        :aria-label="t('withdrawal.strategy')"
-        @update:value="setStrategy"
-      >
-        <!-- Einzelne Optionen brechen um; eine Knopfgruppe ragte auf dem Telefon hinaus. -->
-        <NSpace>
-          <NRadio value="compare">{{ t('withdrawal.strategyCompare') }}</NRadio>
-          <NRadio value="fixed">{{ markedName('fixed') }}</NRadio>
-          <NRadio value="dynamic">{{ markedName('dynamic') }}</NRadio>
-        </NSpace>
-      </NRadioGroup>
-    </div>
+    <CollapsibleSection
+      name="withdrawal.inputs.strategy"
+      :title="t('withdrawal.groupStrategy')"
+      :level="3"
+    >
+      <div class="settings__field strategy__choice">
+        <span class="settings__label">{{ t('withdrawal.strategy') }}</span>
+        <NRadioGroup
+          :value="settings.strategy"
+          :aria-label="t('withdrawal.strategy')"
+          @update:value="setStrategy"
+        >
+          <!-- Einzelne Optionen brechen um; eine Knopfgruppe ragte auf dem Telefon hinaus. -->
+          <NSpace>
+            <NRadio value="compare">{{ t('withdrawal.strategyCompare') }}</NRadio>
+            <NRadio value="fixed">{{ markedName('fixed') }}</NRadio>
+            <NRadio value="dynamic">{{ markedName('dynamic') }}</NRadio>
+          </NSpace>
+        </NRadioGroup>
+      </div>
 
-    <SliderField
-      class="strategy__inflation"
-      :label="t('withdrawal.inflation')"
-      :value="settings.inflationPercent"
-      :min="0"
-      :max="10"
-      :input-min="-10"
-      :input-max="50"
-      :step="0.1"
-      :precision="1"
-      @update="emit('change', { inflationPercent: $event })"
-    />
+      <SliderField
+        class="strategy__inflation"
+        :label="t('withdrawal.inflation')"
+        :value="settings.inflationPercent"
+        :min="0"
+        :max="10"
+        :input-min="-10"
+        :input-max="50"
+        :step="0.1"
+        :precision="1"
+        @update="emit('change', { inflationPercent: $event })"
+      />
+    </CollapsibleSection>
 
-    <section v-if="showsFixed" class="strategy__block strategy__block--fixed">
-      <h3 class="settings__card-title strategy__heading">{{ strategyName('fixed') }}</h3>
+    <CollapsibleSection
+      v-if="showsFixed"
+      name="withdrawal.inputs.fixed"
+      :title="strategyName('fixed')"
+      :level="3"
+    >
       <StrategyInfoLink :strategy="strategyName('fixed')" :url="settings.infoLinks.fixed" />
       <SliderField
         class="strategy__rate"
@@ -121,10 +132,14 @@ const dynamicChanged = computed(() => {
           }}
         </span>
       </div>
-    </section>
+    </CollapsibleSection>
 
-    <section v-if="showsDynamic" class="strategy__block strategy__block--dynamic">
-      <h3 class="settings__card-title strategy__heading">{{ strategyName('dynamic') }}</h3>
+    <CollapsibleSection
+      v-if="showsDynamic"
+      name="withdrawal.inputs.dynamic"
+      :title="strategyName('dynamic')"
+      :level="3"
+    >
       <StrategyInfoLink :strategy="strategyName('dynamic')" :url="settings.infoLinks.dynamic" />
       <SliderField
         class="strategy__dynamic-rate"
@@ -166,7 +181,7 @@ const dynamicChanged = computed(() => {
           {{ t('withdrawal.resetDynamic') }}
         </NButton>
       </div>
-    </section>
+    </CollapsibleSection>
   </div>
 </template>
 
@@ -177,15 +192,6 @@ const dynamicChanged = computed(() => {
 
 .strategy {
   @include stack(var(--space-6));
-
-  &__block {
-    @include stack(var(--space-4));
-  }
-
-  &__heading {
-    margin: 0;
-    font-family: inherit;
-  }
 
   &__switch {
     display: flex;

@@ -320,6 +320,12 @@ Lebenserwartung im 90. Perzentil, also das Alter, das nur jede zehnte Person
 deines Jahrgangs erreicht. Fehlt eine der beiden Angaben, nennt die Seite sie
 und führt mit einem Knopf zu den Einstellungen.
 
+Jeder Block des Ergebnisses ist eine eigene Karte, und das Fenster ist in
+Gruppen geteilt. Über den Kopf klappst du Karten und Gruppen einzeln ein und
+aus, mit der Tastatur über Eingabe- oder Leertaste. Der Browser merkt sich,
+was zu ist. Eine zugeklappte Gruppe rechnet weiter mit ihren Werten, und die
+Datenbasis mit ihren Hinweisen steht immer da.
+
 **Annahmen:**
 
 - **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
