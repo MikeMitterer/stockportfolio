@@ -82,7 +82,6 @@ export const de = {
     retry: 'Erneut versuchen',
     adminHint: 'Benutzerkonten und Zugänge dieser Instanz verwalten.',
     manageUsers: 'Benutzerverwaltung öffnen',
-    usersTitle: 'Benutzerverwaltung',
     usersHint: 'Konten dieser Instanz anlegen, Passwörter zurücksetzen und Zugänge deaktivieren.',
     createUserTitle: 'Konto anlegen',
     createUserHint: 'Vergib einen Benutzernamen, ein vorläufiges Passwort und eine Rolle.',
@@ -325,12 +324,6 @@ export const de = {
     minutesShort: '{n} Min',
     hoursShort: '{n} Std',
     never: 'noch nie',
-  },
-  views: {
-    instrumentsTitle: 'Assets',
-    instrumentsComingSoon:
-      'Hier wird bald der Katalog aller Papiere aus dem StockInfo-API angezeigt — inkl. Whitelist-Toggle für die Portfolio-Auswahl.',
-    settingsTitle: 'Einstellungen',
   },
 
   /**
@@ -854,7 +847,6 @@ export const de = {
   },
   /** Seite „Entnahme“ (T-177). */
   withdrawal: {
-    title: 'Entnahme',
     tabCurrent: 'Dieses Jahr',
     tabSimulate: 'Durchspielen',
     currentHeading: 'Mögliche Entnahme {year}',
