@@ -849,7 +849,7 @@ export const de = {
     ageToday: 'Heute bist du {age} Jahre alt.',
     lifeExpectancy: 'Lebenserwartung (90. Perzentil)',
     lifeExpectancyHint:
-      'Das Alter, das nur jede zehnte Person deines Jahrgangs erreicht. Wer damit plant, rechnet lieber zu lang als zu kurz. Werte stehen in den Sterbetafeln deines Landes.',
+      'Plane nicht mit der durchschnittlichen Lebenserwartung: Rund die Hälfte der Menschen wird älter, und dann wäre das Geld zu früh aufgebraucht. Nimm ein Alter, das nur etwa jede zehnte Person deines Jahrgangs erreicht; Fachleute nennen es das 90. Perzentil. Anhaltspunkte geben die Sterbetafeln deines Landes.',
     years: 'Jahre',
   },
   /** Seite „Entnahme“ (T-177). */
@@ -1077,9 +1077,10 @@ export const de = {
       'Für {count} Monat fehlt ein Kurs oder ein Wechselkurs. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | Für {count} Monate fehlen Kurse oder Wechselkurse. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
     currencyNote:
       '{name} notiert in {currency}, dein Depot in {base}. Die Renditen enthalten keine Wechselkursbewegungen.',
-    kpiSuccess: 'Reicht bis {age}',
-    kpiSuccessHint:
-      'In {count} von {runs} Durchläufen wurde jede geplante Entnahme voll ausgezahlt',
+    lasts: 'der Durchläufe reichen bis {age}.',
+    depletedBefore:
+      'In keinem der {runs} Durchläufe war das Geld vorher aufgebraucht. | In {count} von {runs} Durchläufen war das Geld vorher aufgebraucht. | In {count} von {runs} Durchläufen war das Geld vorher aufgebraucht.',
+    lastsFlexible: 'Die Entnahme kann dabei in schwachen Jahren sinken.',
     kpiFirst: 'Entnahme im ersten Jahr',
     kpiFirstHint: 'rund {amount} im Monat',
     kpiRange: 'Spanne der Jahresentnahme',

@@ -823,7 +823,7 @@ export const en: MessageSchema = {
     ageToday: 'You are {age} years old today.',
     lifeExpectancy: 'Life expectancy (90th percentile)',
     lifeExpectancyHint:
-      'The age only one in ten people of your birth year reaches. Planning with it errs on the side of too long rather than too short. Values are in the life tables of your country.',
+      'Do not plan with the average life expectancy: about half of all people live longer, and the money would then run out too early. Choose an age that only about one in ten people of your birth year reaches; experts call it the 90th percentile. The life tables of your country give you an idea.',
     years: 'years',
   },
   /** Withdrawal page (T-177). */
@@ -1047,8 +1047,10 @@ export const en: MessageSchema = {
       'A price or an exchange rate is missing for {count} month. The simulation does not draw twelve-month periods that start or end there. | Prices or exchange rates are missing for {count} months. The simulation does not draw twelve-month periods that start or end there.',
     currencyNote:
       '{name} is quoted in {currency}, your portfolio in {base}. The returns contain no exchange rate movements.',
-    kpiSuccess: 'Lasts until {age}',
-    kpiSuccessHint: 'In {count} of {runs} runs every planned withdrawal was paid in full',
+    lasts: 'of the runs last until {age}.',
+    depletedBefore:
+      'In none of the {runs} runs was the money used up earlier. | In {count} of {runs} runs the money was used up earlier. | In {count} of {runs} runs the money was used up earlier.',
+    lastsFlexible: 'The withdrawal can fall in weak years.',
     kpiFirst: 'Withdrawal in the first year',
     kpiFirstHint: 'about {amount} per month',
     kpiRange: 'Range of yearly withdrawals',
