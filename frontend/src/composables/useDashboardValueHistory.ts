@@ -10,20 +10,12 @@
  */
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
-import { baseCurrencyOf, majorCurrency } from '@/domain/fx'
-import { withinDays, type BacktestInput } from '@/domain/portfolioHistory'
+import { usePortfolioBacktest } from '@/composables/usePortfolioBacktest'
+import { baseCurrencyOf } from '@/domain/fx'
+import { withinDays } from '@/domain/portfolioHistory'
 import type { RebalancingResult } from '@/domain/rebalancing'
-import { useHistoryStore } from '@/stores/history'
 import { usePortfolioStore } from '@/stores/portfolio'
 import { useValueHistoryStore } from '@/stores/valueHistory'
-
-/**
- * Zeitraum, den der Rückblick lädt.
- *
- * Der längste, den die API kennt: Das Diagramm schneidet daraus zu, statt je
- * Schaltfläche eine eigene Abfrage zu stellen.
- */
-const BACKTEST_PERIOD = 'max' as const
 
 /**
  * Fenster der kleinen Linie in der Kachel — dasselbe wie die Vorgabe des
@@ -45,7 +37,6 @@ export function useDashboardValueHistory(options: {
 }) {
   const { client, result, fxLoading, ready } = options
   const portfolioStore = usePortfolioStore()
-  const historyStore = useHistoryStore()
   const valueHistory = useValueHistoryStore()
 
   /** Gemessene Werte, solange es genug davon gibt; sonst der Rückblick. */
@@ -56,32 +47,12 @@ export function useDashboardValueHistory(options: {
   })
   const loading = ref<boolean>(false)
 
-  /** Ohne historische Wechselkurse lässt sich ein Depot mit Fremdwährung nicht zurückrechnen. */
-  const needsHistoricalFx = computed(() =>
-    (result.value?.rows ?? []).some(
-      (row) =>
-        row.position.enabled && row.quote && majorCurrency(row.quote.currency) !== row.baseCurrency,
-    ),
-  )
-  const completeValuation = computed(
-    () => !!result.value && result.value.rows.every((row) => !row.position.enabled || row.isActive),
-  )
-
-  /** Bestände mit ihrem Kursverlauf — Grundlage des Rückblicks. */
-  const backtestInputs = computed<BacktestInput[]>(() =>
-    needsHistoricalFx.value || !completeValuation.value
-      ? []
-      : (result.value?.rows ?? [])
-          .filter((row) => row.isActive)
-          .map((row) => ({
-            units: row.position.units,
-            points: historyStore.get(row.position, BACKTEST_PERIOD).points.map((point) => ({
-              ...point,
-              close: row.quote?.currency === 'GBp' ? point.close / 100 : point.close,
-            })),
-            constantValue: row.marketValue,
-          })),
-  )
+  const {
+    inputs: backtestInputs,
+    needsHistoricalFx,
+    completeValuation,
+    loadHistories,
+  } = usePortfolioBacktest(client, result)
 
   /** Unvollständige Summen sind keine Tageswerte des ganzen Depots. */
   async function recordCurrentValue(): Promise<void> {
@@ -104,11 +75,7 @@ export function useDashboardValueHistory(options: {
     try {
       await valueHistory.ensure(portfolio.id, baseCurrencyOf(portfolio))
 
-      await Promise.all(
-        portfolioStore.positions
-          .filter((position) => position.enabled)
-          .map((position) => historyStore.ensure(client, position, BACKTEST_PERIOD)),
-      )
+      await loadHistories()
 
       if (portfolioStore.portfolio?.id !== portfolio.id) return
       valueHistory.computeBacktest(backtestInputs.value)

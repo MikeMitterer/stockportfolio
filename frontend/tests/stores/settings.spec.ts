@@ -312,6 +312,24 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         dynamicRatePercent: 4.5,
         ceilingPercent: 6,
         floorPercent: 0,
+        endAge: 90,
+        plan: {
+          portfolioId: 'p1',
+          startYear: 2025,
+          startAmount: 500_000,
+          rules: {
+            ratePercent: 3.5,
+            inflationAdjusted: false,
+            inflationPercent: 2.5,
+            dynamicRatePercent: 4.5,
+            ceilingPercent: 6,
+            floorPercent: 0,
+          },
+          years: [
+            { year: 2025, value: 500_000, source: null, withdrawn: 18_000 },
+            { year: 2026, value: 470_000, source: 'computed' as const, withdrawn: null },
+          ],
+        },
       },
     }
     const merged = withDefaults(stored)
@@ -334,6 +352,8 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         strategy: 'alles',
         ceilingPercent: 101,
         floorPercent: -2.5,
+        endAge: 0,
+        plan: { startYear: 2025.5, startAmount: 500_000 },
       },
     } as unknown as Partial<Settings>)
     expect(broken.life).toEqual({ birthDate: null, lifeExpectancy: null })

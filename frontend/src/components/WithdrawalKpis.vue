@@ -36,6 +36,7 @@ const successTone = computed(() => {
     <h2 v-if="heading" class="withdrawal-kpis__heading">{{ heading }}</h2>
     <div class="withdrawal-kpis__grid">
       <KpiCard
+        plain
         :label="t('withdrawal.kpiSuccess', { age: endYear.age })"
         :value="percentInt(outcome.successRate * 100)"
         :hint="
@@ -47,16 +48,19 @@ const successTone = computed(() => {
         :tone="successTone"
       />
       <KpiCard
+        plain
         :label="t('withdrawal.kpiFirst')"
         :value="formatMoney(outcome.firstWithdrawal)"
         :hint="t('withdrawal.kpiFirstHint', { amount: formatMoney(outcome.firstWithdrawal / 12) })"
       />
       <KpiCard
+        plain
         :label="t('withdrawal.kpiRange')"
         :value="`${formatMoney(range.low)} – ${formatMoney(range.high)}`"
         :hint="t('withdrawal.kpiRangeHint')"
       />
       <KpiCard
+        plain
         :label="t('withdrawal.kpiEnd', { age: endYear.age })"
         :value="formatMoney(endYear.value.p50)"
         :hint="
@@ -75,6 +79,8 @@ const successTone = computed(() => {
 .withdrawal-kpis {
   @include stack(var(--space-1));
 
+  container-type: inline-size;
+
   &__heading {
     margin: 0;
     font-family: inherit;
@@ -83,7 +89,7 @@ const successTone = computed(() => {
   }
 
   &__grid {
-    @include kpi-grid;
+    @include kpi-grid-contained;
   }
 }
 </style>

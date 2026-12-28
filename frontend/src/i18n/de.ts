@@ -849,6 +849,80 @@ export const de = {
   /** Seite „Entnahme“ (T-177). */
   withdrawal: {
     title: 'Entnahme',
+    tabCurrent: 'Dieses Jahr',
+    tabSimulate: 'Durchspielen',
+    currentHeading: 'Mögliche Entnahme {year}',
+    needsValue: 'Für den möglichen Betrag braucht es einen Depotwert über null.',
+    valueBefore: 'Depotwert vor der Entnahme',
+    valueChange: '{change} gegenüber dem Vorjahr',
+    limitFloor:
+      'Bei Dynamic Spending greift die Untergrenze: Ohne sie wären es {target}. Der Betrag sinkt nur so weit, wie die Regel es zulässt.',
+    limitCeiling:
+      'Bei Dynamic Spending greift die Obergrenze: Ohne sie wären es {target}. Der Betrag steigt nur so weit, wie die Regel es zulässt.',
+    valueRecorded: 'Stand vom Januar, heute {today}',
+    valueComputed: 'aus Januarkursen und heutigem Bestand, heute {today}',
+    limitValue:
+      'Dynamic Spending sähe mehr vor, im Depot sind aber nur noch {value}. Mehr lässt sich nicht entnehmen.',
+    limitNone: 'Bei Dynamic Spending greift keine Grenze: Der Betrag ist {rate} des Depotwerts.',
+    rulesAdjusted:
+      'Gerechnet mit: x%-Strategie {rate}, jährlich an die Inflation angepasst; Dynamic Spending {dynamicRate}, höchstens +{ceiling} und −{floor}; Inflation {inflation}.',
+    rulesFlat:
+      'Gerechnet mit: x%-Strategie {rate}, jedes Jahr derselbe Betrag; Dynamic Spending {dynamicRate}, höchstens +{ceiling} und −{floor}; Inflation {inflation}.',
+    planHeading: 'Entnahmeplan',
+    planMissing:
+      'Noch kein Plan: Der Betrag oben gilt, als begänne die Entnahme heute. Ein Plan merkt sich Startjahr, Startbetrag und Regeln; ab dem zweiten Jahr rechnet er mit Inflation und Grenzen weiter.',
+    planCreate: 'Plan mit heutigem Depotwert beginnen',
+    startYear: 'Startjahr',
+    startAmount: 'Startbetrag',
+    startAmountHint: 'Depotwert vor der ersten Entnahme.',
+    rulesDiffer: 'Der Plan rechnet mit eigenen Regeln. Unter „Durchspielen“ stehen gerade andere.',
+    rulesAdopt: 'Regeln aus „Durchspielen“ übernehmen',
+    year: 'Jahr',
+    withdrawn: 'Tatsächlich entnommen',
+    withdrawnIn: 'Tatsächlich entnommen {year}',
+    valueBeforeIn: 'Depotwert vor der Entnahme {year}',
+    withdrawnPlaceholder: 'Betrag',
+    valueUnknown: 'unbekannt',
+    unknown: 'offen',
+    tagFloor: 'Untergrenze',
+    tagCeiling: 'Obergrenze',
+    tagValue: 'ganzer Depotwert',
+    tagRecorded: 'aufgezeichnet',
+    tagComputed: 'zurückgerechnet',
+    januaryMissing:
+      'Den Depotwert vom Januar {year} kennt die App nicht. Trage ihn unten in der Tabelle ein; erst dann steht der Betrag nach Dynamic Spending fest.',
+    januaryLoading: 'Der Depotwert vom Januar {year} wird ermittelt.',
+    planOther:
+      'Der Plan gehört zum Depot „{name}“. Gewählt ist ein anderes; daraus ergänzt die App keine Januarwerte.',
+    planOrphan:
+      'Das Depot, zu dem dieser Plan gehört, gibt es hier nicht. Januarwerte ergänzt die App deshalb nicht; trage sie selbst ein oder beginne einen neuen Plan.',
+    planHint:
+      'Trage ein, was du wirklich entnommen hast: Daran misst Dynamic Spending im Folgejahr die Grenzen. Ohne Eintrag gilt der mögliche Betrag. Fehlende Depotwerte ergänzt die App mit dem Stand vom Januar und hält ihn fest; ohne Aufzeichnung rechnet sie ihn aus den damaligen Kursen und dem heutigen Bestand.',
+    planRemove: 'Plan löschen',
+    planRemoveTitle: 'Entnahmeplan löschen?',
+    planRemoveText: 'Startjahr, Startbetrag und alle eingetragenen Jahre gehen verloren.',
+    endAge: 'Rechnen bis Alter',
+    endAgeHint:
+      '{count} Jahr. Lebenserwartung laut Einstellungen: {expectancy}. | {count} Jahre. Lebenserwartung laut Einstellungen: {expectancy}.',
+    useLifeExpectancy: 'Lebenserwartung übernehmen',
+    courseHeading: 'Ein einzelner Verlauf',
+    courseIntro:
+      'So könnte es Jahr für Jahr laufen: oben die Börse, darunter, was jede Strategie daraus macht.',
+    coursePoor: 'Schlecht',
+    courseMiddle: 'Mittel',
+    courseGood: 'Gut',
+    courseChart: 'Börsenrendite und Entnahme je Jahr',
+    courseNote: '{strategy}: Entnahme zwischen {low} und {high} im Jahr.',
+    legendReturn: 'Börsenrendite: Gewinn / Verlust',
+    legendWithdrawal: '{strategy}: Entnahme',
+    tipReturn: 'Börse {value}',
+    spreadHeading: 'Schwankung der Renditebasis',
+    deviation: 'Volatilität',
+    deviationHint: 'Standardabweichung der Zwölf-Monats-Renditen',
+    worstYear: 'Schlechteste zwölf Monate',
+    bestYear: 'Beste zwölf Monate',
+    lossShare: 'Verlustjahre',
+    lossShareHint: 'Anteil der Zwölf-Monats-Zeiträume mit Verlust',
     intro:
       'Wie lange trägt dein Depot eine regelmäßige Entnahme? Die Simulation spielt die echte Kurshistorie eines Wertpapiers vielfach in zufälliger Reihenfolge durch und zeigt, wie weit die Ergebnisse auseinanderliegen.',
     lifeMissing: 'Für den Zeitraum der Rechnung fehlen noch Angaben in den Einstellungen:',
@@ -858,6 +932,8 @@ export const de = {
     lifeReached:
       'Laut deinen Lebensdaten bist du {age} Jahre alt und hast die Lebenserwartung von {expectancy} Jahren erreicht. Passe sie in den Einstellungen an.',
     assumptionsHeading: 'Annahmen',
+    showAssumptions: 'Annahmen anzeigen',
+    hideAssumptions: 'Annahmen ausblenden',
     baseAmount: 'Basisbetrag',
     baseAmountSuggested: 'Vorschlag: aktueller Depotwert.',
     baseAmountOverridden: 'Selbst festgelegt. Der aktuelle Depotwert beträgt {amount}.',

@@ -26,6 +26,11 @@ defineProps<{
    * dazu stehen im aufgeklappten Diagramm, nicht hier.
    */
   trend?: HistoryPoint[]
+  /**
+   * Ohne Trennlinien: für Raster, deren Spaltenzahl nicht an der
+   * Bildschirmbreite hängt (T-188). Den Abstand gibt dann das Raster vor.
+   */
+  plain?: boolean
   /** Macht die Karte anklickbar; zeigt einen Pfeil an. */
   expandable?: boolean
   /** Zustand des Pfeils. */
@@ -53,7 +58,11 @@ const emit = defineEmits<{
     Fragezeichen mit Verweisen darin wäre verschachtelte Bedienung, und jeder
     Klick darauf klappte das Diagramm mit auf.
   -->
-  <div class="kpi" :class="{ 'kpi--expandable': expandable }" @click="expandable && emit('toggle')">
+  <div
+    class="kpi"
+    :class="{ 'kpi--expandable': expandable, 'kpi--separated': !plain }"
+    @click="expandable && emit('toggle')"
+  >
     <div class="kpi__label">
       {{ label }}
       <InfoHint
@@ -118,35 +127,37 @@ const emit = defineEmits<{
    * links. Bliebe es bei der linken, ergäben die gestapelten Kennzahlen auf
    * dem Telefon eine durchgehende Leiste am Rand, die nichts trennt.
    */
-  padding: 0.375rem 0 var(--space-3);
-  border-bottom: 1px solid token(--border-default);
-
-  &:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-
-  @include up(md) {
-    padding: 0.375rem var(--space-4);
-    border-bottom: 0;
-    border-left: 1px solid token(--border-default);
-
-    // Bei zwei Spalten beginnt die dritte Kennzahl eine neue Zeile.
-    &:nth-child(odd) {
-      padding-left: 0;
-      border-left: 0;
-    }
+  &--separated {
+    padding: 0.375rem 0 var(--space-3);
+    border-bottom: 1px solid token(--border-default);
 
     &:last-child {
-      padding-bottom: 0.375rem;
+      padding-bottom: 0;
+      border-bottom: 0;
     }
-  }
 
-  @include up(lg) {
-    // Ab vier Spalten gehört die Trennlinie wieder vor die dritte Kennzahl.
-    &:nth-child(odd):not(:first-child) {
-      padding-left: var(--space-4);
+    @include up(md) {
+      padding: 0.375rem var(--space-4);
+      border-bottom: 0;
       border-left: 1px solid token(--border-default);
+
+      // Bei zwei Spalten beginnt die dritte Kennzahl eine neue Zeile.
+      &:nth-child(odd) {
+        padding-left: 0;
+        border-left: 0;
+      }
+
+      &:last-child {
+        padding-bottom: 0.375rem;
+      }
+    }
+
+    @include up(lg) {
+      // Ab vier Spalten gehört die Trennlinie wieder vor die dritte Kennzahl.
+      &:nth-child(odd):not(:first-child) {
+        padding-left: var(--space-4);
+        border-left: 1px solid token(--border-default);
+      }
     }
   }
 

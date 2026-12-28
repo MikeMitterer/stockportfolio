@@ -20,7 +20,7 @@ import {
   buildBackup,
   parseBackup,
 } from '@/domain/backup'
-import { defaultSettings } from '@/stores/settings'
+import { defaultSettings, withDefaults } from '@/stores/settings'
 import type { Portfolio, Position } from '@/types/portfolio'
 
 function makePosition(overrides: Partial<Position> = {}): Position {
@@ -169,6 +169,36 @@ describe('parseBackup — der gute Fall', () => {
     expect(result.backup.portfolio.assetGroupVersion).toBe(2)
     expect(result.backup.portfolio.positions[0]?.group).toBe('stocks')
     expect(result.backup.settings.links[0]?.appliesToGroups).toEqual(['bonds'])
+  })
+
+  it('rettet den Entnahmeplan mit hinüber (T-188)', () => {
+    const settings = defaultSettings('p1')
+    const { ratePercent, inflationAdjusted, inflationPercent } = settings.withdrawal
+    const { dynamicRatePercent, ceilingPercent, floorPercent } = settings.withdrawal
+    settings.withdrawal.plan = {
+      portfolioId: 'depot-1',
+      startYear: 2025,
+      startAmount: 500_000,
+      rules: {
+        ratePercent,
+        inflationAdjusted,
+        inflationPercent,
+        dynamicRatePercent,
+        ceilingPercent,
+        floorPercent,
+      },
+      years: [
+        { year: 2025, value: 500_000, source: null, withdrawn: 18_000 },
+        { year: 2026, value: 470_000, source: 'computed', withdrawn: null },
+        { year: 2027, value: 480_000, source: 'recorded', withdrawn: null },
+      ],
+    }
+    const json = JSON.stringify(
+      buildBackup(makePortfolio(), settings, makeAllowlist(), '0.1.0', 'jetzt'),
+    )
+    const parsed = parseBackup(json)
+    if (!parsed.ok) throw new Error('Backup abgelehnt')
+    expect(withDefaults(parsed.backup.settings).withdrawal.plan).toEqual(settings.withdrawal.plan)
   })
 
   it('rettet den letzten Ausgleich mit hinüber', () => {

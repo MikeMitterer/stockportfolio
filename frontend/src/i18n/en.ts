@@ -823,6 +823,80 @@ export const en: MessageSchema = {
   /** Withdrawal page (T-177). */
   withdrawal: {
     title: 'Withdrawal',
+    tabCurrent: 'This year',
+    tabSimulate: 'Try it out',
+    currentHeading: 'Possible withdrawal {year}',
+    needsValue: 'The possible amount needs a portfolio value above zero.',
+    valueBefore: 'Portfolio value before withdrawal',
+    valueChange: '{change} compared with the previous year',
+    limitFloor:
+      'Dynamic Spending hits the floor: without it, the amount would be {target}. It only falls as far as the rule allows.',
+    limitCeiling:
+      'Dynamic Spending hits the ceiling: without it, the amount would be {target}. It only rises as far as the rule allows.',
+    valueRecorded: 'As of January, today {today}',
+    valueComputed: 'from January prices and today’s holdings, today {today}',
+    limitValue:
+      'Dynamic Spending would allow more, but only {value} is left in the portfolio. You cannot withdraw more than that.',
+    limitNone: 'Dynamic Spending hits no limit: the amount is {rate} of the portfolio value.',
+    rulesAdjusted:
+      'Calculated with: x% strategy {rate}, adjusted for inflation every year; Dynamic Spending {dynamicRate}, at most +{ceiling} and −{floor}; inflation {inflation}.',
+    rulesFlat:
+      'Calculated with: x% strategy {rate}, the same amount every year; Dynamic Spending {dynamicRate}, at most +{ceiling} and −{floor}; inflation {inflation}.',
+    planHeading: 'Withdrawal plan',
+    planMissing:
+      'No plan yet: the amount above assumes that withdrawals start today. A plan remembers start year, starting amount and rules; from the second year on it applies inflation and limits.',
+    planCreate: "Start a plan with today's portfolio value",
+    startYear: 'Start year',
+    startAmount: 'Starting amount',
+    startAmountHint: 'Portfolio value before the first withdrawal.',
+    rulesDiffer: 'The plan uses its own rules. “Try it out” currently has different ones.',
+    rulesAdopt: 'Use the rules from “Try it out”',
+    year: 'Year',
+    withdrawn: 'Actually withdrawn',
+    withdrawnIn: 'Actually withdrawn {year}',
+    valueBeforeIn: 'Portfolio value before withdrawal {year}',
+    withdrawnPlaceholder: 'Amount',
+    valueUnknown: 'unknown',
+    unknown: 'open',
+    tagFloor: 'Floor',
+    tagCeiling: 'Ceiling',
+    tagValue: 'Entire portfolio',
+    tagRecorded: 'recorded',
+    tagComputed: 'calculated',
+    januaryMissing:
+      'The app does not know the portfolio value of January {year}. Enter it in the table below; only then is the Dynamic Spending amount known.',
+    januaryLoading: 'Finding the portfolio value of January {year}.',
+    planOther:
+      'The plan belongs to the portfolio “{name}”. A different one is selected; the app does not take January values from it.',
+    planOrphan:
+      'The portfolio this plan belongs to does not exist here. The app therefore does not fill in January values; enter them yourself or start a new plan.',
+    planHint:
+      'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies. The app fills missing portfolio values with the value as of January and keeps it; without a recorded one, it calculates it from the prices back then and today’s holdings.',
+    planRemove: 'Delete plan',
+    planRemoveTitle: 'Delete the withdrawal plan?',
+    planRemoveText: 'Start year, starting amount and all entered years will be lost.',
+    endAge: 'Calculate until age',
+    endAgeHint:
+      '{count} year. Life expectancy in the settings: {expectancy}. | {count} years. Life expectancy in the settings: {expectancy}.',
+    useLifeExpectancy: 'Use life expectancy',
+    courseHeading: 'A single course',
+    courseIntro:
+      'How it could go year by year: the market at the top, below it what each strategy makes of it.',
+    coursePoor: 'Poor',
+    courseMiddle: 'Middle',
+    courseGood: 'Good',
+    courseChart: 'Market return and withdrawal per year',
+    courseNote: '{strategy}: withdrawal between {low} and {high} per year.',
+    legendReturn: 'Market return: gain / loss',
+    legendWithdrawal: '{strategy}: withdrawal',
+    tipReturn: 'Market {value}',
+    spreadHeading: 'Volatility of the return basis',
+    deviation: 'Volatility',
+    deviationHint: 'standard deviation of the twelve-month returns',
+    worstYear: 'Worst twelve months',
+    bestYear: 'Best twelve months',
+    lossShare: 'Years with a loss',
+    lossShareHint: 'share of twelve-month periods with a loss',
     intro:
       'How long will your portfolio carry a regular withdrawal? The simulation replays the real price history of a security many times in random order and shows how far the outcomes spread.',
     lifeMissing: 'The calculation period still needs details in the settings:',
@@ -832,6 +906,8 @@ export const en: MessageSchema = {
     lifeReached:
       'According to your personal data you are {age} and have reached the life expectancy of {expectancy}. Adjust it in the settings.',
     assumptionsHeading: 'Assumptions',
+    showAssumptions: 'Show assumptions',
+    hideAssumptions: 'Hide assumptions',
     baseAmount: 'Starting amount',
     baseAmountSuggested: 'Suggested: current portfolio value.',
     baseAmountOverridden: 'Set by you. The current portfolio value is {amount}.',

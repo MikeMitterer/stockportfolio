@@ -211,14 +211,8 @@ export type WithdrawalStrategyKey = 'fixed' | 'dynamic'
 /** Was die Entnahmeseite zeigt: eine Strategie oder beide im Vergleich. */
 export type WithdrawalSelection = WithdrawalStrategyKey | 'compare'
 
-/** Annahmen der Entnahme-Simulation. */
-export interface WithdrawalSettings {
-  /** Papier, aus dessen Kurshistorie die Renditen gezogen werden. */
-  basis: InstrumentRef | null
-  /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
-  baseAmount: number | null
-  /** Gezeigte Strategie oder der Vergleich beider. */
-  strategy: WithdrawalSelection
+/** Rechenregeln beider Strategien. */
+export interface WithdrawalRules {
   /** Entnahmequote der x%-Strategie in Prozent des Basisbetrags. */
   ratePercent: number
   /** Betrag jährlich um die Inflation erhöhen? */
@@ -231,6 +225,49 @@ export interface WithdrawalSettings {
   ceilingPercent: number
   /** Dynamic Spending: höchster Rückgang gegenüber dem inflationsangepassten Vorjahr, positiv. */
   floorPercent: number
+}
+
+/** Aufgezeichneter Tageswert oder Rückrechnung aus Kursen und heutigem Bestand. */
+export type JanuarySource = 'recorded' | 'computed'
+
+/** Was in einem Jahr des Entnahmeplans tatsächlich war; `null` heißt: nicht eingetragen. */
+export interface WithdrawalPlanEntry {
+  year: number
+  /** Depotwert vor der Entnahme. */
+  value: number | null
+  /** Herkunft eines von der App festgehaltenen Januarwerts; `null` bei eigener Angabe. */
+  source: JanuarySource | null
+  withdrawn: number | null
+}
+
+/**
+ * Entnahmeplan (T-188): die laufende, tatsächliche Entnahme.
+ *
+ * Der Plan hält seine eigenen Regeln. Teilte er sie mit „Durchspielen“,
+ * änderte jedes Ausprobieren den Betrag, nach dem jemand wirklich entnimmt.
+ */
+export interface WithdrawalPlan {
+  /** Depot, mit dem der Plan angelegt wurde; nur dessen Januarwerte gehören hinein. */
+  portfolioId: string | null
+  startYear: number
+  /** Depotwert zu Beginn; darauf beziehen sich die Quoten des ersten Jahres. */
+  startAmount: number
+  rules: WithdrawalRules
+  years: WithdrawalPlanEntry[]
+}
+
+/** Annahmen der Entnahme-Simulation samt Entnahmeplan. */
+export interface WithdrawalSettings extends WithdrawalRules {
+  /** Papier, aus dessen Kurshistorie die Renditen gezogen werden. */
+  basis: InstrumentRef | null
+  /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
+  baseAmount: number | null
+  /** Gezeigte Strategie oder der Vergleich beider. */
+  strategy: WithdrawalSelection
+  /** Durchgespieltes Endalter; `null` heißt: Lebenserwartung aus den Einstellungen. */
+  endAge: number | null
+  /** Laufender Entnahmeplan; `null`, solange keiner angelegt ist. */
+  plan: WithdrawalPlan | null
 }
 
 /** Handlungsrichtung eines Status-Badges: ↓ kaufen, ↑ verkaufen, ✓ und → halten. */
