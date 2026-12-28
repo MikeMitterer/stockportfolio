@@ -555,12 +555,8 @@ try {
       return {
         bars: await area.locator('.course-chart__bar').count(),
         losses: await area.locator('.course-chart__bar--loss').count(),
-        fixed: await area
-          .locator('.course-chart__line--primary')
-          .getAttribute('d'),
-        dynamic: await area
-          .locator('.course-chart__line--secondary')
-          .getAttribute('d'),
+        fixed: await area.locator('.course-chart__line--primary').getAttribute('d'),
+        dynamic: await area.locator('.course-chart__line--secondary').getAttribute('d'),
       }
     }
     const poor = await pickCourse('Schlecht')
@@ -588,7 +584,7 @@ try {
     if ((await area.locator('.course-chart__area--secondary + path[fill^="url"]').count()) !== 1)
       fail(courseLabel, 'zweite Fläche ist nur an der Farbe zu erkennen')
     const axes = await area.locator('.course-chart__axis').allTextContents()
-    for (const name of ['Depotwert', 'Entnahme pro Jahr'])
+    for (const name of ['Depotwert', 'Entnahme'])
       if (!axes.some((text) => text.trim() === name)) fail(courseLabel, `Achse „${name}“ fehlt`)
     for (const part of [
       'So rechnet die Simulation',
@@ -632,6 +628,16 @@ try {
       fail(courseLabel, 'höchste Quote an der Untergrenze fehlt im Text')
     if (imageDir) await area.screenshot({ path: resolve(imageDir, 'withdrawal-course.png') })
     await years.blur()
+    if (imageDir) {
+      const setTheme = (name) =>
+        page.evaluate((theme) => (document.documentElement.dataset.theme = theme), name)
+      const applied = await page.evaluate(() => document.documentElement.dataset.theme)
+      for (const theme of ['slate', 'aurora', 'classic']) {
+        await setTheme(theme)
+        await area.screenshot({ path: resolve(imageDir, `withdrawal-course-${theme}.png`) })
+      }
+      await setTheme(applied)
+    }
 
     const spread = (await page.locator('.withdrawal__spread').textContent()) ?? ''
     for (const name of ['Volatilität', 'Schlechteste zwölf Monate', 'Verlustjahre'])
@@ -1354,7 +1360,15 @@ try {
       const chart = english.page.locator('.course-chart__svg')
       await chart.scrollIntoViewIfNeeded()
       const { width } = await chart.boundingBox()
-      for (const share of [0.6, 0.8, 0.95]) {
+      const titles = await english.page.locator('.course-chart__axis').evaluateAll((all) =>
+        all
+          .filter((text) => text.textContent.includes('(EUR)'))
+          .map((text) => text.getBoundingClientRect())
+          .map(({ left, right }) => ({ left, right })),
+      )
+      if (titles.length !== 2 || titles[0].right >= titles[1].left)
+        fail(mobileLabel, `EN: Achsentitel überdecken sich: ${JSON.stringify(titles)}`)
+      for (const share of [0.4, 0.6, 0.8]) {
         const x = Math.round(width * share)
         await chart.tap({ position: { x, y: 200 } })
         await english.page.waitForTimeout(200)

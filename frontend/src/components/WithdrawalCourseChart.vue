@@ -20,7 +20,7 @@ import { useI18n } from 'vue-i18n'
 import type { BandTone } from '@/components/WithdrawalBandChart.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
 import { alignedTicks, edgeAnchor, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
-import { money, percent, percentInt, percentSigned } from '@/domain/formatters'
+import { integer, money, percent, percentInt, percentSigned } from '@/domain/formatters'
 import { withdrawalShare, type SpendingLimit, type TracedYear } from '@/domain/withdrawal'
 
 /** Verlauf einer Strategie. */
@@ -40,7 +40,9 @@ const { t } = useI18n()
 const RETURNS = { top: 22, height: 90 }
 const AMOUNTS = { top: 148, height: 220 }
 const HEIGHT = AMOUNTS.top + AMOUNTS.height + 26
-const MARGIN = { left: 84, right: 72 }
+const WIDE_MARGIN = { left: 84, right: 72 }
+/** Schmal stehen die Beträge ohne Währung da; sie steht dann bei der Achse. */
+const NARROW_MARGIN = { left: 60, right: 48 }
 const LABEL_GAP = 10
 /** Abstand der Überschrift einer Fläche von deren Oberkante. */
 const CAPTION_GAP = 10
@@ -51,14 +53,16 @@ const NARROW_WIDTH = 520
 
 const container = useTemplateRef<HTMLElement>('container')
 const width = useElementWidth(container)
-const plotWidth = computed(() => Math.max(1, width.value - MARGIN.left - MARGIN.right))
+const narrow = computed(() => width.value < NARROW_WIDTH)
+const margin = computed(() => (narrow.value ? NARROW_MARGIN : WIDE_MARGIN))
+const plotWidth = computed(() => Math.max(1, width.value - margin.value.left - margin.value.right))
 
 /** Die Börsenjahre sind für alle Strategien dieselben. */
 const years = computed(() => props.series[0]?.years ?? [])
 const slot = computed(() => plotWidth.value / Math.max(1, years.value.length))
 
 /** Mitte der Spalte eines Jahres. */
-const x = (index: number): number => MARGIN.left + (index + 0.5) * slot.value
+const x = (index: number): number => margin.value.left + (index + 0.5) * slot.value
 
 function scale(ticks: number[], area: { top: number; height: number }) {
   const min = ticks[0] ?? 0
@@ -150,9 +154,10 @@ const limitTags = {
   value: 'withdrawal.tagValue',
 } as const
 
-const narrow = computed(() => width.value < NARROW_WIDTH)
 const timeTicks = computed(() => tickIndices(years.value.length, narrow.value ? 4 : 6))
 const formatMoney = (value: number) => money(value, props.currency)
+const axisAmount = (value: number) => (narrow.value ? integer(value) : formatMoney(value))
+const axisTitle = (key: string) => (narrow.value ? `${t(key)} (${props.currency})` : t(key))
 
 /** Gezeigtes Jahr, über Zeiger oder Tastatur gewählt. */
 const selected = ref<number | null>(null)
@@ -160,7 +165,7 @@ const selected = ref<number | null>(null)
 function onMove(event: PointerEvent): void {
   const box = (event.currentTarget as SVGElement).getBoundingClientRect()
   const span = Math.max(1, plotWidth.value - slot.value)
-  const ratio = (event.clientX - box.left - MARGIN.left - slot.value / 2) / span
+  const ratio = (event.clientX - box.left - margin.value.left - slot.value / 2) / span
   selected.value = indexAtRatio(ratio, years.value.length)
 }
 
@@ -259,19 +264,19 @@ const tooltipStyle = computed(() => {
         @pointerleave="onLeave"
         @pointercancel="selected = null"
       >
-        <text :x="MARGIN.left" :y="RETURNS.top - CAPTION_GAP" class="course-chart__axis">
+        <text :x="margin.left" :y="RETURNS.top - CAPTION_GAP" class="course-chart__axis">
           {{ t('withdrawal.chartReturn') }}
         </text>
         <g v-for="tick in returnTicks" :key="`return-${tick}`">
           <line
-            :x1="MARGIN.left"
-            :x2="MARGIN.left + plotWidth"
+            :x1="margin.left"
+            :x2="margin.left + plotWidth"
             :y1="returnY(tick)"
             :y2="returnY(tick)"
             :class="['course-chart__grid', { 'course-chart__grid--zero': tick === 0 }]"
           />
           <text
-            :x="MARGIN.left - LABEL_GAP"
+            :x="margin.left - LABEL_GAP"
             :y="returnY(tick) + 3"
             text-anchor="end"
             class="course-chart__axis"
@@ -300,39 +305,43 @@ const tooltipStyle = computed(() => {
             <line x1="0" x2="0" y1="0" y2="6" class="course-chart__hatch" />
           </pattern>
         </defs>
-        <text :x="MARGIN.left" :y="AMOUNTS.top - CAPTION_GAP" class="course-chart__axis">
-          {{ t('withdrawal.axisValue') }}
+        <text
+          :x="narrow ? LABEL_GAP : margin.left"
+          :y="AMOUNTS.top - CAPTION_GAP"
+          class="course-chart__axis"
+        >
+          {{ axisTitle('withdrawal.axisValue') }}
         </text>
         <text
-          :x="MARGIN.left + plotWidth"
+          :x="narrow ? width - LABEL_GAP : margin.left + plotWidth"
           :y="AMOUNTS.top - CAPTION_GAP"
           text-anchor="end"
           class="course-chart__axis"
         >
-          {{ t('withdrawal.chartWithdrawal') }}
+          {{ axisTitle('withdrawal.axisWithdrawal') }}
         </text>
         <g v-for="(tick, index) in valueTicks" :key="`value-${tick}`">
           <line
-            :x1="MARGIN.left"
-            :x2="MARGIN.left + plotWidth"
+            :x1="margin.left"
+            :x2="margin.left + plotWidth"
             :y1="valueY(tick)"
             :y2="valueY(tick)"
             class="course-chart__grid"
           />
           <text
-            :x="MARGIN.left - LABEL_GAP"
+            :x="margin.left - LABEL_GAP"
             :y="valueY(tick) + 3"
             text-anchor="end"
             class="course-chart__axis"
           >
-            {{ formatMoney(tick) }}
+            {{ axisAmount(tick) }}
           </text>
           <text
-            :x="MARGIN.left + plotWidth + LABEL_GAP"
+            :x="margin.left + plotWidth + LABEL_GAP"
             :y="valueY(tick) + 3"
             class="course-chart__axis"
           >
-            {{ formatMoney(amountTicks[index]!) }}
+            {{ axisAmount(amountTicks[index]!) }}
           </text>
         </g>
         <!-- Erst alle Flächen, dann alle Linien: Keine Fläche verdeckt eine Entnahme. -->

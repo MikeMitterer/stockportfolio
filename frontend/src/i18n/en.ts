@@ -937,6 +937,7 @@ export const en: MessageSchema = {
     legendValue: '{strategy}: portfolio value (area, left axis)',
     legendWithdrawal: '{strategy}: withdrawal (line, right axis)',
     axisValue: 'Portfolio value',
+    axisWithdrawal: 'Withdrawal',
     chartReturn: 'Market return',
     tipReturn: 'Market {value}',
     tipShare: '{share} of {value}',

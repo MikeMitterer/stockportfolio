@@ -965,6 +965,7 @@ export const de = {
     legendValue: '{strategy}: Depotwert (Fläche, linke Achse)',
     legendWithdrawal: '{strategy}: Entnahme (Linie, rechte Achse)',
     axisValue: 'Depotwert',
+    axisWithdrawal: 'Entnahme',
     chartReturn: 'Börsenrendite',
     tipReturn: 'Börse {value}',
     tipShare: '{share} von {value}',
