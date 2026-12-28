@@ -82,9 +82,9 @@ const basisLine = computed(() => {
       t('withdrawal.substituteNote', {
         until: shortDate(conversion.substitute.until),
         substitute: conversion.substitute.currency,
-        base: baseCurrency,
       })
     }}
+    <template v-if="baseCurrency === 'EUR'">{{ t('withdrawal.substituteOthers') }}</template>
   </NAlert>
   <NAlert v-if="unconverted" class="withdrawal__unconverted" type="info" :bordered="false">
     {{

@@ -32,7 +32,7 @@ type Span = Pick<ReturnHistory, 'from' | 'to'>
 export interface Conversion {
   /** Währung, in der das Papier notiert. */
   currency: string
-  /** Währung, die im verwendeten Zeitraum für die Zielwährung steht, und bis wann. */
+  /** Währung, die im verwendeten Zeitraum für den Euro steht, gleich ob Basis oder Ziel. */
   substitute: { currency: string; until: string } | null
   /** Zeitraum der Kurse, wenn fehlende Wechselkurse ihn verkürzt haben. */
   priceSpan: Span | null

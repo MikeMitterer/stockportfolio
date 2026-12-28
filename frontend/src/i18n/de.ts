@@ -1043,8 +1043,8 @@ export const de = {
     conversionNote: 'Umgerechnet von {currency} in {base} mit Wechselkursen vom Monatsende.',
     conversionShortened:
       'Kurse gibt es von {from} bis {to}; wo Wechselkurse fehlen, bleiben sie außen vor.',
-    substituteNote:
-      'Bis {until} steht {substitute} für {base}, weil es {base} noch nicht gab. Für Anleger aus Ländern mit anderer Währung lief es in dieser Zeit anders.',
+    substituteNote: 'Bis {until} steht {substitute} für den Euro, den es erst seit 1999 gibt.',
+    substituteOthers: 'Für Anleger aus anderen Euroländern lief es in dieser Zeit anders.',
     historyGapsConverted:
       'Für {count} Monat fehlt ein Kurs oder ein Wechselkurs. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | Für {count} Monate fehlen Kurse oder Wechselkurse. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
     currencyNote:
