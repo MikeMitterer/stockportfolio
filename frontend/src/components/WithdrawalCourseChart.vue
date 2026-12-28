@@ -1,0 +1,294 @@
+<script setup lang="ts">
+/**
+ * Ein einzelner Verlauf der Entnahme (T-188): oben die Börsenrendite jedes
+ * Jahres als Säule, darunter die Entnahme je Strategie.
+ *
+ * Die Banddiagramme zeigen Perzentile über alle Durchläufe; die Schwankung
+ * einzelner Jahre mittelt sich darin weg. Hier ist sie zu sehen, samt dem, was
+ * eine Strategie daraus macht. Farbe trennt nie allein: Verluste hängen unter
+ * der Nulllinie, die zweite Strategie ist gestrichelt.
+ */
+import { computed, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { BandTone } from '@/components/WithdrawalBandChart.vue'
+import { useElementWidth } from '@/composables/useElementWidth'
+import { edgeAnchor, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
+import { money, percentInt, percentSigned } from '@/domain/formatters'
+import type { TracedYear } from '@/domain/withdrawal'
+
+/** Verlauf einer Strategie. */
+export interface CourseSeries {
+  key: string
+  label: string
+  tone: BandTone
+  years: TracedYear[]
+}
+
+const props = defineProps<{ title: string; series: CourseSeries[]; currency: string }>()
+
+const { t } = useI18n()
+
+const RETURNS = { top: 12, height: 100 }
+const AMOUNTS = { top: 140, height: 150 }
+const HEIGHT = AMOUNTS.top + AMOUNTS.height + 26
+const MARGIN = { left: 84, right: 16 }
+const LABEL_GAP = 10
+
+const container = useTemplateRef<HTMLElement>('container')
+const width = useElementWidth(container)
+const plotWidth = computed(() => Math.max(1, width.value - MARGIN.left - MARGIN.right))
+
+/** Die Börsenjahre sind für alle Strategien dieselben. */
+const years = computed(() => props.series[0]?.years ?? [])
+const slot = computed(() => plotWidth.value / Math.max(1, years.value.length))
+
+/** Mitte der Spalte eines Jahres. */
+const x = (index: number): number => MARGIN.left + (index + 0.5) * slot.value
+
+function scale(ticks: number[], area: { top: number; height: number }) {
+  const min = ticks[0] ?? 0
+  const max = ticks[ticks.length - 1] ?? 1
+  return (value: number) =>
+    area.top + area.height - ((value - min) / (max - min || 1)) * area.height
+}
+
+const returnTicks = computed(() => {
+  const values = years.value.map((year) => year.annualReturn * 100)
+  return niceTicks(Math.min(0, ...values), Math.max(0, ...values), 3)
+})
+const amountTicks = computed(() => {
+  const values = props.series.flatMap((entry) => entry.years.map((year) => year.withdrawal))
+  return niceTicks(0, Math.max(1, ...values), 3)
+})
+const returnY = computed(() => scale(returnTicks.value, RETURNS))
+const amountY = computed(() => scale(amountTicks.value, AMOUNTS))
+
+const bars = computed(() =>
+  years.value.map((year, index) => {
+    const zero = returnY.value(0)
+    const end = returnY.value(year.annualReturn * 100)
+    const barWidth = Math.max(2, slot.value * 0.7)
+    return {
+      age: year.age,
+      loss: year.annualReturn < 0,
+      x: x(index) - barWidth / 2,
+      y: Math.min(zero, end),
+      width: barWidth,
+      height: Math.max(1, Math.abs(end - zero)),
+    }
+  }),
+)
+
+const lines = computed(() =>
+  props.series.map((entry) => ({
+    ...entry,
+    path: entry.years
+      .map(
+        (year, index) =>
+          `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)} ${amountY.value(year.withdrawal).toFixed(1)}`,
+      )
+      .join(' '),
+  })),
+)
+
+const timeTicks = computed(() => tickIndices(years.value.length, width.value < 520 ? 4 : 6))
+const formatMoney = (value: number) => money(value, props.currency)
+
+const hovered = ref<number | null>(null)
+
+function onMove(event: PointerEvent): void {
+  const box = (event.currentTarget as SVGElement).getBoundingClientRect()
+  const span = Math.max(1, plotWidth.value - slot.value)
+  const ratio = (event.clientX - box.left - MARGIN.left - slot.value / 2) / span
+  hovered.value = indexAtRatio(ratio, years.value.length)
+}
+
+const tooltipStyle = computed(() => {
+  if (hovered.value === null) return {}
+  const left = x(hovered.value)
+  const flip = left > width.value / 2
+  return {
+    left: `${flip ? left - 12 : left + 12}px`,
+    top: '8px',
+    transform: flip ? 'translateX(-100%)' : '',
+  }
+})
+</script>
+
+<template>
+  <figure class="course-chart">
+    <figcaption class="course-chart__title">{{ title }}</figcaption>
+    <div ref="container" class="course-chart__canvas">
+      <svg
+        :width="width"
+        :height="HEIGHT"
+        class="course-chart__svg"
+        role="img"
+        :aria-label="title"
+        @pointermove="onMove"
+        @pointerdown="onMove"
+        @pointerleave="hovered = null"
+      >
+        <g v-for="tick in returnTicks" :key="`return-${tick}`">
+          <line
+            :x1="MARGIN.left"
+            :x2="MARGIN.left + plotWidth"
+            :y1="returnY(tick)"
+            :y2="returnY(tick)"
+            :class="['course-chart__grid', { 'course-chart__grid--zero': tick === 0 }]"
+          />
+          <text
+            :x="MARGIN.left - LABEL_GAP"
+            :y="returnY(tick) + 3"
+            text-anchor="end"
+            class="course-chart__axis"
+          >
+            {{ percentInt(tick) }}
+          </text>
+        </g>
+        <rect
+          v-for="bar in bars"
+          :key="bar.age"
+          :x="bar.x"
+          :y="bar.y"
+          :width="bar.width"
+          :height="bar.height"
+          :class="['course-chart__bar', { 'course-chart__bar--loss': bar.loss }]"
+        />
+
+        <g v-for="tick in amountTicks" :key="`amount-${tick}`">
+          <line
+            :x1="MARGIN.left"
+            :x2="MARGIN.left + plotWidth"
+            :y1="amountY(tick)"
+            :y2="amountY(tick)"
+            class="course-chart__grid"
+          />
+          <text
+            :x="MARGIN.left - LABEL_GAP"
+            :y="amountY(tick) + 3"
+            text-anchor="end"
+            class="course-chart__axis"
+          >
+            {{ formatMoney(tick) }}
+          </text>
+        </g>
+        <path
+          v-for="entry in lines"
+          :key="entry.key"
+          :d="entry.path"
+          :class="['course-chart__line', `course-chart__line--${entry.tone}`]"
+        />
+
+        <text
+          v-for="(index, position) in timeTicks"
+          :key="index"
+          :x="x(index)"
+          :y="HEIGHT - 8"
+          :text-anchor="edgeAnchor(position, timeTicks.length)"
+          class="course-chart__axis"
+        >
+          {{ t('withdrawal.ageAxis', { age: years[index]!.age }) }}
+        </text>
+        <line
+          v-if="hovered !== null"
+          :x1="x(hovered)"
+          :x2="x(hovered)"
+          :y1="RETURNS.top"
+          :y2="AMOUNTS.top + AMOUNTS.height"
+          class="course-chart__cursor"
+        />
+      </svg>
+
+      <div
+        v-if="hovered !== null && years[hovered]"
+        class="course-chart__tip"
+        :style="tooltipStyle"
+      >
+        <div>{{ t('withdrawal.tipAge', { age: years[hovered]!.age }) }}</div>
+        <div class="tabular-nums">
+          {{
+            t('withdrawal.tipReturn', { value: percentSigned(years[hovered]!.annualReturn * 100) })
+          }}
+        </div>
+        <div v-for="entry in series" :key="entry.key" class="tabular-nums">
+          {{ entry.label }}: {{ formatMoney(entry.years[hovered]!.withdrawal) }}
+        </div>
+      </div>
+    </div>
+
+    <ul class="course-chart__legend">
+      <li class="course-chart__legend-item">
+        <span class="course-chart__patch" />
+        {{ t('withdrawal.legendReturn') }}
+      </li>
+      <li v-for="entry in lines" :key="entry.key" class="course-chart__legend-item">
+        <span :class="['course-chart__swatch', `course-chart__swatch--${entry.tone}`]" />
+        {{ t('withdrawal.legendWithdrawal', { strategy: entry.label }) }}
+      </li>
+    </ul>
+  </figure>
+</template>
+
+<style scoped lang="scss">
+@use '@/assets/chart' as *;
+
+.course-chart {
+  @include stack(var(--space-2));
+  @include chart-parts;
+
+  margin: 0;
+
+  &__title {
+    font-size: var(--font-sm);
+    font-weight: 500;
+  }
+
+  &__grid--zero {
+    stroke: token(--text-muted);
+  }
+
+  &__bar {
+    fill: token(--status-ok);
+
+    &--loss {
+      fill: token(--status-out);
+    }
+  }
+
+  &__line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    &--primary {
+      stroke: token(--accent);
+    }
+
+    &--secondary {
+      stroke: token(--text-secondary);
+      stroke-dasharray: 6 4;
+    }
+  }
+
+  &__swatch {
+    width: 1.25rem;
+    border-top: 2px solid token(--accent);
+
+    &--secondary {
+      border-top: 2px dashed token(--text-secondary);
+    }
+  }
+
+  &__patch {
+    width: 0.625rem;
+    height: 0.625rem;
+    background: linear-gradient(token(--status-ok) 50%, token(--status-out) 50%);
+  }
+
+  &__tip {
+    font-size: 0.6875rem;
+  }
+}
+</style>

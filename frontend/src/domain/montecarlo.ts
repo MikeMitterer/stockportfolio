@@ -161,6 +161,30 @@ export function returnHistory(points: HistoryPoint[]): ReturnHistory | null {
   }
 }
 
+/** Wie stark die Jahresrenditen einer Kurshistorie schwanken; alles als Bruch. */
+export interface ReturnSpread {
+  /** Standardabweichung der Zwölf-Monats-Renditen. */
+  deviation: number
+  worst: number
+  best: number
+  /** Anteil der Zeiträume mit Verlust. */
+  lossShare: number
+}
+
+/** Schwankung der Zwölf-Monats-Renditen; `null` bei weniger als zwei Zeiträumen. */
+export function returnSpread(annualReturns: (number | null)[]): ReturnSpread | null {
+  const values = annualReturns.filter((value): value is number => value !== null)
+  if (values.length < 2) return null
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length
+  const squares = values.reduce((sum, value) => sum + (value - mean) ** 2, 0)
+  return {
+    deviation: Math.sqrt(squares / (values.length - 1)),
+    worst: Math.min(...values),
+    best: Math.max(...values),
+    lossShare: values.filter((value) => value < 0).length / values.length,
+  }
+}
+
 /**
  * Zieht Renditepfade aus der Geschichte.
  *

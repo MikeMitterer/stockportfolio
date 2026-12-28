@@ -16,3 +16,21 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/*
+ * Dasselbe Raster nach der Breite des Behälters statt des Fensters: Neben dem
+ * Fenster der Annahmen bleibt weniger Platz, als die Bildschirmbreite
+ * verspricht (T-188). Die Karten darin stehen auf `plain`. Der Behälter braucht `container-type: inline-size`.
+ */
+@mixin kpi-grid-contained {
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+  grid-template-columns: 1fr;
+
+  @container (min-width: 24rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container (min-width: 48rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

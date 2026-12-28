@@ -4,22 +4,25 @@
  * Bündelt, was die Seite aus den Stores braucht: Zeitraum aus den
  * Lebensdaten, Basisbetrag (Vorschlag oder überschrieben), Renditebasis und
  * deren Kurshistorie — und rechnet daraus die Simulation. Die Seite zeigt
- * nur an und schreibt Eingaben über `settingsStore.setWithdrawal` zurück.
+ * nur an und schreibt Eingaben über `useWithdrawalSettings` zurück.
  *
  * Die Renditepfade hängen nur an Geschichte und Zeitraum, nicht an Quote oder
  * Inflation. Deshalb zwei Stufen: Wer die Quote ändert, bekommt dieselben
  * Pfade neu ausgewertet, statt neu gezogene — die Bänder bewegen sich dann
  * wegen der Quote, nicht wegen des Zufalls.
  */
-import { computed, type ComputedRef } from 'vue'
+import { computed, ref, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 import { majorCurrency } from '@/domain/fx'
-import { returnHistory, sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
+import { returnHistory, returnSpread, sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
 import {
   ageOn,
   dynamicSpendingStrategy,
   evaluateStrategy,
   fixedPercentStrategy,
+  pickPath,
+  tracePath,
+  type TracedYear,
   type WithdrawalOutcome,
   type WithdrawalStrategy,
 } from '@/domain/withdrawal'
@@ -28,7 +31,7 @@ import { useInstrumentsStore } from '@/stores/instruments'
 import { usePortfolioStore } from '@/stores/portfolio'
 import { useSettingsStore } from '@/stores/settings'
 import type { InstrumentSummary } from '@/api/stockinfo/types'
-import type { InstrumentRef, WithdrawalStrategyKey } from '@/types/portfolio'
+import type { InstrumentRef, WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 /** Zahl der Durchläufe: genug für ruhige Perzentile, schnell genug für jede Eingabe. */
 export const RUNS = 2000
@@ -58,6 +61,18 @@ export interface StrategyOutcome {
   outcome: WithdrawalOutcome
 }
 
+/** Welcher einzelne Verlauf gezeigt wird. */
+export type CourseKey = 'poor' | 'middle' | 'good'
+
+/** Rang des Verlaufs unter allen Durchläufen, passend zu den Rändern der Bänder. */
+const COURSE_RANKS: Record<CourseKey, number> = { poor: 0.1, middle: 0.5, good: 0.9 }
+
+/** Ein einzelner Verlauf je Strategie, über dieselben Börsenjahre. */
+export interface StrategyCourse {
+  strategy: WithdrawalStrategyKey
+  years: TracedYear[]
+}
+
 /** Katalogeintrag als gewähltes Papier; ohne Währung nicht wählbar. */
 function toInstrumentRef(entry: InstrumentSummary): InstrumentRef | null {
   if (!entry.currency) return null
@@ -76,11 +91,15 @@ function samePaper(a: InstrumentRef, b: InstrumentRef): boolean {
 }
 
 /**
+ * @param withdrawal   Annahmen der Seite, auch noch ungespeicherte.
+ * @param adjust       Schreibt geänderte Annahmen.
  * @param client       StockInfo-Client; ohne ihn bleibt es beim Zwischenspeicher.
  * @param total        Aktueller Depotwert in Depotwährung — der Vorschlag.
  * @param baseCurrency Depotwährung.
  */
 export function useWithdrawalSimulation(
+  withdrawal: ComputedRef<WithdrawalSettings>,
+  adjust: (changes: Partial<WithdrawalSettings>) => void,
   client: StockInfoClient | null,
   total: ComputedRef<number>,
   baseCurrency: ComputedRef<string>,
@@ -91,14 +110,24 @@ export function useWithdrawalSimulation(
   const portfolioStore = usePortfolioStore()
 
   const life = computed(() => settingsStore.settings.life)
-  const withdrawal = computed(() => settingsStore.settings.withdrawal)
 
   const startAge = computed(() =>
     life.value.birthDate ? ageOn(life.value.birthDate, new Date()) : null,
   )
 
+  /**
+   * Durchgespieltes Endalter, sonst die Lebenserwartung; ein schon erreichtes
+   * zählt nicht. Ohne Lebenserwartung bleibt es offen: Ein altes Endalter
+   * verdeckte sonst, dass die Angabe fehlt.
+   */
+  const endAge = computed(() => {
+    const chosen = withdrawal.value.endAge
+    if (life.value.lifeExpectancy === null) return null
+    return chosen !== null && chosen > (startAge.value ?? 0) ? chosen : life.value.lifeExpectancy
+  })
+
   const lifeIssue = computed<LifeIssue | null>(() => {
-    const expectancy = life.value.lifeExpectancy
+    const expectancy = endAge.value
     if (startAge.value === null || expectancy === null) {
       return {
         kind: 'missing',
@@ -112,9 +141,9 @@ export function useWithdrawalSimulation(
     return null
   })
 
-  /** Jahre vom heutigen Alter bis zur Lebenserwartung; 0, solange etwas fehlt. */
+  /** Jahre vom heutigen Alter bis zum Endalter; 0, solange etwas fehlt. */
   const horizon = computed(() =>
-    lifeIssue.value || startAge.value === null ? 0 : life.value.lifeExpectancy! - startAge.value,
+    lifeIssue.value || startAge.value === null ? 0 : endAge.value! - startAge.value,
   )
 
   const baseOverridden = computed(() => withdrawal.value.baseAmount !== null)
@@ -186,14 +215,19 @@ export function useWithdrawalSimulation(
     }
   })
 
+  const spread = computed(() => (history.value ? returnSpread(history.value.annualReturns) : null))
+
+  const shown = computed<WithdrawalStrategyKey[]>(() => {
+    const selection = withdrawal.value.strategy
+    return selection === 'compare' ? ['fixed', 'dynamic'] : [selection]
+  })
+
   /** Ergebnis je gewählter Strategie; leer, solange eine Angabe fehlt. */
   const outcomes = computed<StrategyOutcome[]>(() => {
     const age = startAge.value
     if (paths.value.length === 0 || age === null || baseAmount.value <= 0) return []
-    const { strategy: selection, inflationPercent } = withdrawal.value
-    const shown: WithdrawalStrategyKey[] =
-      selection === 'compare' ? ['fixed', 'dynamic'] : [selection]
-    return shown.map((strategy) => ({
+    const { inflationPercent } = withdrawal.value
+    return shown.value.map((strategy) => ({
       strategy,
       outcome: evaluateStrategy(
         paths.value,
@@ -202,6 +236,21 @@ export function useWithdrawalSimulation(
         inflationPercent / 100,
         age,
       ),
+    }))
+  })
+
+  /** Vorgabe ist der schlechte Verlauf: An ihm zeigt sich, was eine Strategie aushält. */
+  const course = ref<CourseKey>('poor')
+
+  const courses = computed<StrategyCourse[]>(() => {
+    const age = startAge.value
+    if (outcomes.value.length === 0 || age === null) return []
+    const inflation = withdrawal.value.inflationPercent / 100
+    const path = pickPath(paths.value, inflation, COURSE_RANKS[course.value])
+    if (!path) return []
+    return shown.value.map((strategy) => ({
+      strategy,
+      years: tracePath(path, rules.value[strategy], baseAmount.value, inflation, age),
     }))
   })
 
@@ -215,14 +264,13 @@ export function useWithdrawalSimulation(
   /** Wählt eine Basis aus der Liste und lädt ihre Geschichte. */
   async function chooseBasis(value: string | null): Promise<void> {
     const option = basisOptions.value.find((entry) => entry.value === value)
-    await settingsStore.setWithdrawal({ basis: option?.instrument ?? null })
+    adjust({ basis: option?.instrument ?? null })
     await loadHistory()
   }
 
   return {
-    life,
-    withdrawal,
     startAge,
+    endAge,
     lifeIssue,
     horizon,
     baseAmount,
@@ -233,6 +281,9 @@ export function useWithdrawalSimulation(
     history,
     currencyMismatch,
     outcomes,
+    spread,
+    course,
+    courses,
     loadHistory,
     chooseBasis,
   }

@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -25,9 +25,20 @@
 //      Inflationsanpassung; gleiche Kennzahlen belegen dieselben Durchläufe.
 //      Die Vorgaben lassen sich wiederherstellen, einzeln gewählt zeigt die
 //      Seite nur diese Strategie, und die Wahl übersteht das Neuladen.
-//   8. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
-//   9. Mobilansicht im Vergleich: kein waagrechtes Scrollen.
-//  10. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
+//   8. Durchspielen: Das Endalter wirkt, ohne die Lebensdaten zu ändern; der
+//      Schieberegler ändert die Quote. Der einzelne Verlauf zeigt Verlustjahre
+//      und verschiedene Entnahmen, die Schwankung der Basis steht dabei, und
+//      das nicht modale Fenster der Annahmen steht neben dem Ergebnis,
+//      bleibt beim Scrollen da und lässt sich schließen.
+//   9. Dieses Jahr: ohne Plan der Betrag, als begänne die Entnahme heute. Mit
+//      Plan stimmen die Beträge an beiden Grenzen und nach einer abweichenden
+//      Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
+//      übernommen werden. Zuletzt wird er gelöscht.
+//  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
+//  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
+//      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
+//      Annahmen zu; auch in der englischen Oberfläche.
+//  12. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -80,7 +91,7 @@ function pathYs(path) {
   )
 }
 
-/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 10). */
+/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 12). */
 const foreignRequests = new Set()
 
 const browser = await chromium.launch({
@@ -89,10 +100,13 @@ const browser = await chromium.launch({
   args: ['--no-first-run'],
 })
 
-/** Neuer Browserkontext mit deutscher Oberfläche, Fenster rechts vom Dock. */
-async function openWindow() {
+/** Neuer Browserkontext, Vorgabe deutsche Oberfläche, Fenster rechts vom Dock. */
+async function openWindow(language = 'de') {
   const context = await browser.newContext({ viewport, locale: 'de-AT' })
-  await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
+  await context.addInitScript(
+    (value) => localStorage.setItem('stockportfolio.locale', value),
+    language,
+  )
   const page = await context.newPage()
   page.on('request', (request) => {
     const url = new URL(request.url())
@@ -128,9 +142,46 @@ try {
   }
 
   async function openWithdrawal() {
-    await page.goto(`${origin}/#/withdrawal`)
-    await page.locator('.withdrawal__assumptions').waitFor({ timeout: 20000 })
+    await page.goto(`${origin}/#/withdrawal?view=simulate`)
+    await result.waitFor({ timeout: 20000 })
     await page.waitForLoadState('networkidle')
+  }
+
+  /** Öffnet den Bereich „Dieses Jahr“, die Vorgabe der Seite. */
+  async function openCurrent() {
+    await page.goto(`${origin}/#/withdrawal`)
+    await page.locator('.plan__history').waitFor({ timeout: 20000 })
+    await page.waitForLoadState('networkidle')
+  }
+
+  /** Löscht den Entnahmeplan über die Rückfrage. */
+  async function removePlan() {
+    await page.getByRole('button', { name: 'Plan löschen' }).click()
+    await page.getByRole('button', { name: 'Löschen', exact: true }).click()
+    await page.waitForTimeout(500)
+  }
+
+  /** Das Fenster verdeckt weder Ergebnis noch Kopfzeile, und jede Annahme ist erreichbar. */
+  async function expectBeside(label, where) {
+    const panel = await page.locator('.withdrawal__assumptions').boundingBox()
+    const beside = await result.boundingBox()
+    if (beside.x + beside.width > panel.x) fail(label, `${where}: Fenster verdeckt das Ergebnis`)
+    const topbar = await page.locator('.ux-topbar').boundingBox()
+    if (panel.y < topbar.y + topbar.height - 1) fail(label, `${where}: Fenster verdeckt Kopfzeile`)
+    const last = page.locator('.strategy__floor')
+    await page
+      .locator('.side-panel__body')
+      .evaluate((element) => element.scrollTo(0, element.scrollHeight))
+    const [end, statusbar] = [
+      await last.boundingBox(),
+      await page.locator('.ux-statusbar').boundingBox(),
+    ]
+    if (end.y + end.height > statusbar.y) fail(label, `${where}: letzte Annahme unter Statusleiste`)
+    await page.locator('.side-panel__body').evaluate((element) => element.scrollTo(0, 0))
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    if (overflow > 0) fail(label, `${where}: ${overflow} px waagrechtes Scrollen`)
   }
 
   /** Setzt ein Zahlenfeld und verlässt es, damit der Wert übernommen wird. */
@@ -177,6 +228,8 @@ try {
       await page.getByRole('button', { name: 'Beispiel-Depot laden' }).click()
       await page.locator('.dashboard__kpis').waitFor({ timeout: 30000 })
     }
+    await openCurrent()
+    if (await page.getByRole('button', { name: 'Plan löschen' }).isVisible()) await removePlan()
     await openLife()
     await birthInput.fill('')
     await birthInput.press('Enter')
@@ -255,6 +308,9 @@ try {
     const base = page.locator('.withdrawal__base')
     const restore = base.getByRole('button', { name: 'Depotwert übernehmen' })
     if (await restore.isVisible()) await restore.click()
+    // Ein Endalter aus einem abgebrochenen Lauf zurücknehmen.
+    const restoreAge = page.getByRole('button', { name: 'Lebenserwartung übernehmen' })
+    if (await restoreAge.isVisible()) await restoreAge.click()
     if (!(await base.innerText()).includes('Vorschlag: aktueller Depotwert'))
       fail(baseLabel, 'kein Vorschlag aus dem Depotwert')
     const suggested = await base.locator('input').inputValue()
@@ -408,9 +464,148 @@ try {
     fail(compareLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // 8 · Zu kurze Geschichte.
+  // 8 · Zeitraum, Schieberegler, einzelner Verlauf und Schwankung.
+  const courseLabel = 'Durchspielen'
+  try {
+    const age = page.locator('.withdrawal__end-age')
+    const ageInput = age.locator('input')
+    const success = async () =>
+      (await page.locator('.withdrawal__kpis--fixed .kpi').first().textContent()) ?? ''
+    await fillNumber(ageInput, '80')
+    if (!(await success()).includes('Reicht bis 80')) fail(courseLabel, 'Endalter 80 wirkt nicht')
+    if (!(await age.innerText()).includes(`laut Einstellungen: ${lifeExpectancy}`))
+      fail(courseLabel, 'Lebenserwartung der Einstellungen wird nicht genannt')
+    await age.getByRole('button', { name: 'Lebenserwartung übernehmen' }).click()
+    await page.waitForTimeout(300)
+    if (!(await success()).includes(`Reicht bis ${lifeExpectancy}`))
+      fail(courseLabel, 'Lebenserwartung nicht wiederhergestellt')
+
+    const slider = page.locator('.strategy__rate [role="slider"]')
+    await slider.focus()
+    for (let step = 0; step < 10; step += 1) await slider.press('ArrowRight')
+    await page.waitForTimeout(600)
+    const moved = await firstWithdrawal()
+    if (!moved.includes('25.000')) fail(courseLabel, `Regler auf 5 %: „${moved}“ statt 25.000`)
+    await fillNumber(page.locator('.strategy__rate input'), '4')
+
+    const area = page.locator('.withdrawal__course')
+    const pickCourse = async (name) => {
+      await area.locator('.n-radio', { hasText: name }).click()
+      await page.waitForTimeout(200)
+      return {
+        bars: await area.locator('.course-chart__bar').count(),
+        losses: await area.locator('.course-chart__bar--loss').count(),
+        fixed: await area.locator('.course-chart__line--primary').getAttribute('d'),
+        dynamic: await area.locator('.course-chart__line--secondary').getAttribute('d'),
+      }
+    }
+    const poor = await pickCourse('Schlecht')
+    const good = await pickCourse('Gut')
+    if (poor.bars === 0 || poor.losses === 0) fail(courseLabel, 'Verlauf ohne Verlustjahre')
+    if (poor.fixed === poor.dynamic) fail(courseLabel, 'beide Strategien entnehmen gleich viel')
+    if (poor.dynamic === good.dynamic) fail(courseLabel, 'schlechter und guter Verlauf sind gleich')
+    if ((await area.locator('.withdrawal__course-notes li').count()) !== 2)
+      fail(courseLabel, 'Spanne je Strategie fehlt')
+    await pickCourse('Schlecht')
+
+    const spread = (await page.locator('.withdrawal__spread').textContent()) ?? ''
+    for (const name of ['Volatilität', 'Schlechteste zwölf Monate', 'Verlustjahre'])
+      if (!spread.includes(name)) fail(courseLabel, `Schwankung ohne „${name}“`)
+
+    // Das Fenster steht rechts neben dem Ergebnis, bleibt beim Scrollen da und
+    // gibt den Platz frei, wenn es geschlossen wird.
+    await expectBeside(courseLabel, '1440 px')
+    const panel = page.locator('.withdrawal__assumptions')
+    const before = await result.boundingBox()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await page.waitForTimeout(300)
+    if ((await panel.boundingBox()).y > 100) fail(courseLabel, 'Fenster scrollt mit der Seite weg')
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await panel.getByRole('button', { name: 'Schließen' }).click()
+    if (await panel.count()) fail(courseLabel, 'Fenster schließt nicht')
+    if ((await result.boundingBox()).width <= before.width)
+      fail(courseLabel, 'Ergebnis nutzt den frei gewordenen Platz nicht')
+    await page.getByRole('button', { name: 'Annahmen anzeigen' }).click()
+    await panel.waitFor({ timeout: 5000 })
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-simulate.png') })
+    if (passed(courseLabel))
+      console.log(`OK  ${courseLabel}: Endalter, Regler ${moved}, ${poor.losses} Verlustjahre`)
+  } catch (error) {
+    fail(courseLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 9 · Betrag des laufenden Jahres und Entnahmeplan.
+  const planLabel = 'Dieses Jahr'
+  try {
+    const year = new Date().getFullYear()
+    const plan = page.locator('.plan__history')
+    const amount = async (strategy) =>
+      (await page.locator(`.plan__${strategy} .kpi__value`).innerText()).trim()
+    const cell = (rowYear, name) =>
+      page.locator('.plan__row', { hasText: String(rowYear) }).locator(`.plan__cell-${name} input`)
+    const expectAmounts = async (when, fixed, dynamic) => {
+      const [shownFixed, shownDynamic] = [await amount('fixed'), await amount('dynamic')]
+      if (!shownFixed.includes(fixed)) fail(planLabel, `${when}: x% „${shownFixed}“ statt ${fixed}`)
+      if (!shownDynamic.includes(dynamic))
+        fail(planLabel, `${when}: Dynamic „${shownDynamic}“ statt ${dynamic}`)
+    }
+
+    await openCurrent()
+    if (!(await plan.innerText()).includes('Noch kein Plan'))
+      fail(planLabel, 'Hinweis ohne Plan fehlt')
+    if ((await amount('fixed')) !== (await amount('dynamic')))
+      fail(planLabel, 'ohne Plan sind die ersten Beträge verschieden')
+    await plan.getByRole('button', { name: 'Plan mit heutigem Depotwert beginnen' }).click()
+    await fillNumber(plan.locator('.plan__start-year input'), String(year - 1))
+    await fillNumber(plan.locator('.plan__start-amount input'), '500000')
+    if ((await page.locator('.plan__row').count()) !== 2) fail(planLabel, 'nicht zwei Planjahre')
+
+    await fillNumber(cell(year, 'value'), '400000')
+    await expectAmounts('Einbruch', '20.400', '19.890')
+    if (!(await page.locator('.plan__limit').innerText()).includes('Untergrenze'))
+      fail(planLabel, 'greifende Untergrenze wird nicht genannt')
+    await fillNumber(cell(year, 'value'), '700000')
+    await expectAmounts('Anstieg', '20.400', '21.420')
+    if (!(await page.locator('.plan__limit').innerText()).includes('Obergrenze'))
+      fail(planLabel, 'greifende Obergrenze wird nicht genannt')
+    await fillNumber(cell(year - 1, 'withdrawn'), '10000')
+    await expectAmounts('tatsächliche Entnahme', '20.400', '10.710')
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-plan.png') })
+
+    // „Durchspielen“ verändert den Plan nicht.
+    await openWithdrawal()
+    await fillNumber(page.locator('.strategy__rate input'), '6')
+    await page.waitForTimeout(400)
+    await openCurrent()
+    await page.reload()
+    await page.locator('.plan__row').first().waitFor({ timeout: 20000 })
+    await page.waitForLoadState('networkidle')
+    await expectAmounts('nach Neuladen', '20.400', '10.710')
+    await plan.getByRole('button', { name: 'Regeln aus „Durchspielen“ übernehmen' }).click()
+    await page.waitForTimeout(400)
+    await expectAmounts('Regeln übernommen', '30.600', '10.710')
+    await openWithdrawal()
+    await fillNumber(page.locator('.strategy__rate input'), '4')
+
+    await openCurrent()
+    await removePlan()
+    if (!(await plan.innerText()).includes('Noch kein Plan')) fail(planLabel, 'Plan nicht gelöscht')
+    if (passed(planLabel))
+      console.log(`OK  ${planLabel}: beide Grenzen, tatsächliche Entnahme, eigene Regeln, gelöscht`)
+  } catch (error) {
+    fail(planLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 10 · Zu kurze Geschichte.
   const shortLabel = 'Kurze Geschichte'
   try {
+    await openWithdrawal()
     await chooseBasis(shortBasis)
     await page.waitForFunction(
       () => document.querySelector('.withdrawal__note')?.textContent?.includes('zu kurz'),
@@ -425,21 +620,80 @@ try {
     fail(shortLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // 9 · Mobilansicht.
+  // 11 · Tablet hoch und quer.
+  const tabletLabel = 'Tablet'
+  try {
+    for (const size of [
+      { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+    ]) {
+      const where = `${size.width} px`
+      await page.setViewportSize(size)
+      await openWithdrawal()
+      await page.locator('.withdrawal-kpis').first().waitFor({ timeout: 30000 })
+      await page.waitForTimeout(300)
+      await expectBeside(tabletLabel, where)
+      await fillNumber(page.locator('.strategy__rate input'), '5')
+      const raised = await firstWithdrawal()
+      if (!raised.includes('25.000')) fail(tabletLabel, `${where}: „${raised}“ statt 25.000`)
+      await fillNumber(page.locator('.strategy__rate input'), '4')
+      if (imageDir)
+        await page.screenshot({ path: resolve(imageDir, `withdrawal-tablet-${size.width}.png`) })
+    }
+    if (passed(tabletLabel)) console.log(`OK  ${tabletLabel}: 768 und 1024 px nebeneinander`)
+  } catch (error) {
+    fail(tabletLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 11 · Mobilansicht.
   const mobileLabel = 'Mobilansicht'
   try {
     await page.setViewportSize(mobileViewport)
     await openWithdrawal()
+    // Der Reload setzt den Anfangszustand für diese Breite.
+    await page.reload()
     await page.locator('.withdrawal-kpis').first().waitFor({ timeout: 30000 })
     await page.waitForTimeout(500)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     if (overflow > 0) fail(mobileLabel, `${overflow} px waagrechtes Scrollen`)
+    if (await page.locator('.withdrawal__assumptions').count())
+      fail(mobileLabel, 'Fenster verdeckt das Ergebnis schon beim Öffnen')
     if (imageDir)
       await page
         .locator('.withdrawal')
         .screenshot({ path: resolve(imageDir, 'withdrawal-mobile.png') })
+    await openCurrent()
+    await page.getByRole('button', { name: 'Plan mit heutigem Depotwert beginnen' }).click()
+    await page.locator('.plan__row').first().waitFor({ timeout: 10000 })
+    const planOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    if (planOverflow > 0) fail(mobileLabel, `Plan: ${planOverflow} px waagrechtes Scrollen`)
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-plan-mobile.png') })
+    await removePlan()
+
+    const english = await openWindow('en')
+    await signIn(english.page, credentials, 'admin', credentialsPath)
+    await english.page.setViewportSize(mobileViewport)
+    for (const [query, heading, ready] of [
+      ['', 'Possible withdrawal', '.plan__history'],
+      ['?view=simulate', 'A single course', '.withdrawal__course'],
+    ]) {
+      await english.page.goto(`${origin}/#/withdrawal${query}`)
+      await english.page.locator(ready).waitFor({ timeout: 30000 })
+      if (!(await english.page.locator('.withdrawal').innerText()).includes(heading))
+        fail(mobileLabel, `EN: „${heading}“ fehlt`)
+      const excess = await english.page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      if (excess > 0) fail(mobileLabel, `EN ${heading}: ${excess} px waagrechtes Scrollen`)
+    }
+    await english.context.close()
     if (passed(mobileLabel)) console.log(`OK  ${mobileLabel}: kein waagrechtes Scrollen`)
   } catch (error) {
     fail(mobileLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
@@ -450,7 +704,7 @@ try {
   await browser.close()
 }
 
-// 10 · Nur Anfragen an StockPortfolio.
+// 12 · Nur Anfragen an StockPortfolio.
 const requestLabel = 'Anfragen des Browsers'
 for (const entry of foreignRequests) fail(requestLabel, `nicht an StockPortfolio: ${entry}`)
 if (passed(requestLabel)) console.log(`OK  ${requestLabel}: nur ${origin}`)

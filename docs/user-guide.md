@@ -244,8 +244,40 @@ zwischengespeichert und höchstens einmal täglich je Wertpapier abgerufen.
 
 ## Entnahme
 
-Die Seite **Entnahme** zeigt, wie lange dein Depot eine regelmäßige Entnahme
-trägt. Gerechnet wird ab deinem heutigen Alter bis zur Lebenserwartung, die
+Die Seite **Entnahme** hat zwei Bereiche: _Dieses Jahr_ nennt den Betrag, den
+du im laufenden Jahr entnehmen kannst, _Durchspielen_ zeigt, wie lange das
+Depot trägt.
+
+### Dieses Jahr
+
+Oben steht der mögliche Betrag nach beiden Strategien, dazu der Depotwert vor
+der Entnahme und ob bei Dynamic Spending eine Grenze greift. Ohne Plan gilt
+der Betrag, als begänne die Entnahme heute.
+
+Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
+
+- **Startjahr und Startbetrag:** Der Startbetrag ist der Depotwert vor der
+  ersten Entnahme.
+- **Depotwert je Jahr:** Für das laufende Jahr gilt der aktuelle Depotwert,
+  außer die App hat im Januar einen Wert aufgezeichnet. Für frühere Jahre
+  verwendet sie ebenfalls den ersten aufgezeichneten Januarwert. Du kannst
+  jeden Wert überschreiben.
+- **Tatsächlich entnommen:** Daran misst Dynamic Spending im Folgejahr die
+  Grenzen. Ohne Eintrag gilt der mögliche Betrag. Trägst du eine Entnahme
+  ein, hält der Plan auch den gezeigten Depotwert dieses Jahres fest.
+- **Regeln:** Der Plan merkt sich Quoten, Grenzen und Inflation vom Anlegen.
+  Was du unter _Durchspielen_ änderst, wirkt erst auf den Plan, wenn du dort
+  die Regeln übernimmst.
+
+Der Plan gehört zu deinem Konto und ist im Backup enthalten.
+
+### Durchspielen
+
+Die Annahmen stehen rechts in einem eigenen Fenster, das für sich scrollt.
+Jede Änderung wirkt sofort auf das Ergebnis daneben. _Annahmen ausblenden_
+gibt dem Ergebnis die volle Breite. Die Seite ist für Tablet und Desktop
+gedacht; am Telefon liegt das Fenster über dem Ergebnis und ist anfangs zu.
+Gerechnet wird ab deinem heutigen Alter bis zur Lebenserwartung, die
 du unter _Einstellungen → Lebensdaten_ einträgst: Geburtsdatum und
 Lebenserwartung im 90. Perzentil, also das Alter, das nur jede zehnte Person
 deines Jahrgangs erreicht. Fehlt eine der beiden Angaben, nennt die Seite sie
@@ -256,6 +288,8 @@ und führt mit einem Knopf zu den Einstellungen.
 - **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
   eigenen Betrag eintragen; _Depotwert übernehmen_ stellt den Vorschlag
   wieder her.
+- **Rechnen bis Alter:** Vorgeschlagen ist die Lebenserwartung. Ein anderes
+  Alter gilt nur hier; die Lebensdaten in den Einstellungen bleiben gleich.
 - **Renditebasis:** ein Wertpapier aus deinen Assets, Papiere im Depot stehen
   oben in der Liste. Aus seiner Kurshistorie stammen die Renditen der
   Simulation.
@@ -292,12 +326,19 @@ nominal, also in Geld des jeweiligen Jahres.
   Median.
 - _Spanne der Jahresentnahme_: vom niedrigsten 10. bis zum höchsten 90.
   Perzentil aller Jahre.
+- _Ein einzelner Verlauf_: die Börsenrendite jedes Jahres und darunter, was
+  jede Strategie in diesem Jahr entnimmt. _Schlecht_, _Mittel_ und _Gut_
+  stehen für das 10., 50. und 90. Perzentil aller Durchläufe, geordnet nach
+  der Entnahme, die ein Verlauf bis zum Ende trägt. Hier siehst du, wie
+  Schwankungen auf Dynamic Spending wirken; die Bänder darunter glätten sie.
+- _Schwankung der Renditebasis_: Volatilität, beste und schlechteste zwölf
+  Monate und der Anteil der Zeiträume mit Verlust.
 - Zwei Diagramme für Depotwert und Entnahme je Alter. Die Fläche zeigt, wo
   80 % der Verläufe liegen (10. bis 90. Perzentil), die Linie den Median.
   Im Vergleich liegen beide Strategien im selben Diagramm, Dynamic Spending
   mit gestrichelter Linie, und jede hat ihre eigene Zeile Kennzahlen.
 
-Unter dem Ergebnis steht die Datenbasis: Wertpapier, Zeitraum der
+Unter den Kennzahlen steht die Datenbasis: Wertpapier, Zeitraum der
 Kurshistorie und Zahl der Durchläufe. Unter drei Jahren Kurshistorie
 rechnet die Seite nicht. Unter 15 Jahren rechnet sie, warnt aber, weil ein
 voller Zyklus aus Einbruch und Erholung fehlen kann. Fehlen Monate, muss die

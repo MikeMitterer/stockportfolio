@@ -1,0 +1,21 @@
+/*
+ * Maße des nicht modalen Fensters am rechten Rand (`SidePanel.vue`) und der
+ * Platz, den die Seite daneben frei hält (T-188).
+ */
+@use '@mmit/ux-foundation/styles/shared' as *;
+
+$side-panel-width: 21rem;
+
+/*
+ * Hält ab Tablet-Breite rechts Platz für das Fenster frei, damit es nichts
+ * verdeckt. Auf breiten Bildschirmen ist der Inhalt zentriert; der Rand
+ * daneben zählt mit. Am Telefon liegt das Fenster über der Seite.
+ */
+@mixin side-panel-space {
+  @include up(md) {
+    padding-right: max(
+      var(--space-6),
+      calc(#{$side-panel-width} + var(--space-4) - max(0px, (100vw - var(--content-max)) / 2))
+    );
+  }
+}

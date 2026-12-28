@@ -1,0 +1,372 @@
+<script setup lang="ts">
+/**
+ * „Dieses Jahr“ auf der Entnahmeseite (T-188): der mögliche Betrag nach beiden
+ * Strategien, darunter der Entnahmeplan Jahr für Jahr.
+ *
+ * Braucht weder Lebensdaten noch eine Renditebasis: Gerechnet wird mit den
+ * tatsächlichen Depotwerten, nicht mit einer Simulation.
+ */
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { NAlert, NButton, NCard, NInputNumber } from 'naive-ui'
+import { UxConfirmDialog } from '@mmit/ux-foundation'
+import KpiCard from '@/components/KpiCard.vue'
+import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
+import { percent, percentSigned } from '@/domain/formatters'
+import type { WithdrawalSettings } from '@/types/portfolio'
+
+const props = defineProps<{
+  withdrawal: WithdrawalSettings
+  total: number
+  currency: string
+  formatMoney: (value: number) => string
+}>()
+
+const emit = defineEmits<{ (event: 'change', changes: Partial<WithdrawalSettings>): void }>()
+
+const { t } = useI18n()
+
+const {
+  currentYear,
+  plan,
+  rules,
+  years,
+  current,
+  previous,
+  rulesDiffer,
+  createPlan,
+  changePlan,
+  adoptRules,
+  removePlan,
+  setYear,
+} = useWithdrawalPlan(
+  computed(() => props.withdrawal),
+  (changes) => emit('change', changes),
+  computed(() => props.total),
+  computed(() => props.currency),
+)
+
+const removing = ref(false)
+
+function confirmRemove(): void {
+  removing.value = false
+  removePlan()
+}
+
+/** Neueste Jahre zuerst; das laufende ist das, was man sucht. */
+const rows = computed(() => [...years.value].reverse())
+
+const perMonth = (amount: number) =>
+  t('withdrawal.kpiFirstHint', { amount: props.formatMoney(amount / 12) })
+
+/** Was den Betrag von Dynamic Spending bestimmt hat, mit dem Betrag ohne Grenze. */
+const limitNote = computed(() => {
+  const year = current.value
+  if (!year || year.value === null) return ''
+  const target = props.formatMoney((year.value * rules.value.dynamicRatePercent) / 100)
+  if (year.limit === 'floor') return t('withdrawal.limitFloor', { target })
+  if (year.limit === 'ceiling') return t('withdrawal.limitCeiling', { target })
+  return t('withdrawal.limitNone', { rate: percent(rules.value.dynamicRatePercent) })
+})
+
+const valueHint = computed(() => {
+  const before = previous.value?.value
+  const now = current.value?.value
+  if (!before || !now) return undefined
+  return t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) })
+})
+
+/** Prozentangabe im Fließtext: Zahl und Zeichen brechen nicht auseinander. */
+const inlinePercent = (value: number) => percent(value).replace(' ', '\u00a0')
+
+const rulesLine = computed(() =>
+  t(rules.value.inflationAdjusted ? 'withdrawal.rulesAdjusted' : 'withdrawal.rulesFlat', {
+    rate: inlinePercent(rules.value.ratePercent),
+    dynamicRate: inlinePercent(rules.value.dynamicRatePercent),
+    ceiling: inlinePercent(rules.value.ceilingPercent),
+    floor: inlinePercent(rules.value.floorPercent),
+    inflation: inlinePercent(rules.value.inflationPercent),
+  }),
+)
+
+function setStartYear(value: number | null): void {
+  if (value !== null) changePlan({ startYear: value })
+}
+
+function setStartAmount(value: number | null): void {
+  if (value) changePlan({ startAmount: value })
+}
+</script>
+
+<template>
+  <div class="plan">
+    <NCard :bordered="false" class="settings__card plan__current">
+      <template #header>
+        <span class="settings__card-title">
+          {{ t('withdrawal.currentHeading', { year: currentYear }) }}
+        </span>
+      </template>
+
+      <p v-if="!current || !current.value" class="plan__note">{{ t('withdrawal.needsValue') }}</p>
+      <template v-else>
+        <div class="plan__kpis">
+          <KpiCard
+            class="plan__fixed"
+            :label="t('withdrawal.strategyFixed')"
+            :value="formatMoney(current.fixed)"
+            :hint="perMonth(current.fixed)"
+          />
+          <KpiCard
+            class="plan__dynamic"
+            :label="t('withdrawal.strategyDynamic')"
+            :value="formatMoney(current.dynamic ?? 0)"
+            :hint="perMonth(current.dynamic ?? 0)"
+          />
+          <KpiCard
+            class="plan__value"
+            :label="t('withdrawal.valueBefore')"
+            :value="formatMoney(current.value)"
+            :hint="valueHint"
+          />
+        </div>
+        <p class="plan__note plan__limit">{{ limitNote }}</p>
+        <p class="plan__note plan__rules">{{ rulesLine }}</p>
+      </template>
+    </NCard>
+
+    <NCard :bordered="false" class="settings__card plan__history">
+      <template #header>
+        <span class="settings__card-title">{{ t('withdrawal.planHeading') }}</span>
+      </template>
+
+      <template v-if="!plan">
+        <p class="plan__note">{{ t('withdrawal.planMissing') }}</p>
+        <NButton type="primary" :disabled="total <= 0" @click="createPlan">
+          {{ t('withdrawal.planCreate') }}
+        </NButton>
+      </template>
+
+      <template v-else>
+        <div class="settings__pair">
+          <label class="settings__field plan__start-year">
+            <span class="settings__label">{{ t('withdrawal.startYear') }}</span>
+            <NInputNumber
+              :value="plan.startYear"
+              :min="1950"
+              :max="currentYear"
+              :precision="0"
+              :format="(value) => (value === null ? '' : String(value))"
+              :update-value-on-input="false"
+              @update:value="setStartYear"
+            />
+          </label>
+          <label class="settings__field plan__start-amount">
+            <span class="settings__label">{{ t('withdrawal.startAmount') }}</span>
+            <NInputNumber
+              :value="plan.startAmount"
+              :min="1"
+              :step="1000"
+              :precision="0"
+              :update-value-on-input="false"
+              @update:value="setStartAmount"
+            >
+              <template #suffix>{{ currency }}</template>
+            </NInputNumber>
+            <span class="settings__hint">{{ t('withdrawal.startAmountHint') }}</span>
+          </label>
+        </div>
+
+        <div v-if="rulesDiffer" class="plan__differ">
+          <NAlert type="info" :bordered="false">
+            {{ t('withdrawal.rulesDiffer') }}
+            <div class="plan__adopt">
+              <NButton size="small" secondary @click="adoptRules">
+                {{ t('withdrawal.rulesAdopt') }}
+              </NButton>
+            </div>
+          </NAlert>
+        </div>
+
+        <table class="plan__table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('withdrawal.year') }}</th>
+              <th scope="col">{{ t('withdrawal.valueBefore') }}</th>
+              <th scope="col">{{ t('withdrawal.strategyFixed') }}</th>
+              <th scope="col">{{ t('withdrawal.strategyDynamic') }}</th>
+              <th scope="col">{{ t('withdrawal.withdrawn') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.year" class="plan__row">
+              <th scope="row">{{ row.year }}</th>
+              <td class="plan__cell-value" :data-label="t('withdrawal.valueBefore')">
+                <span v-if="row.year === plan.startYear" class="tabular-nums">
+                  {{ formatMoney(plan.startAmount) }}
+                </span>
+                <div v-else class="plan__input">
+                  <NInputNumber
+                    size="small"
+                    :value="row.value === null ? null : Math.round(row.value)"
+                    :min="0"
+                    :precision="0"
+                    :show-button="false"
+                    :update-value-on-input="false"
+                    :placeholder="t('withdrawal.valueUnknown')"
+                    :input-props="{
+                      'aria-label': t('withdrawal.valueBeforeIn', { year: row.year }),
+                    }"
+                    @update:value="setYear(row, { value: $event })"
+                  />
+                </div>
+              </td>
+              <td class="plan__cell-fixed tabular-nums" :data-label="t('withdrawal.strategyFixed')">
+                {{ formatMoney(row.fixed) }}
+              </td>
+              <td
+                class="plan__cell-dynamic tabular-nums"
+                :data-label="t('withdrawal.strategyDynamic')"
+              >
+                <span>
+                  {{ row.dynamic === null ? t('withdrawal.unknown') : formatMoney(row.dynamic) }}
+                  <span v-if="row.limit" class="plan__limit-tag">
+                    {{ t(row.limit === 'floor' ? 'withdrawal.tagFloor' : 'withdrawal.tagCeiling') }}
+                  </span>
+                </span>
+              </td>
+              <td class="plan__cell-withdrawn" :data-label="t('withdrawal.withdrawn')">
+                <div class="plan__input">
+                  <NInputNumber
+                    size="small"
+                    :value="row.withdrawn"
+                    :min="0"
+                    :precision="0"
+                    :show-button="false"
+                    :update-value-on-input="false"
+                    :placeholder="t('withdrawal.withdrawnPlaceholder')"
+                    :input-props="{
+                      'aria-label': t('withdrawal.withdrawnIn', { year: row.year }),
+                    }"
+                    @update:value="setYear(row, { withdrawn: $event })"
+                  />
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="plan__note">{{ t('withdrawal.planHint') }}</p>
+        <NButton size="small" secondary @click="removing = true">
+          {{ t('withdrawal.planRemove') }}
+        </NButton>
+      </template>
+    </NCard>
+
+    <UxConfirmDialog
+      v-model:show="removing"
+      :title="t('withdrawal.planRemoveTitle')"
+      :text="t('withdrawal.planRemoveText')"
+      :confirm-label="t('actions.delete')"
+      :cancel-label="t('actions.cancel')"
+      danger
+      @confirm="confirmRemove"
+    />
+  </div>
+</template>
+
+<style scoped lang="scss">
+@use '@/assets/settings-form' as *;
+
+@include settings-form;
+
+.plan {
+  @include stack(var(--space-4));
+
+  &__kpis {
+    display: grid;
+    grid-template-columns: 1fr;
+
+    @include up(md) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  &__note {
+    max-width: 48rem;
+    margin: var(--space-3) 0;
+    line-height: 1.5;
+
+    @include muted(var(--font-sm));
+  }
+
+  &__limit {
+    color: token(--text-primary);
+  }
+
+  &__differ {
+    margin-top: var(--space-4);
+  }
+
+  &__adopt {
+    margin-top: var(--space-2);
+  }
+
+  &__input {
+    max-width: 10rem;
+  }
+
+  &__table {
+    width: 100%;
+    margin-top: var(--space-4);
+    border-collapse: collapse;
+    font-size: var(--font-sm);
+
+    th,
+    td {
+      padding: var(--space-2);
+      border-bottom: 1px solid token(--border-subtle);
+      text-align: left;
+      font-weight: 400;
+    }
+
+    thead th {
+      @include muted(null);
+    }
+  }
+
+  &__limit-tag {
+    margin-left: var(--space-1);
+
+    @include muted;
+  }
+
+  // Am Telefon wird jedes Jahr ein Block; fünf Spalten passen nicht nebeneinander.
+  @media (max-width: 767px) {
+    &__table thead {
+      display: none;
+    }
+
+    &__row,
+    &__row th {
+      display: block;
+    }
+
+    &__row th {
+      font-weight: 600;
+    }
+
+    &__table td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      border-bottom: 0;
+
+      &::before {
+        content: attr(data-label);
+
+        @include muted(null);
+      }
+    }
+  }
+}
+</style>

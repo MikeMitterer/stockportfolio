@@ -11,6 +11,7 @@
  * dazu; Simulation und Auswertung bleiben dieselben.
  */
 
+import type { WithdrawalRules } from '@/types/portfolio'
 import { band, type Band } from './montecarlo'
 
 /** Was eine Strategie zu Jahresbeginn weiß. */
@@ -51,6 +52,43 @@ export function fixedPercentStrategy(
   }
 }
 
+/** Welche Grenze von Dynamic Spending den Betrag bestimmt hat. */
+export type SpendingLimit = 'ceiling' | 'floor'
+
+/** Ein Jahr nach Dynamic Spending. */
+export interface SpendingStep {
+  amount: number
+  /** `null`, wenn der Betrag frei der Quote folgt. */
+  limit: SpendingLimit | null
+}
+
+/** Die Regeln, die Dynamic Spending braucht. */
+type DynamicRules = Pick<WithdrawalRules, 'dynamicRatePercent' | 'ceilingPercent' | 'floorPercent'>
+
+/**
+ * Ein Jahr Dynamic Spending: Betrag und die Grenze, die ihn bestimmt hat.
+ *
+ * @param rules     Quote und Grenzen in Prozent.
+ * @param value     Depotwert zu Jahresbeginn.
+ * @param previous  Betrag des Vorjahres; `null` im ersten Jahr.
+ * @param inflation Inflationsrate als Bruch.
+ */
+export function dynamicSpendingStep(
+  rules: DynamicRules,
+  value: number,
+  previous: number | null,
+  inflation: number,
+): SpendingStep {
+  const target = (value * rules.dynamicRatePercent) / 100
+  if (previous === null) return { amount: target, limit: null }
+  const adjusted = previous * (1 + inflation)
+  const ceiling = adjusted * (1 + rules.ceilingPercent / 100)
+  const floor = adjusted * (1 - rules.floorPercent / 100)
+  if (target > ceiling) return { amount: ceiling, limit: 'ceiling' }
+  if (target < floor) return { amount: floor, limit: 'floor' }
+  return { amount: target, limit: null }
+}
+
 /**
  * Vanguard Dynamic Spending: jedes Jahr dieselbe Quote vom aktuellen Depotwert,
  * aber nur innerhalb einer Ober- und Untergrenze (T-178).
@@ -70,14 +108,9 @@ export function dynamicSpendingStrategy(
   ceilingPercent: number,
   floorPercent: number,
 ): WithdrawalStrategy {
-  return ({ value, previous, inflation }) => {
-    const target = (value * ratePercent) / 100
-    if (previous === null) return target
-    const adjusted = previous * (1 + inflation)
-    const ceiling = adjusted * (1 + ceilingPercent / 100)
-    const floor = adjusted * (1 - floorPercent / 100)
-    return Math.min(ceiling, Math.max(floor, target))
-  }
+  const rules = { dynamicRatePercent: ratePercent, ceilingPercent, floorPercent }
+  return ({ value, previous, inflation }) =>
+    dynamicSpendingStep(rules, value, previous, inflation).amount
 }
 
 /** Verlauf eines Pfades: Depotwert zu Jahresbeginn und tatsächlich Entnommenes. */
@@ -178,6 +211,65 @@ export function evaluateStrategy(
     ),
     runs: outcomes.length,
   }
+}
+
+/**
+ * Betrag, den ein Pfad je Einheit Startkapital genau bis zum Ende trägt, bei
+ * Entnahme zu Jahresbeginn und jährlicher Inflationsanpassung.
+ *
+ * Anders als die mittlere Rendite erfasst er die Reihenfolge: Ein Einbruch in
+ * den ersten Jahren wiegt schwerer als derselbe Einbruch am Ende.
+ */
+function sustainableRate(path: number[], inflation: number): number {
+  let growth = 1
+  let cost = 0
+  path.forEach((annualReturn, year) => {
+    cost += (1 + inflation) ** year / growth
+    growth *= 1 + annualReturn
+  })
+  return cost > 0 ? 1 / cost : 0
+}
+
+/**
+ * Wählt einen einzelnen Verlauf aus, etwa einen schlechten oder mittleren.
+ *
+ * Geordnet wird nach dem, was ein Pfad tragen könnte, nicht nach dem Ergebnis
+ * einer Strategie. So sehen beide Strategien dieselben Börsenjahre.
+ *
+ * @param rank 0 ist der schlechteste, 1 der beste Pfad.
+ */
+export function pickPath(paths: number[][], inflation: number, rank: number): number[] | null {
+  const ordered = paths
+    .map((path) => ({ path, rate: sustainableRate(path, inflation) }))
+    .sort((a, b) => a.rate - b.rate)
+  return ordered[Math.round((ordered.length - 1) * rank)]?.path ?? null
+}
+
+/** Ein Jahr eines einzelnen Verlaufs. */
+export interface TracedYear {
+  age: number
+  /** Börsenrendite dieses Jahres als Bruch. */
+  annualReturn: number
+  /** Depotwert zu Jahresbeginn, vor der Entnahme. */
+  value: number
+  withdrawal: number
+}
+
+/** Rechnet eine Strategie über einen einzelnen Pfad und behält jedes Jahr. */
+export function tracePath(
+  path: number[],
+  strategy: WithdrawalStrategy,
+  base: number,
+  inflation: number,
+  startAge: number,
+): TracedYear[] {
+  const { values, withdrawals } = runPath(path, strategy, base, inflation)
+  return path.map((annualReturn, year) => ({
+    age: startAge + year,
+    annualReturn,
+    value: values[year]!,
+    withdrawal: withdrawals[year]!,
+  }))
 }
 
 /**

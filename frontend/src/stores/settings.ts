@@ -14,6 +14,8 @@ import type {
   InstrumentRef,
   LifeData,
   Settings,
+  WithdrawalPlan,
+  WithdrawalRules,
   WithdrawalSelection,
   WithdrawalSettings,
 } from '@/types/portfolio'
@@ -116,6 +118,8 @@ export function defaultWithdrawal(): WithdrawalSettings {
     dynamicRatePercent: 4,
     ceilingPercent: 5,
     floorPercent: 2.5,
+    endAge: null,
+    plan: null,
   }
 }
 
@@ -182,10 +186,7 @@ function numberWithin(value: unknown, min: number, max: number): number | null {
  * danach, statt mit einem unsinnigen Zeitraum zu rechnen.
  */
 export function readLifeData(value: unknown): LifeData {
-  const entry = (typeof value === 'object' && value !== null ? value : {}) as Record<
-    string,
-    unknown
-  >
+  const entry = readRecord(value)
   const birthDate =
     typeof entry.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.birthDate)
       ? entry.birthDate
@@ -195,17 +196,15 @@ export function readLifeData(value: unknown): LifeData {
 
 const SELECTIONS: WithdrawalSelection[] = ['fixed', 'dynamic', 'compare']
 
-/** Liest die Annahmen der Entnahmeseite typgeprüft; Ungültiges fällt auf die Vorgabe. */
-export function readWithdrawal(value: unknown): WithdrawalSettings {
+/** Liest ein freies JSON-Objekt; alles andere gilt als leer. */
+function readRecord(value: unknown): Record<string, unknown> {
+  return (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+}
+
+/** Liest die Rechenregeln beider Strategien; Ungültiges fällt auf die Vorgabe. */
+function readRules(entry: Record<string, unknown>): WithdrawalRules {
   const base = defaultWithdrawal()
-  const entry = (typeof value === 'object' && value !== null ? value : {}) as Record<
-    string,
-    unknown
-  >
   return {
-    basis: readInstrumentRef(entry.basis),
-    baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
-    strategy: SELECTIONS.find((key) => key === entry.strategy) ?? base.strategy,
     ratePercent: numberWithin(entry.ratePercent, 0, 100) ?? base.ratePercent,
     inflationAdjusted:
       typeof entry.inflationAdjusted === 'boolean'
@@ -215,6 +214,46 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
     dynamicRatePercent: numberWithin(entry.dynamicRatePercent, 0, 100) ?? base.dynamicRatePercent,
     ceilingPercent: numberWithin(entry.ceilingPercent, 0, 100) ?? base.ceilingPercent,
     floorPercent: numberWithin(entry.floorPercent, 0, 100) ?? base.floorPercent,
+  }
+}
+
+/** Früheste und späteste Jahreszahl eines Entnahmeplans. */
+const PLAN_YEARS = { min: 1950, max: 2200 }
+
+/**
+ * Liest den Entnahmeplan; ohne gültiges Startjahr oder Startbetrag gibt es
+ * keinen. Einzelne unlesbare Jahre fallen weg, der Rest des Plans bleibt.
+ */
+function readPlan(value: unknown): WithdrawalPlan | null {
+  const entry = readRecord(value)
+  const readYear = (year: unknown): number | null => {
+    const known = numberWithin(year, PLAN_YEARS.min, PLAN_YEARS.max)
+    return known !== null && Number.isInteger(known) ? known : null
+  }
+  const readAmount = (amount: unknown) => numberWithin(amount, 0, Number.MAX_SAFE_INTEGER)
+  const startYear = readYear(entry.startYear)
+  const startAmount = readAmount(entry.startAmount)
+  if (startYear === null || !startAmount) return null
+  const years = (Array.isArray(entry.years) ? entry.years : []).flatMap((item) => {
+    const record = readRecord(item)
+    const year = readYear(record.year)
+    if (year === null) return []
+    return [{ year, value: readAmount(record.value), withdrawn: readAmount(record.withdrawn) }]
+  })
+  return { startYear, startAmount, rules: readRules(readRecord(entry.rules)), years }
+}
+
+/** Liest die Annahmen der Entnahmeseite typgeprüft; Ungültiges fällt auf die Vorgabe. */
+export function readWithdrawal(value: unknown): WithdrawalSettings {
+  const base = defaultWithdrawal()
+  const entry = readRecord(value)
+  return {
+    ...readRules(entry),
+    basis: readInstrumentRef(entry.basis),
+    baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
+    strategy: SELECTIONS.find((key) => key === entry.strategy) ?? base.strategy,
+    endAge: numberWithin(entry.endAge, 1, 130),
+    plan: readPlan(entry.plan),
   }
 }
 
