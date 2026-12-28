@@ -745,6 +745,9 @@ try {
       await page.screenshot({ path: resolve(imageDir, 'withdrawal-info-link-settings.png') })
     await page.reload()
     await infoField.waitFor({ timeout: 20000 })
+    // Die Einstellungen kommen kurz nach dem Aufbau der Seite.
+    for (let tries = 0; tries < 20 && !(await infoField.inputValue()); tries += 1)
+      await page.waitForTimeout(250)
     if ((await infoField.inputValue()) !== infoUrl)
       fail(planLabel, `Info-Link nach Neuladen „${await infoField.inputValue()}“`)
     for (const [area, open] of [

@@ -60,44 +60,46 @@ async function saveLink(strategy: WithdrawalStrategyKey, value: string): Promise
       <span class="settings__card-title">{{ t('withdrawal.preferredHeading') }}</span>
     </template>
 
-    <div class="settings__field">
-      <span class="settings__label">{{ t('withdrawal.preferred') }}</span>
-      <NRadioGroup
-        :value="preferred ?? 'none'"
-        :aria-label="t('withdrawal.preferred')"
-        @update:value="choose"
-      >
-        <NSpace>
-          <NRadio value="none">{{ t('withdrawal.preferredNone') }}</NRadio>
-          <NRadio v-for="strategy in STRATEGIES" :key="strategy" :value="strategy">
-            {{ strategyName(strategy) }}
-          </NRadio>
-        </NSpace>
-      </NRadioGroup>
-      <span class="settings__hint">{{ t('withdrawal.preferredHint') }}</span>
-    </div>
+    <div class="settings__group">
+      <div class="settings__field">
+        <span class="settings__label">{{ t('withdrawal.preferred') }}</span>
+        <NRadioGroup
+          :value="preferred ?? 'none'"
+          :aria-label="t('withdrawal.preferred')"
+          @update:value="choose"
+        >
+          <NSpace>
+            <NRadio value="none">{{ t('withdrawal.preferredNone') }}</NRadio>
+            <NRadio v-for="strategy in STRATEGIES" :key="strategy" :value="strategy">
+              {{ strategyName(strategy) }}
+            </NRadio>
+          </NSpace>
+        </NRadioGroup>
+        <span class="settings__hint">{{ t('withdrawal.preferredHint') }}</span>
+      </div>
 
-    <label
-      v-for="strategy in STRATEGIES"
-      :key="strategy"
-      :class="['settings__field', `preferred-strategy__link--${strategy}`]"
-    >
-      <span class="settings__label">
-        {{ t('withdrawal.infoLink', { strategy: strategyName(strategy) }) }}
-      </span>
-      <NInput
-        v-model:value="drafts[strategy]"
-        :status="rejected[strategy] ? 'warning' : undefined"
-        :placeholder="t('withdrawal.infoLinkPlaceholder')"
-        clearable
-        @change="(value: string) => saveLink(strategy, value)"
-        @clear="saveLink(strategy, '')"
-      />
-      <span v-if="rejected[strategy]" class="settings__hint" role="status">
-        {{ t('withdrawal.infoLinkRejected') }}
-      </span>
-    </label>
-    <span class="settings__hint">{{ t('withdrawal.infoLinkHint') }}</span>
+      <label
+        v-for="strategy in STRATEGIES"
+        :key="strategy"
+        :class="['settings__field', `preferred-strategy__link--${strategy}`]"
+      >
+        <span class="settings__label">
+          {{ t('withdrawal.infoLink', { strategy: strategyName(strategy) }) }}
+        </span>
+        <NInput
+          v-model:value="drafts[strategy]"
+          :status="rejected[strategy] ? 'warning' : undefined"
+          :placeholder="t('withdrawal.infoLinkPlaceholder')"
+          clearable
+          @change="(value: string) => saveLink(strategy, value)"
+          @clear="saveLink(strategy, '')"
+        />
+        <span v-if="rejected[strategy]" class="settings__hint" role="status">
+          {{ t('withdrawal.infoLinkRejected') }}
+        </span>
+      </label>
+      <span class="settings__hint">{{ t('withdrawal.infoLinkHint') }}</span>
+    </div>
   </NCard>
 </template>
 
