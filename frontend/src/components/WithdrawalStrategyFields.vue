@@ -10,9 +10,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NRadio, NRadioGroup, NSpace } from 'naive-ui'
 import CollapsibleSection from '@/components/CollapsibleSection.vue'
-import SliderField from '@/components/SliderField.vue'
+import InflationAdjustedField from '@/components/InflationAdjustedField.vue'
 import StrategyInfoLink from '@/components/StrategyInfoLink.vue'
-import SwitchField from '@/components/SwitchField.vue'
+import WithdrawalRuleField from '@/components/WithdrawalRuleField.vue'
 import { useStrategyNames } from '@/composables/useStrategyNames'
 import { defaultWithdrawal } from '@/stores/settings'
 import type { WithdrawalSelection, WithdrawalSettings } from '@/types/portfolio'
@@ -72,17 +72,11 @@ const dynamicChanged = computed(() => {
         </NRadioGroup>
       </div>
 
-      <SliderField
+      <WithdrawalRuleField
         class="strategy__inflation"
-        :label="t('withdrawal.inflation')"
+        rule="inflationPercent"
         :value="settings.inflationPercent"
-        :min="0"
-        :max="10"
-        :input-min="-10"
-        :input-max="50"
-        :step="0.1"
-        :precision="1"
-        @update="emit('change', { inflationPercent: $event })"
+        @change="emit('change', $event)"
       />
     </CollapsibleSection>
 
@@ -93,27 +87,15 @@ const dynamicChanged = computed(() => {
       :level="3"
     >
       <StrategyInfoLink :strategy="strategyName('fixed')" :url="settings.infoLinks.fixed" />
-      <SliderField
+      <WithdrawalRuleField
         class="strategy__rate"
-        :label="t('withdrawal.rate')"
-        :hint="t('withdrawal.rateHint')"
+        rule="ratePercent"
         :value="settings.ratePercent"
-        :min="0.1"
-        :max="10"
-        :input-max="100"
-        :step="0.1"
-        :precision="1"
-        @update="emit('change', { ratePercent: $event })"
+        :hint="t('withdrawal.rateHint')"
+        @change="emit('change', $event)"
       />
 
-      <SwitchField
-        class="strategy__switch"
-        :label="t('withdrawal.inflationAdjusted')"
-        :hint="
-          settings.inflationAdjusted
-            ? t('withdrawal.inflationAdjustedOn')
-            : t('withdrawal.inflationAdjustedOff')
-        "
+      <InflationAdjustedField
         :model-value="settings.inflationAdjusted"
         @update:model-value="emit('change', { inflationAdjusted: $event })"
       />
@@ -126,40 +108,25 @@ const dynamicChanged = computed(() => {
       :level="3"
     >
       <StrategyInfoLink :strategy="strategyName('dynamic')" :url="settings.infoLinks.dynamic" />
-      <SliderField
+      <WithdrawalRuleField
         class="strategy__dynamic-rate"
-        :label="t('withdrawal.dynamicRate')"
-        :hint="t('withdrawal.dynamicRateHint')"
+        rule="dynamicRatePercent"
         :value="settings.dynamicRatePercent"
-        :min="0.1"
-        :max="10"
-        :input-max="100"
-        :step="0.1"
-        :precision="1"
-        @update="emit('change', { dynamicRatePercent: $event })"
+        :hint="t('withdrawal.dynamicRateHint')"
+        @change="emit('change', $event)"
       />
-      <SliderField
+      <WithdrawalRuleField
         class="strategy__ceiling"
-        :label="t('withdrawal.ceiling')"
+        rule="ceilingPercent"
         :value="settings.ceilingPercent"
-        :min="0"
-        :max="20"
-        :input-max="100"
-        :step="0.5"
-        :precision="1"
-        @update="emit('change', { ceilingPercent: $event })"
+        @change="emit('change', $event)"
       />
-      <SliderField
+      <WithdrawalRuleField
         class="strategy__floor"
-        :label="t('withdrawal.floor')"
-        :hint="t('withdrawal.limitsHint')"
+        rule="floorPercent"
         :value="settings.floorPercent"
-        :min="0"
-        :max="20"
-        :input-max="100"
-        :step="0.5"
-        :precision="1"
-        @update="emit('change', { floorPercent: $event })"
+        :hint="t('withdrawal.limitsHint')"
+        @change="emit('change', $event)"
       />
       <div v-if="dynamicChanged">
         <NButton size="small" secondary @click="emit('change', dynamicDefaults())">

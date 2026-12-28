@@ -151,15 +151,13 @@ export function useWithdrawalPlan(
       !(prepared.value && valuation.value && !recordedYears.value && !backtest.fxLoading.value),
   )
 
-  /** Weichen die Regeln des Plans von denen in „Simulation“ ab? */
-  const rulesDiffer = computed(
-    () =>
-      !!plan.value &&
-      JSON.stringify(rulesOf(plan.value.rules)) !== JSON.stringify(rulesOf(withdrawal.value)),
-  )
-
   function change(changes: Partial<WithdrawalPlan>): void {
     if (plan.value) adjust({ plan: { ...plan.value, ...changes } })
+  }
+
+  /** Ändert Werte des Plans; „Simulation“ bleibt davon unberührt. */
+  function setRules(changes: Partial<WithdrawalRules>): void {
+    if (plan.value) change({ rules: { ...plan.value.rules, ...changes } })
   }
 
   function createPlan(): void {
@@ -204,7 +202,6 @@ export function useWithdrawalPlan(
     years,
     current,
     previous,
-    rulesDiffer,
     foreign,
     ownerName,
     start,
@@ -213,7 +210,7 @@ export function useWithdrawalPlan(
     createPlan,
     setStartYear,
     adoptEstimate,
-    adoptRules: () => change({ rules: rulesOf(withdrawal.value) }),
+    setRules,
     removePlan: () => adjust({ plan: null }),
     setYear,
   }

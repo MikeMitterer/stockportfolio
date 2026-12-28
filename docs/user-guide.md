@@ -255,7 +255,7 @@ Depot trägt.
 
 Oben steht der mögliche Betrag nach beiden Strategien, dazu der Depotwert vor
 der Entnahme und ob bei Dynamic Spending eine Grenze greift. Ohne Plan gilt
-der Betrag, als begänne die Entnahme heute.
+der Betrag, als begänne die Entnahme heute, mit den Werten aus _Simulation_.
 
 Hast du dich für eine Strategie entschieden, lege sie unter _Einstellungen →
 Entnahme_ als bevorzugte fest. Dann zeigen Betrag und Tabelle nur noch sie;
@@ -298,9 +298,13 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 - **Tatsächlich entnommen:** Daran misst Dynamic Spending im Folgejahr die
   Grenzen. Ohne Eintrag gilt der mögliche Betrag. Die x%-Strategie rechnet
   unabhängig davon weiter.
-- **Regeln:** Der Plan merkt sich Quoten, Grenzen und Inflation vom Anlegen.
-  Was du unter _Simulation_ änderst, wirkt erst auf den Plan, wenn du dort
-  die Regeln übernimmst.
+- **Werte des Plans:** Quoten, Grenzen und angenommene Inflation stehen rechts
+  oben, auf schmalen Bildschirmen unter dem Betrag. Beim Anlegen kommen sie aus
+  _Simulation_, danach änderst du sie hier. Zu sehen sind nur die der
+  angezeigten Strategien.
+- **In die Simulation übernehmen:** Der Knopf darunter kopiert die gezeigten
+  Werte in die Simulation. Dort kannst du sie ändern, ohne dass sich der Plan
+  ändert. Sonst berühren sich Plan und Simulation nicht.
 
 Der Plan gehört zu deinem Konto und ist im Backup enthalten. Es gibt einen
 Plan je Konto, und er gehört fest zu dem Depot, mit dem du ihn begonnen hast.
