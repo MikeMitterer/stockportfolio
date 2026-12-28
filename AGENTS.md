@@ -264,7 +264,7 @@ make push           # geprüftes Image veröffentlichen, danach Hub-README
 `make hints` zeigt Links, URLs und Tipps, `make help` alle Ziele.
 `make setup` ist der einzige Einrichtungsweg, auch für die Workspaces und
 den Prüf-Worktree der Abnahme (agent-lessons, Schlüssel `worktree_setup`);
-fehlt die Einrichtung oder ist sie veraltet, rufen Prüfziele wie `make test`,
+fehlt die Einrichtung oder ist sie veraltet, rufen `make dev-up`, Prüfziele wie `make test`,
 Docker- und Versionsziele, Ziele mit ProjectTools sowie `make help`,
 `make info` und `make hints` zuerst selbst `make setup` auf. Die gemeinsamen
 Werkzeuge (ProjectTools, BashLib, CLITheme) kommen in der Version aus
