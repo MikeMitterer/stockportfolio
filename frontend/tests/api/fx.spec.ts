@@ -65,3 +65,63 @@ describe('FX-Vertrag an der Clientgrenze', () => {
     expect(await client.getFx('USD', 'EUR')).toMatchObject({ rate: 0.8, source: null })
   })
 })
+
+/** Gekürzt aus dem Beispiel in StockInfos `docs/rest-core-contract.md` (6.2.0). */
+const historyResponse = {
+  base: 'USD',
+  quote: 'EUR',
+  interval: 'month',
+  source: 'bundesbank',
+  first_date: '1948-06-21',
+  last_date: '2026-12-28',
+  segments: [
+    {
+      first_date: '1948-06-21',
+      last_date: '1998-12-30',
+      origin: 'bundesbank',
+      substitute_currency: 'DEM',
+    },
+    {
+      first_date: '1999-01-04',
+      last_date: '2026-12-28',
+      origin: 'ecb',
+      substitute_currency: null,
+    },
+  ],
+  points: [
+    { date: '1998-12-30', rate: 0.8553913 },
+    { date: '1999-01-29', rate: 0.8784259 },
+  ],
+  missing_months: [],
+  cached: false,
+  stale: false,
+  fetched_at: '2026-12-28T18:40:00+00:00',
+}
+
+describe('Frühere Wechselkurse an der Clientgrenze (T-201)', () => {
+  const clientFor = (body: unknown, seen: string[] = []) =>
+    new StockInfoClient('https://fx.test', async (input) => {
+      seen.push(String(input))
+      return new Response(JSON.stringify(body))
+    })
+
+  it('fragt Monatskurse des gerichteten Paars ab und behält die Ersatzreihe', async () => {
+    const seen: string[] = []
+    const history = await clientFor(historyResponse, seen).getFxHistory('USD', 'EUR')
+    expect(seen).toEqual(['https://fx.test/fx/history?base=USD&quote=EUR&interval=month'])
+    expect(history.points).toEqual(historyResponse.points)
+    expect(history.segments.map((segment) => segment.substitute_currency)).toEqual(['DEM', null])
+  })
+
+  it.each([
+    { base: 'EUR', quote: 'USD' },
+    { interval: 'day' },
+    { points: [{ date: '1998-12-30', rate: 0 }] },
+    { points: [{ date: '30.12.1998', rate: 0.8 }] },
+    { points: undefined },
+    { segments: undefined },
+  ])('verwirft eine unbrauchbare Antwort %j', async (changes) => {
+    const client = clientFor({ ...historyResponse, ...changes })
+    await expect(client.getFxHistory('USD', 'EUR')).rejects.toThrow()
+  })
+})

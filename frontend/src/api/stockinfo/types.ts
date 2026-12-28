@@ -131,6 +131,14 @@ export interface FxResponse {
   source: string | null
 }
 
+/** Frühere Wechselkurse aus `GET /fx/history` (Core 6.2.0), nur die genutzten Felder. */
+export interface FxHistoryResponse {
+  base: string
+  quote: string
+  segments: { first_date: string; last_date: string; substitute_currency: string | null }[]
+  points: { date: string; rate: number }[]
+}
+
 /** Plugin-Typkatalog aus GET /instrument-types, unabhängig vom Instrumentbestand. */
 export interface InstrumentTypesResponse {
   instrument_types: string[]

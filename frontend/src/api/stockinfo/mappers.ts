@@ -8,6 +8,7 @@
 import type {
   DetailValueResponse,
   FieldsResponse,
+  FxHistoryResponse,
   FxResponse,
   InstrumentTypesResponse,
   InstrumentSummary,
@@ -15,7 +16,7 @@ import type {
 } from './types'
 import type { DetailValue, FieldCatalog } from '@/types/details'
 import type { InstrumentTypeCatalog } from '@/types/instrumentTypes'
-import type { FxRate } from '@/types/fx'
+import type { FxHistory, FxRate } from '@/types/fx'
 import type { QuoteCacheEntry } from '@/types/portfolio'
 import { requireCurrency } from './normalizers'
 
@@ -128,6 +129,19 @@ export function toFxRate(response: FxResponse): FxRate {
     cached: response.cached,
     stale: response.stale,
     source: response.source,
+  }
+}
+
+export function toFxHistory(response: FxHistoryResponse): FxHistory {
+  return {
+    base: response.base,
+    quote: response.quote,
+    points: response.points,
+    segments: response.segments.map((segment) => ({
+      firstDate: segment.first_date,
+      lastDate: segment.last_date,
+      substituteCurrency: segment.substitute_currency,
+    })),
   }
 }
 

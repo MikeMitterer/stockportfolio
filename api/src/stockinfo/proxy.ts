@@ -18,6 +18,7 @@ const ALLOWED: Record<'GET' | 'POST', RegExp[]> = {
     /^\/fields$/,
     /^\/instrument-types$/,
     /^\/fx$/,
+    /^\/fx\/history$/,
     /^\/health$/,
     /^\/quote$/,
     /^\/quote\/(?!by-symbol$)[^/]+$/,
