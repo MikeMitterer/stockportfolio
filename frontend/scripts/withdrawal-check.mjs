@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -38,8 +38,10 @@
 //      er offen, und ein anderes Depot ändert ihn nicht. Eine in den
 //      Einstellungen bevorzugte Strategie steht nach dem Neuladen allein da,
 //      in Karte und Tabelle; die andere lässt sich ein- und ausblenden, und
-//      „Durchspielen“ kennzeichnet die bevorzugte. Zuletzt wird der Plan
-//      gelöscht.
+//      „Durchspielen“ kennzeichnet die bevorzugte. Ein Info-Link je
+//      Strategie wird nur als Webadresse angenommen, steht nach dem
+//      Neuladen in beiden Bereichen und verschwindet mit der Adresse.
+//      Zuletzt wird der Plan gelöscht.
 //  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen; die
 //      Warnung steht auch als Toast da. Dann führt StockInfo zwei Indizes
 //      (untergeschoben, der Teststack hat keine): Die Seite rechnet mit dem
@@ -725,6 +727,46 @@ try {
     if (imageDir)
       await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred-simulate.png') })
     await prefer('Keine festgelegt')
+
+    // Info-Link je Strategie: abgewiesen, gespeichert, verlinkt, geleert.
+    const infoUrl = 'https://example.org/dynamic-spending'
+    const infoField = page.locator('.preferred-strategy__link--dynamic input')
+    const rejection = page.locator('.preferred-strategy [role="status"]')
+    const infoLinks = page.locator('.withdrawal a[target="_blank"]')
+    const enterLink = async (value) => {
+      await infoField.fill(value)
+      await infoField.press('Tab')
+      await page.waitForLoadState('networkidle')
+    }
+    await enterLink(infoUrl)
+    await enterLink('javascript:alert(1)')
+    if (!(await rejection.isVisible())) fail(planLabel, 'javascript: wird nicht abgewiesen')
+    if (imageDir)
+      await page.screenshot({ path: resolve(imageDir, 'withdrawal-info-link-settings.png') })
+    await page.reload()
+    await infoField.waitFor({ timeout: 20000 })
+    // Die Einstellungen kommen kurz nach dem Aufbau der Seite.
+    for (let tries = 0; tries < 20 && !(await infoField.inputValue()); tries += 1)
+      await page.waitForTimeout(250)
+    if ((await infoField.inputValue()) !== infoUrl)
+      fail(planLabel, `Info-Link nach Neuladen „${await infoField.inputValue()}“`)
+    for (const [area, open] of [
+      ['Dieses Jahr', openCurrent],
+      ['Durchspielen', openWithdrawal],
+    ]) {
+      await open()
+      await infoLinks.first().waitFor({ timeout: 20000 })
+      const targets = await infoLinks.evaluateAll((links) => links.map((link) => link.href))
+      if (targets.join() !== infoUrl) fail(planLabel, `${area}: Info-Links „${targets}“`)
+      if (imageDir)
+        await page.screenshot({
+          path: resolve(imageDir, `withdrawal-info-link-${area === 'Durchspielen' ? 2 : 1}.png`),
+        })
+    }
+    await page.goto(`${origin}/#/settings?tab=life`)
+    await enterLink('')
+    await openCurrent()
+    if (await infoLinks.count()) fail(planLabel, 'Info-Link steht nach dem Leeren noch da')
 
     // „Durchspielen“ verändert den Plan nicht.
     await openWithdrawal()

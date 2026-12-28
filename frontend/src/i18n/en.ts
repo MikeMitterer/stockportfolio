@@ -941,6 +941,12 @@ export const en: MessageSchema = {
     preferredHint:
       'On the “Withdrawal” page, “This year” then shows only this strategy; the other one can be shown on demand. “Try it out” can still show both.',
     preferredName: '{strategy} · preferred',
+    infoLink: 'Info link: {strategy}',
+    infoLinkPlaceholder: 'https://…',
+    infoLinkHint:
+      'Your own address with more information about the strategy. The “Withdrawal” page links to it; without an address there is no link.',
+    infoLinkRejected: 'Not saved: Enter the full address, starting with https:// or http://.',
+    moreInfo: 'More info: {strategy}',
     showOther: 'Show other strategy',
     hideOther: 'Hide other strategy',
     strategyCompare: 'Comparison',
