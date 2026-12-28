@@ -391,10 +391,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Überschreiben; Titel, Verb, Rot und Fokus je Stelle, Abbruch mit Escape und
   Enter, Wirkung nach dem Bestätigen, dazu der Hinweis bei einer Linkadresse
   ohne http oder https, T-197; braucht `--demo-accounts`) und
-  `topbar-check.mjs` (T-182, T-107, T-184, T-187, T-194, T-196: Kopfzeile ohne
+  `topbar-check.mjs` (T-182, T-107, T-184, T-187, T-194, T-196, T-199: Kopfzeile ohne
   Überdeckung von 390 bis 1440 px für Admins und normale Konten in DE und EN,
-  Konto und „Aktualisieren“ nur als Symbol mit Tooltip, deren Kontrast in jedem
-  Theme, Kontomenü und Abmelden, Meldungen lassen die Knöpfe frei,
+  Konto und „Aktualisieren“ nur als mittiges Symbol mit Tooltip, deren Kontrast
+  in jedem Theme, Kontomenü und Abmelden, Meldungen lassen die Knöpfe frei,
   „Kurse fehlen“ nennt einen gemeinsamen Grund einmal, Menüreihenfolge,
   StockInfo-Link der Assets-Seite und gleicher Seitenanfang ohne Titel;
   braucht `--demo-accounts` ohne `--demo-details`) und
