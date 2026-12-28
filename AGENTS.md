@@ -371,8 +371,8 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   stehende Ausfallmeldung, T-175) und
   `setup-dialog-check.mjs` (T-91: Info-Fenster am Einrichtungscode in DE
   und EN; braucht einen frischen Stack ohne `--demo-accounts`) und
-  `reference-index-check.mjs` (T-143: Referenzindex im Gesamtwert-Diagramm;
-  Abweisung, Fremdwährungshinweis, normierte Linie je Zeitraum, Entfernen; dazu
+  `reference-index-check.mjs` (T-143, T-204: Referenzindex im Gesamtwert-Diagramm;
+  Abweisung, Umrechnung aus USD für Index und Rückblick samt Hinweis ohne Wechselkurse, normierte Linie je Zeitraum, Entfernen; dazu
   „Echt“ gesperrt und mit mehreren Tageswerten, T-171; ein Index kommt weder
   über die Auswahl noch über ein Backup in den Bestand, T-191) und
   `own-password-check.mjs` (T-94: eigener Kennwortwechsel des Admins in der

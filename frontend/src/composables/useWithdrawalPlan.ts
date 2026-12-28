@@ -148,7 +148,7 @@ export function useWithdrawalPlan(
     () =>
       januaryKey.value !== '' &&
       failedKey.value !== januaryKey.value &&
-      !(prepared.value && valuation.value && !recordedYears.value),
+      !(prepared.value && valuation.value && !recordedYears.value && !backtest.fxLoading.value),
   )
 
   /** Weichen die Regeln des Plans von denen in „Simulation“ ab? */

@@ -49,12 +49,21 @@ function series(count: number, start: number, step: number): HistoryPoint[] {
 const indexDaily = series(60, 100, 1).map((point) => ({ ...point, currency: 'EUR' }))
 
 /** StockInfo mit festen Antworten; merkt sich die abgefragten Pfade. */
-function fakeStockInfo(catalogue: unknown[] = instrumentsFixture.response.body) {
+function fakeStockInfo(
+  catalogue: unknown[] = instrumentsFixture.response.body,
+  rates: { date: string; rate: number }[] | null = null,
+) {
   const requested: string[] = []
   const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(String(input))
     const path = `${url.pathname}${url.search}`
     requested.push(path)
+    if (url.pathname === '/fx/history' && rates) {
+      const [base, quote, interval] = ['base', 'quote', 'interval'].map((name) =>
+        url.searchParams.get(name),
+      )
+      return Response.json({ base, quote, interval, segments: [], points: rates })
+    }
     if (url.pathname === '/instruments') return Response.json(catalogue)
     if (url.pathname === `/quote/${ISIN}/daily`) return Response.json(indexDaily)
     if (url.pathname === `/quote/${ISIN}` || url.pathname === '/quote')
@@ -188,14 +197,31 @@ describe('Referenzindex im Diagramm', () => {
     expect(week[0]).toEqual({ date: daysAgo(7), close: 12600 })
   })
 
-  it('zeigt einen Hinweis statt einer Linie, wenn der Index in anderer Währung notiert', async () => {
-    const { client, requested } = fakeStockInfo()
+  it('rechnet einen Index in anderer Währung mit dem Wechselkurs jedes Tages um', async () => {
+    // Wechselkurs schwankt: 0,80 an geraden, 1,00 an ungeraden Tagen.
+    const rates = series(60, 0, 1).map(({ date, close }) => ({ date, rate: close % 2 ? 1 : 0.8 }))
+    const { client, requested } = fakeStockInfo(undefined, rates)
     useSettingsStore().settings.referenceIndex = { ...selected, currency: 'USD' }
     const reference = mountReference(client)
 
     await reference.load()
 
-    expect(requested).toEqual([])
+    expect(requested).toContain('/fx/history?base=USD&quote=EUR&interval=day')
+    expect(reference.note).toBeNull()
+    expect(reference.reference!.points.slice(0, 3).map((point) => point.close)).toEqual([
+      80,
+      101,
+      expect.closeTo(81.6, 9),
+    ])
+  })
+
+  it('zeigt einen Hinweis statt einer Linie, wenn frühere Wechselkurse fehlen', async () => {
+    const { client } = fakeStockInfo()
+    useSettingsStore().settings.referenceIndex = { ...selected, currency: 'USD' }
+    const reference = mountReference(client)
+
+    await reference.load()
+
     expect(reference.reference!.points).toEqual([])
     expect(reference.note).toContain('USD')
   })
@@ -255,6 +281,17 @@ describe('Referenzindex im Diagramm', () => {
     expect(ids).toEqual(['backtest', 'snapshots'])
     expect(legend).toBe(false)
     expect(wrapper.find('.value-chart__note').text()).toBe('Kein Verlauf')
+  })
+
+  it('nennt den Zeitraum, wenn Wechselkurse nur für einen Teil vorliegen (T-204)', () => {
+    const cut = { from: daysAgo(9), to: null }
+    const index = chart({
+      reference: { name: 'FTSE All-World', points: series(10, 100, 1), cut },
+    })
+    expect(index.wrapper.get('.value-chart__note').text()).toContain('Exchange rates')
+
+    const backtest = chart({ backtest: series(10, 900, 1), backtestCut: cut })
+    expect(backtest.wrapper.get('.value-chart__note').text()).toContain('look back')
   })
 
   it('meldet einen Index, dessen Verlauf nicht in den gezeigten Zeitraum fällt', () => {

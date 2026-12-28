@@ -21,7 +21,7 @@ export const de = {
       '{pair}: Kein gültiger Devisenkurs. Betroffene Positionen zählen nicht in Summen und Handelsbeträge.',
     converted: 'Bewertet mit {price} je Stück · {pair}',
     historyUnavailable:
-      'Für Fremdwährungspositionen fehlen historische Devisenkurse. Der Rückblick bleibt deshalb leer; aufgezeichnete Tageswerte werden in der Depotwährung angezeigt.',
+      'Kein Rückblick: Für {pairs} fehlen passende frühere Wechselkurse. Aufgezeichnete Tageswerte erscheinen weiterhin.',
     amountCurrency: 'Betrag in {currency}',
   },
   detailFields: {
@@ -203,6 +203,8 @@ export const de = {
   },
 
   valueHistory: {
+    partialRates:
+      'Der Rückblick reicht nur von {from} bis {to}: Für die übrigen Tage fehlen Wechselkurse.',
     heading: 'Wertverlauf',
     chartLabel: 'Wertverlauf {change}',
     empty: 'Noch kein Verlauf — sobald Kurse geladen sind, entsteht er.',
@@ -235,8 +237,10 @@ export const de = {
     legendSnapshots: 'Depot (festgehalten)',
     legendBacktest: 'Depot (Rückblick)',
     legendReference: '{name} (normiert)',
-    currencyMismatch:
-      '{name} notiert in {currency}, das Depot in {base}. Ohne historische Wechselkurse wäre der Vergleich falsch — deshalb keine Vergleichslinie.',
+    noRates:
+      '{name} notiert in {currency}, das Depot in {base}. Passende frühere Wechselkurse fehlen — deshalb keine Vergleichslinie.',
+    partialRates:
+      'Für {name} gibt es Wechselkurse nur von {from} bis {to}. Für die übrigen Tage fehlt die Vergleichslinie.',
     noHistory: 'Für {name} liefert StockInfo keinen Kursverlauf — deshalb keine Vergleichslinie.',
     noOverlap: 'Für {name} gibt es im gezeigten Zeitraum keinen Kursverlauf.',
   },

@@ -236,9 +236,8 @@ mehrdeutige Eingaben werden abgewiesen. Voreingestellt ist keiner. Der
 Wertverlauf zeigt den Index dann als gestrichelte Linie mit Legende: Sie beginnt am
 ersten gezeigten Tag beim Depotwert und folgt danach dem Index. Liegt sie über
 der Depotlinie, lief der Index im gewählten Zeitraum besser; mit dem Zeitraum
-wechselt der Starttag. Notiert der Index in einer anderen Währung als das
-Depot oder liefert StockInfo keinen Verlauf, erscheint ein Hinweis statt der
-Linie. Die kleine Linie in der Gesamtwert-Kachel bleibt ohne Vergleich.
+wechselt der Starttag. Liefert StockInfo keinen Verlauf, erscheint ein Hinweis
+statt der Linie. Die kleine Linie in der Gesamtwert-Kachel bleibt ohne Vergleich.
 
 Die kleine Linie in jeder Zeile zeigt, ob der Kurs von oben oder von unten
 kommt. Ihren Zeitraum (ein Monat, eine Woche oder ein Tag) wählst du unter
@@ -284,8 +283,8 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
   findest ihn im Depotauszug zum Jahreswechsel. Die x%-Strategie braucht nur
   den Startbetrag, Dynamic Spending den Depotwert jedes Jahres. Der heutige
   Wert springt nicht ein.
-- **Schätzung:** Reichen die Kurse aller Papiere bis in den Januar eines
-  fehlenden Jahres zurück und notieren sie in der Depotwährung, bietet die
+- **Schätzung:** Reichen die Kurse aller Papiere, bei fremder Währung auch
+  die Wechselkurse, bis in den Januar eines fehlenden Jahres zurück, bietet die
   Tabelle eine Schätzung an. Sie rechnet mit deinem heutigen Bestand. Hast du
   seither gekauft, verkauft oder entnommen, stimmt sie nicht. Gerechnet wird
   damit erst, wenn du sie anklickst; danach ist der Wert als geschätzt
@@ -443,10 +442,19 @@ Position von 100 $ ein Wert von 80 €. Pence-Kurse (`GBp`) werden zuerst durch
 - **Kein gültiger Wechselkurs:** Die Position bleibt sichtbar, fällt aber aus
   Summen und Trades heraus. Unvollständige Bewertungen überschreiben keine
   Tageswerte.
-- **Historische Rückschau:** Wo frühere Wechselkurse nötig wären, ist sie mit
-  Erklärung ausgeblendet. Dasselbe gilt für einen Referenzindex in fremder
-  Währung. Umgerechnet wird mit früheren Kursen bisher nur die Renditebasis
-  der [Entnahme-Simulation](#entnahme).
+
+**Frühere Kurse** rechnet die App mit früheren Wechselkursen um: in der
+Rückschau, beim Referenzindex und in der [Entnahme-Simulation](#entnahme).
+Rückschau und Referenzindex nehmen den Wechselkurs des jeweiligen Tages.
+
+- **Börsentag ohne Wechselkurs:** Es gilt der letzte davor, höchstens sieben
+  Tage alt. Das überbrückt Bankfeiertage wie Karfreitag bis Ostermontag.
+- **Größere Lücke:** Die Linie zeigt nur den Zeitraum nach der letzten Lücke,
+  und ein Hinweis unter dem Diagramm nennt ihn.
+- **Gar keine Wechselkurse:** Die Linie entfällt, und ein Hinweis nennt das
+  Währungspaar. Für die Rückschau genügt dafür ein betroffenes Papier.
+- **Vor 1999:** Für den Euro steht die D-Mark, umgerechnet zum späteren
+  Festkurs.
 
 Die Kurswährung sagt nichts über das Währungsrisiko: Ein in Euro notierter
 MSCI World hält trotzdem Werte in anderen Währungen. Dieses Risiko berechnet
@@ -562,6 +570,5 @@ unter 768 px eine Bereichsauswahl.
 
 | Thema | Stand |
 |---|---|
-| Historische Rückschau mit Wechselkursen | nicht verfügbar – frühere Wechselkurse nutzt bisher nur die Entnahme-Simulation |
 | Benachrichtigung bei Schwellen | bewusst nicht Teil der ersten Fassung |
 | Aufräumen des Kursverlauf-Zwischenspeichers | offen – er wächst nur |

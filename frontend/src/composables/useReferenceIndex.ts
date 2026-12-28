@@ -13,7 +13,9 @@ import type { StockInfoClient } from '@/api/stockinfo/client'
 import { describeFailure } from '@/api/stockinfo/errors'
 import type { InstrumentSummary } from '@/api/stockinfo/types'
 import { majorCurrency } from '@/domain/fx'
+import { convertDaily, type RateCut } from '@/domain/fxHistory'
 import type { HistoryPoint } from '@/domain/sparkline'
+import { useFxHistoryStore } from '@/stores/fxHistory'
 import { useHistoryStore } from '@/stores/history'
 import { useSettingsStore } from '@/stores/settings'
 import type { InstrumentRef } from '@/types/portfolio'
@@ -104,15 +106,17 @@ export async function resolveReferenceIndex(
 /** Was das Diagramm zum Referenzindex braucht. */
 export interface ChartReference {
   name: string
-  /** Verlauf in Depotwährung; leer, wenn keiner vorliegt oder keiner passt. */
+  /** Verlauf in Depotwährung; leer, wenn Kurse oder Wechselkurse fehlen. */
   points: HistoryPoint[]
+  /** Zeitraum, auf den fehlende Wechselkurse den Verlauf kürzen. */
+  cut?: RateCut
 }
 
 /**
  * Referenzindex für das Diagramm eines Depots.
  *
  * @param client       StockInfo-Client; ohne ihn bleibt es beim Zwischenspeicher.
- * @param baseCurrency Depotwährung — der Index muss in ihr notieren.
+ * @param baseCurrency Depotwährung; ein Index in anderer Währung wird umgerechnet.
  */
 export function useReferenceIndex(
   client: StockInfoClient | null,
@@ -121,54 +125,63 @@ export function useReferenceIndex(
   const { t } = useI18n()
   const settingsStore = useSettingsStore()
   const historyStore = useHistoryStore()
+  const fxHistoryStore = useFxHistoryStore()
 
   const selected = computed(() => settingsStore.settings.referenceIndex)
 
-  /**
-   * Notiert der Index in einer anderen Währung als das Depot?
-   *
-   * Historische Wechselkurse liefert StockInfo nicht (`/fx` kennt nur den
-   * aktuellen Kurs). Mit dem heutigen Kurs umgerechnet stimmte die Höhe, aber
-   * der Verlauf verschwiege jede Währungsbewegung — die Linie wäre falsch.
-   */
-  const currencyMismatch = computed(
-    () => !!selected.value && majorCurrency(selected.value.currency) !== baseCurrency.value,
+  /** Währung des Index, wenn das Depot in einer anderen geführt wird. */
+  const foreignCurrency = computed(() => {
+    const currency = selected.value ? majorCurrency(selected.value.currency) : null
+    return currency === baseCurrency.value ? null : currency
+  })
+  const rates = computed(() =>
+    foreignCurrency.value
+      ? fxHistoryStore.get(foreignCurrency.value, baseCurrency.value, 'day')
+      : null,
   )
 
   const series = computed(() =>
     selected.value ? historyStore.get(selected.value, REFERENCE_PERIOD) : null,
   )
 
-  const loading = computed(() => series.value?.loading ?? false)
+  const loading = computed(
+    () => (series.value?.loading ?? false) || rates.value?.status === 'loading',
+  )
 
   const reference = computed<ChartReference | null>(() => {
     if (!selected.value) return null
-    return {
-      name: selected.value.name,
-      points: currencyMismatch.value ? [] : (series.value?.points ?? []),
-    }
+    const { name } = selected.value
+    const points = series.value?.points ?? []
+    if (!foreignCurrency.value) return { name, points }
+    if (rates.value?.status !== 'ready') return { name, points: [] }
+    return { name, ...convertDaily(points, rates.value.history) }
   })
 
   /** Hinweis statt Linie — oder `null`, wenn es nichts zu sagen gibt. */
   const note = computed<string | null>(() => {
     const index = selected.value
-    if (!index) return null
-    if (currencyMismatch.value) {
-      return t('referenceIndex.currencyMismatch', {
-        name: index.name,
-        currency: majorCurrency(index.currency),
-        base: baseCurrency.value,
-      })
-    }
-    if (!series.value || series.value.loading) return null
+    if (!index || !series.value || loading.value) return null
     if (series.value.points.length === 0) return t('referenceIndex.noHistory', { name: index.name })
-    return null
+    // Noch nicht angefragt ist kein Grund, erst die Antwort ist einer.
+    if (!foreignCurrency.value || !rates.value || reference.value!.points.length > 0) return null
+    const message = t('referenceIndex.noRates', {
+      name: index.name,
+      currency: foreignCurrency.value,
+      base: baseCurrency.value,
+    })
+    return rates.value.status === 'failed' ? `${message} ${rates.value.reason}` : message
   })
 
-  /** Lädt den Verlauf, sofern ein Index gesetzt ist und er in Depotwährung notiert. */
+  /** Lädt den Verlauf des gesetzten Index, bei fremder Währung samt Wechselkursen. */
   async function load(): Promise<void> {
-    if (!selected.value || currencyMismatch.value) return
-    await historyStore.ensure(client, selected.value, REFERENCE_PERIOD)
+    if (!selected.value) return
+    const currency = foreignCurrency.value
+    await Promise.all([
+      historyStore.ensure(client, selected.value, REFERENCE_PERIOD),
+      client && currency
+        ? fxHistoryStore.ensure(client, currency, baseCurrency.value, 'day')
+        : undefined,
+    ])
   }
 
   return { selected, reference, note, loading, load }

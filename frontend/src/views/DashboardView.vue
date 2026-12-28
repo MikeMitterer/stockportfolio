@@ -196,7 +196,8 @@ const {
   valueHistory,
   trendPoints,
   loading: valueHistoryLoading,
-  needsHistoricalFx,
+  backtestCut,
+  fxProblem,
   load: loadValueHistory,
 } = useDashboardValueHistory({ client, result, fxLoading: () => fx.loading, ready })
 
@@ -290,8 +291,8 @@ onMounted(async () => {
 <template>
   <div class="dashboard" :aria-busy="!ready">
     <FxNotice v-if="ready" :result="result" :loading="fx.loading" @retry="retryFx" />
-    <p v-if="ready && needsHistoricalFx" class="dashboard__history-note">
-      {{ t('fx.historyUnavailable') }}
+    <p v-if="ready && fxProblem" class="dashboard__history-note">
+      {{ t('fx.historyUnavailable', { pairs: fxProblem.pairs }) }} {{ fxProblem.reason }}
     </p>
     <!-- Platzhalter halten den Aufbau stabil, bis Depot und Bewertung geladen sind. -->
     <DashboardLoading v-if="!ready" />
@@ -342,6 +343,7 @@ onMounted(async () => {
         <PortfolioValueChart
           :currency="baseCurrencyOf(portfolioStore.portfolio)"
           :backtest="valueHistory.backtest"
+          :backtest-cut="backtestCut"
           :snapshots="valueHistory.snapshotLine"
           :truth-from="valueHistory.truthFrom"
           :loading="valueHistoryLoading"

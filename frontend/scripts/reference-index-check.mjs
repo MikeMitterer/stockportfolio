@@ -1,4 +1,4 @@
-// Prüft den Referenzindex im Gesamtwert-Diagramm sichtbar im Browser (T-143).
+// Prüft den Referenzindex im Gesamtwert-Diagramm sichtbar im Browser (T-143, T-204).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht die Randfälle des Testdienstes (Listing ohne ISIN,
@@ -9,9 +9,11 @@
 //   2. Einstellungen → Daten: Eine unbekannte ISIN (IE00BK5BQT80) und ein
 //      mehrdeutiger Ticker (DUAL) werden mit Meldung abgewiesen; danach ist
 //      weiterhin kein Referenzindex festgelegt.
-//   3. VTI (USD) wird übernommen. Das Diagramm zeigt die Depotlinie und einen
-//      Hinweis statt einer Vergleichslinie, ohne Legende — StockInfo liefert
-//      keine historischen Wechselkurse.
+//   3. VTI (USD) wird übernommen. Das Diagramm zeigt seine Linie, umgerechnet
+//      mit dem Wechselkurs jedes Tages; geprüft wird sie gegen die Kurse und
+//      Wechselkurse, die StockInfo liefert. Ohne Wechselkurse (dem Browser
+//      vorenthalten) steht ein Hinweis statt der Linie, mit einer kürzeren
+//      Reihe der Zeitraum, für den sie gilt.
 //   4. NOSI (Ticker eines EUR-Listings ohne ISIN, nicht im Depot) wird
 //      übernommen und steht nach einem Neuladen noch da.
 //   5. Das Diagramm zeigt den Index als eigene Linie, in der Legende benannt.
@@ -27,7 +29,10 @@
 //      T-191) steht auf der Assets-Seite ohne Schalter „In Auswahl“, fehlt beim
 //      Hinzufügen einer Position und wird beim Einspielen eines Backups
 //      weggelassen und genannt. Der Server bekommt das Backup nicht.
-//   9. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
+//   9. Rückblick mit USD-Positionen: Das Testdepot aus dem Backup zeigt die
+//      Depotlinie, geprüft gegen Kurse und Wechselkurse; ohne Wechselkurse
+//      steht der Grund auf dem Dashboard, und die Linie fehlt.
+//  10. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -39,6 +44,7 @@
 import { Buffer } from 'node:buffer'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { testStackOrigin } from './teststack/address.mjs'
 import { readCanvasTexts, readChartLines, recordCanvasTexts } from './teststack/chart.mjs'
@@ -69,7 +75,7 @@ function passed(label) {
   return !failures.some((failure) => failure.startsWith(`${label}:`))
 }
 
-/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 9). */
+/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 10). */
 const foreignRequests = new Set()
 
 const browser = await chromium.launch({
@@ -137,6 +143,46 @@ try {
     await page.locator('.kpi--expandable').first().click()
     await canvas.waitFor({ timeout: 30000 })
     await page.waitForLoadState('networkidle')
+  }
+
+  /** Liest eine StockInfo-Antwort über den eigenen Server. */
+  async function readStockInfo(path) {
+    return page.evaluate(async (target) => (await fetch(target)).json(), `/api/stockinfo${path}`)
+  }
+
+  /** Tageskurse eines USD-Papiers in EUR, je Tag mit dem letzten Wechselkurs. */
+  async function convertedCloses(isin) {
+    const [prices, fx] = await Promise.all([
+      readStockInfo(`/quote/${isin}/daily?period=max`),
+      readStockInfo('/fx/history?base=USD&quote=EUR&interval=day'),
+    ])
+    return prices.map(({ date, close }) => ({
+      date,
+      close: close * fx.points.filter((point) => point.date <= date).at(-1).rate,
+    }))
+  }
+
+  /** Nimmt dem Browser Wechselkurse weg: alle oder die vor `since`. */
+  async function withholdRates(since) {
+    await page.route('**/api/stockinfo/fx/history*', async (route) => {
+      if (!since)
+        return route.fulfill({
+          status: 404,
+          json: { code: 'fx_pair_not_found', params: { base: 'USD', quote: 'EUR' } },
+        })
+      const response = await route.fetch()
+      const body = await response.json()
+      const points = body.points.filter((point) => point.date >= since)
+      return route.fulfill({ response, json: { ...body, points } })
+    })
+  }
+
+  /** Neu laden, damit die Wechselkurse der Sitzung verfallen. */
+  async function reopenChart() {
+    await page.goto(`${origin}/#/`)
+    await page.reload()
+    await openChart()
+    await choosePeriod('Max')
   }
 
   /** Wählt einen Zeitraum über der Linie. */
@@ -210,7 +256,7 @@ try {
     fail(rejectLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // 3 · USD-Index: Hinweis statt Vergleichslinie.
+  // 3 · USD-Index: umgerechnete Linie, Hinweis nur ohne Wechselkurse.
   const currencyLabel = 'Fremdwährung'
   try {
     await openSettings()
@@ -218,14 +264,40 @@ try {
     const current = (await card.locator('.reference-index__current').innerText()).trim()
     if (!current.includes('USD')) fail(currencyLabel, `übernommen als „${current}“`)
     await openChart()
-    const note = (await page.locator('.value-chart__note').innerText()).trim()
-    if (!note.includes('notiert in USD')) fail(currencyLabel, `Hinweis „${note}“`)
+    await choosePeriod('Max')
+    const note = page.locator('.value-chart__note')
+    if (await note.count()) fail(currencyLabel, `Hinweis „${await note.innerText()}“`)
+    const { reference } = await linesById()
+    const expected = await convertedCloses('US9229087690')
+    const drawn = reference.points.at(-1).y / reference.points[0].y
+    const wanted = expected.at(-1).close / expected[0].close
+    if (Math.abs(drawn - wanted) > 1e-6)
+      fail(currencyLabel, `Linie ändert sich um ${drawn} statt ${wanted}`)
+    if (imageDir) await screenshotChart('reference-index-currency.png')
+
+    const since = expected[30].date
+    await withholdRates(since)
+    await reopenChart()
+    const partial = (await note.innerText()).trim()
+    if (!partial.includes('gibt es Wechselkurse nur von'))
+      fail(currencyLabel, `Hinweis bei kurzer Reihe: „${partial}“`)
+    const cutStart = new Date((await linesById()).reference.points[0].x)
+    if (Math.abs(cutStart - Date.parse(since)) > 3 * 86_400_000)
+      fail(currencyLabel, `Linie beginnt am ${cutStart.toISOString()} statt um ${since}`)
+    if (imageDir) await screenshotChart('reference-index-partial.png')
+    await page.unrouteAll({ behavior: 'wait' })
+
+    await withholdRates(null)
+    await reopenChart()
+    const missing = (await note.innerText()).trim()
+    if (!missing.includes('notiert in USD')) fail(currencyLabel, `Hinweis „${missing}“`)
     const lines = await linesById()
-    if (lines.reference) fail(currencyLabel, 'Vergleichslinie trotz anderer Währung')
+    if (lines.reference) fail(currencyLabel, 'Vergleichslinie ohne Wechselkurse')
     if (await legendShown()) fail(currencyLabel, 'Legende ohne Vergleichslinie')
     if (!lines.backtest) fail(currencyLabel, 'Depotlinie fehlt')
-    if (passed(currencyLabel)) console.log(`OK  ${currencyLabel}: ${note}`)
-    if (imageDir) await screenshotChart('reference-index-currency.png')
+    await page.unrouteAll({ behavior: 'wait' })
+    if (passed(currencyLabel))
+      console.log(`OK  ${currencyLabel}: Linie Faktor ${drawn.toFixed(4)}; ohne Kurse: ${missing}`)
   } catch (error) {
     fail(currencyLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
@@ -434,13 +506,61 @@ try {
   } catch (error) {
     fail(holdingLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
+
+  // 9 · Rückblick eines gemischten Depots.
+  const mixedLabel = 'Rückblick mit USD'
+  try {
+    await page.goto(`${origin}/#/settings?tab=backup`)
+    await page.reload()
+    await page.locator('.backup input[type="file"]').setInputFiles(fileURLToPath(backupPath))
+    await page.getByRole('button', { name: 'Jetzt ersetzen' }).click()
+    await page.locator('.ux-confirm__confirm').click()
+    await page.waitForLoadState('networkidle')
+    await reopenChart()
+    await page.waitForFunction(() => !document.querySelector('.dashboard__history-note'))
+
+    const { positions } = JSON.parse(readFileSync(backupPath, 'utf8')).portfolio
+    const totals = new Map()
+    for (const { isin, units } of positions.filter((entry) => entry.group !== 'cash')) {
+      const prices = await readStockInfo(`/quote/${isin}/daily?period=max`)
+      const quote = await readStockInfo(`/quote/${isin}`)
+      const closes = quote.currency === 'USD' ? await convertedCloses(isin) : prices
+      for (const { date, close } of closes)
+        totals.set(date, (totals.get(date) ?? 0) + units * close)
+    }
+    const cash = positions.find((entry) => entry.group === 'cash').units
+    const wanted = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b))
+    const drawn = (await linesById()).backtest?.points ?? []
+    if (drawn.length !== wanted.length)
+      fail(mixedLabel, `${drawn.length} statt ${wanted.length} Punkte`)
+    for (const index of [0, Math.floor(wanted.length / 2), wanted.length - 1]) {
+      const expected = wanted[index][1] + cash
+      if (Math.abs((drawn[index]?.y ?? 0) - expected) > 0.01)
+        fail(mixedLabel, `${wanted[index][0]}: ${drawn[index]?.y} statt ${expected}`)
+    }
+    if (imageDir) await screenshotChart('value-history-mixed.png')
+
+    await withholdRates(null)
+    await page.goto(`${origin}/#/`)
+    await page.reload()
+    const reason = page.locator('.dashboard__history-note')
+    await reason.waitFor({ timeout: 30000 })
+    const text = (await reason.innerText()).trim()
+    if (!text.includes('USD/EUR')) fail(mixedLabel, `Grund ohne Währungspaar: „${text}“`)
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'value-history-no-rates.png') })
+    await page.unrouteAll({ behavior: 'wait' })
+    if (passed(mixedLabel))
+      console.log(`OK  ${mixedLabel}: ${drawn.length} Tage umgerechnet; ohne Kurse: ${text}`)
+  } catch (error) {
+    fail(mixedLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
 } catch (error) {
   fail('Ablauf', String(error.message).split('\n')[0])
 } finally {
   await browser.close()
 }
 
-// 9 · Nur Anfragen an StockPortfolio.
+// 10 · Nur Anfragen an StockPortfolio.
 const requestLabel = 'Anfragen des Browsers'
 for (const entry of foreignRequests) fail(requestLabel, `nicht an StockPortfolio: ${entry}`)
 if (passed(requestLabel)) console.log(`OK  ${requestLabel}: nur ${origin}`)

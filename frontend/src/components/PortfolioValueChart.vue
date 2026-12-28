@@ -12,6 +12,7 @@ import {
 import { toChartPoints, useChartFormats } from '@/composables/useChartFormats'
 import type { ChartReference } from '@/composables/useReferenceIndex'
 import { changeFrom } from '@/domain/chart'
+import type { RateCut } from '@/domain/fxHistory'
 import { money, percentSigned, shortDate } from '@/domain/formatters'
 import { referenceLine, withinDays } from '@/domain/portfolioHistory'
 import type { HistoryPoint } from '@/domain/sparkline'
@@ -34,6 +35,8 @@ const props = defineProps<{
   currency?: string
   /** Gerechnet aus heutigem Bestand und alten Kursen. */
   backtest: HistoryPoint[]
+  /** Zeitraum, auf den fehlende Wechselkurse den Rückblick kürzen. */
+  backtestCut?: RateCut | null
   /** Tatsächlich festgehaltene Tageswerte. */
   snapshots: HistoryPoint[]
   /** Ab wann die Angabe echt ist, ISO-Datum. */
@@ -42,7 +45,7 @@ const props = defineProps<{
   loading?: boolean
   /** Referenzindex mit Verlauf in Depotwährung; fehlt er, gibt es keine Vergleichslinie. */
   reference?: ChartReference | null
-  /** Warum keine Vergleichslinie entsteht, etwa wegen einer anderen Währung. */
+  /** Warum keine Vergleichslinie entsteht, etwa weil Wechselkurse fehlen. */
   referenceNote?: string | null
 }>()
 
@@ -112,15 +115,36 @@ const shownReference = computed(() =>
 /**
  * Hinweis statt Vergleichslinie.
  *
- * Neben dem Grund von außen (Währung, kein Verlauf) gibt es einen, den nur
- * das Diagramm kennt: Der Index hat einen Verlauf, aber keinen im gezeigten
- * Zeitraum.
+ * Neben dem Grund von außen (Wechselkurse, kein Verlauf) gibt es zwei, die nur
+ * das Diagramm kennt: Der Index hat keinen Verlauf im gezeigten Zeitraum, oder
+ * dort fehlen für einen Teil die Wechselkurse.
  */
 const referenceHint = computed(() => {
   if (props.referenceNote) return props.referenceNote
-  if (props.reference && props.reference.points.length > 0 && shownReference.value.length === 0)
-    return t('referenceIndex.noOverlap', { name: props.reference.name })
-  return null
+  if (!props.reference || props.reference.points.length === 0 || axisPoints.value.length === 0)
+    return null
+  const { name, points, cut } = props.reference
+  const missesStart = !!cut?.from && cut.from > axisPoints.value[0]!.date
+  const missesEnd = !!cut?.to && cut.to < axisPoints.value.at(-1)!.date
+  if (missesStart || missesEnd)
+    return t('referenceIndex.partialRates', {
+      name,
+      from: shortDate(points[0]!.date),
+      to: shortDate(points.at(-1)!.date),
+    })
+  return shownReference.value.length === 0 ? t('referenceIndex.noOverlap', { name }) : null
+})
+
+/** Kürzen fehlende Wechselkurse den Rückblick im gezeigten Zeitraum? */
+const backtestHint = computed(() => {
+  const { backtest, backtestCut: cut } = props
+  if (!cut || onlyMeasured.value || backtest.length === 0) return null
+  const startsAtCut = !!cut.from && shownBacktest.value[0]?.date === cut.from
+  if (!startsAtCut && !cut.to) return null
+  return t('valueHistory.partialRates', {
+    from: shortDate(backtest[0]!.date),
+    to: shortDate(backtest.at(-1)!.date),
+  })
 })
 
 /**
@@ -270,6 +294,7 @@ const chartLabel = computed(() =>
       :empty-text="loading ? t('status.quotesLoading') : t('valueHistory.empty')"
     />
 
+    <p v-if="backtestHint" class="value-chart__note">{{ backtestHint }}</p>
     <p v-if="referenceHint" class="value-chart__note">{{ referenceHint }}</p>
 
     <p class="value-chart__caption">{{ caption }}</p>

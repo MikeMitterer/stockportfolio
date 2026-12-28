@@ -49,7 +49,9 @@ export function useDashboardValueHistory(options: {
 
   const {
     inputs: backtestInputs,
-    needsHistoricalFx,
+    cut: backtestCut,
+    fxProblem,
+    fxLoading: historicalFxLoading,
     completeValuation,
     loadHistories,
   } = usePortfolioBacktest(client, result)
@@ -87,7 +89,7 @@ export function useDashboardValueHistory(options: {
 
   // Der Tageswert wird festgehalten, sobald die Kurse stehen — einmal je Tag.
   watch(
-    () => [result.value, fxLoading()],
+    () => [result.value, fxLoading(), historicalFxLoading.value],
     () => {
       valueHistory.computeBacktest(backtestInputs.value)
       void recordCurrentValue()
@@ -98,5 +100,5 @@ export function useDashboardValueHistory(options: {
     if (ready.value) void load()
   })
 
-  return { valueHistory, trendPoints, loading, needsHistoricalFx, load }
+  return { valueHistory, trendPoints, loading, backtestCut, fxProblem, load }
 }
