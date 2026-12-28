@@ -10,6 +10,7 @@ import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NRadio, NRadioGroup, NSpace, NSwitch } from 'naive-ui'
 import SliderField from '@/components/SliderField.vue'
+import { useStrategyNames } from '@/composables/useStrategyNames'
 import { defaultWithdrawal } from '@/stores/settings'
 import type { WithdrawalSelection, WithdrawalSettings } from '@/types/portfolio'
 
@@ -20,6 +21,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { markedName } = useStrategyNames(() => props.settings.preferredStrategy)
 
 // NSwitch ist ein div mit role="switch"; der Text benennt ihn über die Kennung (T-167).
 const inflationLabelId = useId()
@@ -63,8 +65,8 @@ const dynamicChanged = computed(() => {
         <!-- Einzelne Optionen brechen um; eine Knopfgruppe ragte auf dem Telefon hinaus. -->
         <NSpace>
           <NRadio value="compare">{{ t('withdrawal.strategyCompare') }}</NRadio>
-          <NRadio value="fixed">{{ t('withdrawal.strategyFixed') }}</NRadio>
-          <NRadio value="dynamic">{{ t('withdrawal.strategyDynamic') }}</NRadio>
+          <NRadio value="fixed">{{ markedName('fixed') }}</NRadio>
+          <NRadio value="dynamic">{{ markedName('dynamic') }}</NRadio>
         </NSpace>
       </NRadioGroup>
     </div>

@@ -266,6 +266,8 @@ export interface WithdrawalSettings extends WithdrawalRules {
   dividendPercent: number | null
   /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
   baseAmount: number | null
+  /** Strategie, nach der wirklich entnommen wird; `null` heißt: keine festgelegt (T-193). */
+  preferredStrategy: WithdrawalStrategyKey | null
   /** Gezeigte Strategie oder der Vergleich beider. */
   strategy: WithdrawalSelection
   /** Durchgespieltes Endalter; `null` heißt: Lebenserwartung aus den Einstellungen. */

@@ -307,6 +307,7 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         indexBasis: { isin: null, symbol: '^GDAXI', name: 'DAX', currency: 'EUR' },
         dividendPercent: 0,
         baseAmount: 500_000,
+        preferredStrategy: 'fixed' as const,
         strategy: 'dynamic' as const,
         ratePercent: 3.5,
         inflationAdjusted: false,

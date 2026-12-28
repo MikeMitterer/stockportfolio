@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * „Dieses Jahr“ auf der Entnahmeseite (T-188): der mögliche Betrag nach beiden
- * Strategien, darunter der Entnahmeplan Jahr für Jahr.
+ * „Dieses Jahr“ auf der Entnahmeseite (T-188): der mögliche Betrag je
+ * Strategie, darunter der Entnahmeplan Jahr für Jahr. Ist eine Strategie
+ * bevorzugt, steht nur sie da; die andere lässt sich einblenden (T-193).
  *
  * Braucht weder Lebensdaten noch eine Renditebasis: Gerechnet wird mit den
  * tatsächlichen Depotwerten, nicht mit einer Simulation.
@@ -12,10 +13,11 @@ import { NAlert, NButton, NCard, NInputNumber } from 'naive-ui'
 import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import KpiCard from '@/components/KpiCard.vue'
+import { STRATEGIES, useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
 import { percent, percentSigned } from '@/domain/formatters'
 import type { RebalancingResult } from '@/domain/rebalancing'
-import type { WithdrawalSettings } from '@/types/portfolio'
+import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 const props = defineProps<{
   withdrawal: WithdrawalSettings
@@ -60,6 +62,27 @@ function confirmRemove(): void {
   removePlan()
 }
 
+const preferred = computed(() => props.withdrawal.preferredStrategy)
+const { strategyName, markedName } = useStrategyNames(() => preferred.value)
+
+const showsOther = ref(false)
+
+/** Gezeigte Strategien, die bevorzugte zuerst; ohne Vorliebe beide. */
+const strategies = computed<WithdrawalStrategyKey[]>(() => {
+  const first = preferred.value
+  if (!first) return STRATEGIES
+  return showsOther.value ? [first, ...STRATEGIES.filter((key) => key !== first)] : [first]
+})
+
+const showsDynamic = computed(() => strategies.value.includes('dynamic'))
+
+/** Der Vermerk „bevorzugt“ hilft erst neben der anderen Strategie. */
+const columnName = (strategy: WithdrawalStrategyKey) =>
+  strategies.value.length > 1 ? markedName(strategy) : strategyName(strategy)
+
+const amountText = (amount: number | null) =>
+  amount === null ? t('withdrawal.unknown') : props.formatMoney(amount)
+
 /** Neueste Jahre zuerst; das laufende ist das, was man sucht. */
 const rows = computed(() => [...years.value].reverse())
 
@@ -69,7 +92,7 @@ const perMonth = (amount: number) =>
 /** Was den Betrag von Dynamic Spending bestimmt hat, mit dem Betrag ohne Grenze. */
 const limitNote = computed(() => {
   const year = current.value
-  if (!year || year.value === null) return ''
+  if (!year || year.value === null || !showsDynamic.value) return ''
   const target = props.formatMoney((year.value * rules.value.dynamicRatePercent) / 100)
   if (year.limit === 'value')
     return t('withdrawal.limitValue', { value: props.formatMoney(year.value) })
@@ -119,15 +142,27 @@ const januaryNote = computed(() => {
       ? t('withdrawal.planOther', { name: ownerName.value })
       : t('withdrawal.planOrphan')
   if (openReason.value === 'loading') return t('withdrawal.januaryLoading', { year: currentYear })
-  if (openReason.value === 'missing') return t('withdrawal.januaryMissing', { year: currentYear })
+  if (openReason.value === 'missing')
+    return t(showsDynamic.value ? 'withdrawal.januaryMissing' : 'withdrawal.januaryMissingFixed', {
+      year: currentYear,
+    })
   return ''
 })
 
 /** Prozentangabe im Fließtext: Zahl und Zeichen brechen nicht auseinander. */
 const inlinePercent = (value: number) => percent(value).replace(' ', '\u00a0')
 
+/** Satz zu den Regeln der gezeigten Strategien. */
+const rulesKey = computed(() => {
+  const adjusted = rules.value.inflationAdjusted
+  if (strategies.value.length > 1)
+    return adjusted ? 'withdrawal.rulesAdjusted' : 'withdrawal.rulesFlat'
+  if (strategies.value[0] === 'dynamic') return 'withdrawal.rulesDynamic'
+  return adjusted ? 'withdrawal.rulesFixedAdjusted' : 'withdrawal.rulesFixedFlat'
+})
+
 const rulesLine = computed(() =>
-  t(rules.value.inflationAdjusted ? 'withdrawal.rulesAdjusted' : 'withdrawal.rulesFlat', {
+  t(rulesKey.value, {
     rate: inlinePercent(rules.value.ratePercent),
     dynamicRate: inlinePercent(rules.value.dynamicRatePercent),
     ceiling: inlinePercent(rules.value.ceilingPercent),
@@ -160,29 +195,33 @@ function setStartAmount(value: number | null): void {
       <template v-else>
         <div class="plan__kpis">
           <KpiCard
-            class="plan__fixed"
-            :label="t('withdrawal.strategyFixed')"
-            :value="formatMoney(current.fixed)"
-            :hint="perMonth(current.fixed)"
-          />
-          <KpiCard
-            class="plan__dynamic"
-            :label="t('withdrawal.strategyDynamic')"
-            :value="
-              current.dynamic === null ? t('withdrawal.unknown') : formatMoney(current.dynamic)
-            "
-            :hint="current.dynamic === null ? undefined : perMonth(current.dynamic)"
+            v-for="strategy in strategies"
+            :key="strategy"
+            :class="`plan__${strategy}`"
+            :label="columnName(strategy)"
+            :value="amountText(current[strategy])"
+            :hint="current[strategy] === null ? undefined : perMonth(current[strategy])"
           />
           <KpiCard
             class="plan__value"
             :label="t('withdrawal.valueBefore')"
-            :value="current.value === null ? t('withdrawal.unknown') : formatMoney(current.value)"
+            :value="amountText(current.value)"
             :hint="valueHint"
           />
         </div>
         <p v-if="januaryNote" class="plan__note plan__missing">{{ januaryNote }}</p>
         <p v-if="limitNote" class="plan__note plan__limit">{{ limitNote }}</p>
         <p class="plan__note plan__rules">{{ rulesLine }}</p>
+        <div v-if="preferred" class="plan__other">
+          <NButton
+            size="small"
+            secondary
+            :aria-expanded="showsOther"
+            @click="showsOther = !showsOther"
+          >
+            {{ showsOther ? t('withdrawal.hideOther') : t('withdrawal.showOther') }}
+          </NButton>
+        </div>
       </template>
     </NCard>
 
@@ -244,8 +283,9 @@ function setStartAmount(value: number | null): void {
             <tr>
               <th scope="col">{{ t('withdrawal.year') }}</th>
               <th scope="col">{{ t('withdrawal.valueBefore') }}</th>
-              <th scope="col">{{ t('withdrawal.strategyFixed') }}</th>
-              <th scope="col">{{ t('withdrawal.strategyDynamic') }}</th>
+              <th v-for="strategy in strategies" :key="strategy" scope="col">
+                {{ columnName(strategy) }}
+              </th>
               <th scope="col">{{ t('withdrawal.withdrawn') }}</th>
             </tr>
           </thead>
@@ -275,16 +315,15 @@ function setStartAmount(value: number | null): void {
                   </span>
                 </div>
               </td>
-              <td class="plan__cell-fixed tabular-nums" :data-label="t('withdrawal.strategyFixed')">
-                {{ formatMoney(row.fixed) }}
-              </td>
               <td
-                class="plan__cell-dynamic tabular-nums"
-                :data-label="t('withdrawal.strategyDynamic')"
+                v-for="strategy in strategies"
+                :key="strategy"
+                :class="['tabular-nums', `plan__cell-${strategy}`]"
+                :data-label="columnName(strategy)"
               >
                 <span>
-                  {{ row.dynamic === null ? t('withdrawal.unknown') : formatMoney(row.dynamic) }}
-                  <span v-if="row.limit" class="plan__limit-tag">
+                  {{ amountText(row[strategy]) }}
+                  <span v-if="strategy === 'dynamic' && row.limit" class="plan__limit-tag">
                     {{ t(limitTags[row.limit]) }}
                   </span>
                 </span>
@@ -309,7 +348,10 @@ function setStartAmount(value: number | null): void {
             </tr>
           </tbody>
         </table>
-        <p class="plan__note">{{ t('withdrawal.planHint') }}</p>
+        <p class="plan__note plan__hint">
+          {{ t(showsDynamic ? 'withdrawal.withdrawnHint' : 'withdrawal.withdrawnHintFixed') }}
+          {{ t('withdrawal.planHint') }}
+        </p>
         <NButton size="small" secondary @click="removing = true">
           {{ t('withdrawal.planRemove') }}
         </NButton>
@@ -341,7 +383,9 @@ function setStartAmount(value: number | null): void {
     grid-template-columns: 1fr;
 
     @include up(md) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: none;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
     }
   }
 
