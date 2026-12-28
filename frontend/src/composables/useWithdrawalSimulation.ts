@@ -9,7 +9,7 @@
  * Die Renditepfade hängen nur an Geschichte und Zeitraum, nicht an Quote oder
  * Inflation. Deshalb zwei Stufen: Wer die Quote ändert, bekommt dieselben
  * Pfade neu ausgewertet, statt neu gezogene — die Bänder bewegen sich dann
- * wegen der Quote, nicht wegen des Zufalls.
+ * wegen der Quote, nicht wegen des Zufalls. Neue Pfade zieht erst `redraw`.
  */
 import { computed, ref, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
@@ -32,7 +32,7 @@ import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfoli
 /** Zahl der Durchläufe: genug für ruhige Perzentile, schnell genug für jede Eingabe. */
 export const RUNS = 2000
 
-/** Fester Startwert — dieselben Eingaben ergeben dasselbe Bild. */
+/** Startwert der Ausgangsauslosung: Nach jedem Öffnen der Seite gilt dasselbe Bild. */
 const SEED = 177
 
 /** Was am Zeitraum fehlt oder nicht passt. */
@@ -117,9 +117,22 @@ export function useWithdrawalSimulation(
   const returnBasis = useWithdrawalBasis(withdrawal, adjust, client, baseCurrency)
   const { history } = returnBasis
 
+  /** Startwert der gezeigten Auslosung; nur für diesen Seitenaufruf. */
+  const seed = ref(SEED)
+
+  /** Zieht neue Durchläufe; alle Ergebnisse rechnen danach mit ihnen. */
+  function redraw(): void {
+    seed.value = Math.floor(Math.random() * 2 ** 32)
+  }
+
   const paths = computed(() => {
     if (!history.value || horizon.value <= 0) return []
-    return sampleReturnPaths(history.value.annualReturns, RUNS, horizon.value, seededRandom(SEED))
+    return sampleReturnPaths(
+      history.value.annualReturns,
+      RUNS,
+      horizon.value,
+      seededRandom(seed.value),
+    )
   })
 
   /** Rechenregel je Strategie mit den Annahmen der Seite. */
@@ -186,5 +199,6 @@ export function useWithdrawalSimulation(
     spread,
     course,
     courses,
+    redraw,
   }
 }

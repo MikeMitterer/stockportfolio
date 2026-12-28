@@ -917,6 +917,7 @@ export const en: MessageSchema = {
     coursePoor: 'Poor',
     courseMiddle: 'Middle',
     courseGood: 'Good',
+    courseRedraw: 'Draw again',
     courseChart: 'Market return, portfolio value and withdrawal per year',
     courseNote: '{strategy}: withdrawal between {low} and {high} per year.',
     courseCeiling: 'Ceiling at age {ages}.',

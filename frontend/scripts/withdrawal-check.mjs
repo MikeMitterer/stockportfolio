@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -32,6 +32,8 @@
 //      (Tastatur, Tooltip und Text), die Schwankung der Basis steht dabei, und
 //      das nicht modale Fenster der Annahmen steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
+//      „Neu auslosen“ ändert Verlauf, Kennzahlen und Bänder, eine Quote danach
+//      nur die Entnahme; nach dem Neuladen steht die erste Auslosung da.
 //      Karten und Fenstergruppen klappen mit der Tastatur zu, bleiben nach dem
 //      Neuladen zu, lassen die Datenbasis stehen und zeichnen ihre Diagramme
 //      nach dem Aufklappen in der aktuellen Breite.
@@ -607,6 +609,58 @@ try {
     fail(courseLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
+  // Durchläufe neu auslosen (T-205).
+  const redrawLabel = 'Neu auslosen'
+  try {
+    const drawing = async () => {
+      await page.waitForTimeout(600)
+      const paths = (selector) =>
+        page
+          .locator(selector)
+          .evaluateAll((all) => all.map((path) => path.getAttribute('d')).join())
+      const bars = page.locator('.course-chart__bar')
+      return {
+        bars: await bars.evaluateAll((all) => all.map((bar) => bar.outerHTML).join()),
+        course: await paths('.course-chart__line--withdrawal'),
+        value: await paths('.withdrawal__chart--value svg path'),
+        withdrawal: await paths('.withdrawal__chart--withdrawal svg path'),
+        figures: (await page.locator('.withdrawal-kpis').allInnerTexts()).join(),
+      }
+    }
+    const rate = page.locator('.strategy__rate input')
+    const first = await drawing()
+    const button = page.getByRole('button', { name: 'Neu auslosen', exact: true })
+    await button.focus()
+    await page.keyboard.press('Enter')
+    const second = await drawing()
+    for (const part of Object.keys(first))
+      if (!first[part] || first[part] === second[part])
+        fail(redrawLabel, `„${part}“ bleibt nach dem Auslosen gleich`)
+    if (imageDir)
+      await page
+        .locator('.withdrawal__course')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-redraw.png') })
+
+    await fillNumber(rate, '5')
+    const changed = await drawing()
+    if (changed.bars !== second.bars) fail(redrawLabel, 'geänderte Quote zieht neue Börsenjahre')
+    if (changed.course === second.course) fail(redrawLabel, 'geänderte Quote wirkt nicht')
+    await fillNumber(rate, '4')
+    await page.waitForTimeout(600)
+    await page.reload()
+    await page.locator('.course-chart__bar').first().waitFor({ timeout: 30000 })
+    const reloaded = await drawing()
+    for (const part of Object.keys(first))
+      if (reloaded[part] !== first[part])
+        fail(redrawLabel, `„${part}“ ist nach dem Neuladen nicht wie anfangs`)
+    if (passed(redrawLabel))
+      console.log(
+        `OK  ${redrawLabel}: alles neu, Quote ändert die Börse nicht, Neuladen wie anfangs`,
+      )
+  } catch (error) {
+    fail(redrawLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
   // Karten und Fenstergruppen klappen (T-203).
   const foldLabel = 'Ein- und Ausklappen'
   try {
@@ -1176,6 +1230,7 @@ try {
     for (const [query, heading, ready] of [
       ['', 'Possible withdrawal', '.plan__history'],
       ['?view=simulate', 'A single course', '.withdrawal__course'],
+      ['?view=simulate', 'Draw again', '.withdrawal__course-notes'],
       ['?view=simulate', 'Simulation', '.withdrawal__floor-reason'],
     ]) {
       await english.page.goto(`${origin}/#/withdrawal${query}`)

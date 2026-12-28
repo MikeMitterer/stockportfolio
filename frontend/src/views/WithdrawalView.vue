@@ -260,6 +260,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
               :rules="withdrawal"
               :currency="baseCurrency"
               :format-money="formatMoney"
+              @redraw="simulation.redraw"
             />
           </CollapsibleSection>
         </NCard>
