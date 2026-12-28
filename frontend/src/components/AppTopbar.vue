@@ -184,6 +184,7 @@ const isActive = (name: string): boolean => route.name === name
       <UxRefreshButton
         :label="t('actions.refresh')"
         :busy="refreshing"
+        icon-only
         @refresh="emit('refresh')"
       />
       <NDropdown
@@ -234,14 +235,6 @@ const isActive = (name: string): boolean => route.name === name
  * ausgeschriebene Rebalancing. Die Wortmarke kehrt ab md zurück.
  */
 .portfolio-topbar {
-  /*
-   * Nur das Symbol, in jeder Breite (T-196). Bietet `UxRefreshButton` das
-   * selbst an, entfällt die Regel.
-   */
-  :deep(.ux-refresh__label) {
-    display: none;
-  }
-
   @include below(sm) {
     :deep(.ux-topbar__inner) {
       gap: var(--space-2);

@@ -2,7 +2,8 @@
 //   1. Für Admins und normale Konten überdeckt sich auf Deutsch und Englisch
 //      von 390 bis 1440 px nichts, und nichts ragt über den Rand.
 //      „Aktualisieren“ und Konto zeigen überall nur ihr Symbol; Tooltip und
-//      Name für Hilfstechnik nennen Aufgabe und Konto (T-196).
+//      Name für Hilfstechnik nennen Aufgabe und Konto (T-196). Das Symbol
+//      sitzt im Knopf mittig (T-199).
 //   2. Die Symbole von Konto und „Aktualisieren“ haben in jedem Theme genug
 //      Kontrast zur Leiste (4,5:1).
 //   3. Das Kontomenü nennt das Konto, auch mit langem Namen ganz, bleibt in
@@ -185,6 +186,7 @@ try {
     await check(`Kopfzeile ${variantRole} ${locale}`, async (label) => {
       role = variantRole
       await reloadWith({ locale })
+      const iconGaps = new Set()
       for (const width of widths) {
         await page.setViewportSize({ width, height })
         await page.waitForTimeout(150)
@@ -204,11 +206,17 @@ try {
           if (part.right > width) fail(label, `${width} px: „${part.name}“ ragt über den Rand`)
         })
         const buttons = await page.locator('.ux-topbar__actions button').evaluateAll((elements) =>
-          elements.map((element) => ({
-            text: element.innerText.trim(),
-            title: element.title,
-            name: element.getAttribute('aria-label'),
-          })),
+          elements.map((element) => {
+            const box = element.getBoundingClientRect()
+            const icon = element.querySelector('svg').getBoundingClientRect()
+            return {
+              text: element.innerText.trim(),
+              title: element.title,
+              name: element.getAttribute('aria-label'),
+              left: icon.left - box.left,
+              right: box.right - icon.right,
+            }
+          }),
         )
         const [refreshTitle, accountTitle] = buttonTitles[locale]
         for (const [index, title] of [refreshTitle, accountTitle].entries()) {
@@ -216,6 +224,10 @@ try {
           if (button.text) fail(label, `${width} px: Knopf zeigt „${button.text}“`)
           if (button.title !== title || button.name !== title)
             fail(label, `${width} px: Tooltip „${button.title}“, Name „${button.name}“`)
+          const gaps = `${button.left.toFixed(1)}/${button.right.toFixed(1)}`
+          if (Math.abs(button.left - button.right) > 0.5)
+            fail(label, `${width} px: Symbol von „${title}“ nicht mittig, links/rechts ${gaps} px`)
+          iconGaps.add(gaps)
         }
         if (imageDir) {
           await page
@@ -223,7 +235,7 @@ try {
             .screenshot({ path: resolve(imageDir, `topbar-${variantRole}-${locale}-${width}.png`) })
         }
       }
-      return `${widths.join(', ')} px`
+      return `${widths.join(', ')} px; Symbolabstand links/rechts ${[...iconGaps].join(', ')} px`
     })
   }
   await page.unroute('**/api/auth/session')
