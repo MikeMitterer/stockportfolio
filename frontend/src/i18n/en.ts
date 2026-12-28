@@ -1035,9 +1035,14 @@ export const en: MessageSchema = {
     conversionNote: 'Converted from {currency} to {base} at month-end exchange rates.',
     conversionShortened:
       'Prices are available from {from} to {to}; those without an exchange rate are left out.',
-    substituteNote:
-      'Until {until}, {substitute} stands in for the euro, which has only existed since 1999.',
-    substituteOthers: 'Investors from other euro countries had different results in that period.',
+    beforeEuro:
+      'The euro did not exist before 1999; until then the exchange rates of the {currency} apply.',
+    predecessorCurrency: { DEM: 'German mark' },
+    ownCurrencyNote: 'Calculated with the returns in {currency}, without exchange rates.',
+    convertBasis: 'Convert to {base}',
+    convertBasisOn:
+      'If exchange rates are available, the returns also include how {currency} has moved against {base}.',
+    convertBasisOff: 'Only the returns in {currency} count. Exchange rates are left out.',
     historyGapsConverted:
       'A price or an exchange rate is missing for {count} month. The simulation does not draw twelve-month periods that start or end there. | Prices or exchange rates are missing for {count} months. The simulation does not draw twelve-month periods that start or end there.',
     currencyNote:

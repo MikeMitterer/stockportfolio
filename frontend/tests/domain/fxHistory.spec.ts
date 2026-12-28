@@ -56,8 +56,8 @@ describe('Umrechnung der Kurshistorie', () => {
       ],
     )
     const used = (from: string) => describeConversion(fx, { from, to: '2026-12-28' }, closes)
-    expect(used('1998-12-30').substitute).toEqual({ currency: 'DEM', until: '1998-12-30' })
-    expect(used('1999-01-29').substitute).toBeNull()
+    expect(used('1998-12-30').substituteCurrency).toBe('DEM')
+    expect(used('1999-01-29').substituteCurrency).toBeNull()
   })
 })
 

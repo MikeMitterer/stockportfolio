@@ -212,13 +212,20 @@ describe('Renditebasis der Simulation', () => {
     expect(simulation.history.value?.from).toBe(rates[0]!.date)
     expect(simulation.conversion.value).toEqual({
       currency: 'USD',
-      substitute: { currency: 'DEM', until: '1998-12-31' },
+      substituteCurrency: 'DEM',
       priceSpan: { from: prices[0]!.date, to: prices.at(-1)!.date },
     })
     expect(simulation.unconverted.value).toBeNull()
 
     adjust({ dividendPercent: 2 })
     expect(simulation.spread.value?.worst).toBeCloseTo(1.1 * 0.95 - 1 + 0.02, 5)
+
+    // Abgeschaltet zählt der Index selbst, mit seiner ganzen Geschichte (T-209).
+    adjust({ dividendPercent: 0, convertBasis: false })
+    expect(simulation.spread.value?.worst).toBeCloseTo(0.1, 5)
+    expect(simulation.history.value?.from).toBe(prices[0]!.date)
+    expect(simulation.conversion.value).toBeNull()
+    expect(simulation.unconverted.value).toBeNull()
   })
 
   it('rechnet ohne Wechselkurse mit den Renditen der Kurswährung und sagt es', async () => {
