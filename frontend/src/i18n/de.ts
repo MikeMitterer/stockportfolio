@@ -506,7 +506,7 @@ export const de = {
     sectionLabel: 'Bereich der Einstellungen',
     tabs: {
       calc: 'Berechnung',
-      life: 'Lebensdaten',
+      life: 'Entnahme',
       theme: 'Theme',
       language: 'Sprache',
       links: 'Links',
@@ -875,6 +875,11 @@ export const de = {
     rulesFlat:
       'Gerechnet mit: x%-Strategie {rate}, jedes Jahr derselbe Betrag; Dynamic Spending {dynamicRate}, höchstens +{ceiling} und −{floor}; Inflation {inflation}.',
     planHeading: 'Entnahmeplan',
+    rulesFixedAdjusted:
+      'Gerechnet mit: x%-Strategie {rate}, jährlich an die Inflation angepasst; Inflation {inflation}.',
+    rulesFixedFlat: 'Gerechnet mit: x%-Strategie {rate}, jedes Jahr derselbe Betrag.',
+    rulesDynamic:
+      'Gerechnet mit: Dynamic Spending {dynamicRate}, höchstens +{ceiling} und −{floor}; Inflation {inflation}.',
     planMissing:
       'Noch kein Plan: Der Betrag oben gilt, als begänne die Entnahme heute. Ein Plan merkt sich Startjahr, Startbetrag und Regeln; ab dem zweiten Jahr rechnet er mit Inflation und Grenzen weiter.',
     planCreate: 'Plan mit heutigem Depotwert beginnen',
@@ -952,6 +957,14 @@ export const de = {
     basisMissing: 'Wähle ein Wertpapier, dessen Kurshistorie die Simulation verwenden soll.',
     catalogueFailed: 'Die Liste der Assets ließ sich nicht laden: {reason}',
     strategy: 'Strategie',
+    preferredHeading: 'Entnahmestrategie',
+    preferred: 'Bevorzugte Strategie',
+    preferredNone: 'Keine festgelegt',
+    preferredHint:
+      'Auf der Seite „Entnahme“ zeigt „Dieses Jahr“ dann nur diese Strategie; die andere lässt sich einblenden. „Durchspielen“ kann weiterhin beide zeigen.',
+    preferredName: '{strategy} · bevorzugt',
+    showOther: 'Andere Strategie anzeigen',
+    hideOther: 'Andere Strategie ausblenden',
     strategyCompare: 'Vergleich',
     strategyFixed: 'x%-Strategie',
     strategyDynamic: 'Vanguard Dynamic Spending',

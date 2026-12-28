@@ -27,6 +27,7 @@ import WithdrawalStrategyFields from '@/components/WithdrawalStrategyFields.vue'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import { usePortfolioCurrency } from '@/composables/usePortfolioCurrency'
 import { usePortfolioValuation } from '@/composables/usePortfolioValuation'
+import { useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalSettings } from '@/composables/useWithdrawalSettings'
 import { RUNS, useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
 import { integer, shortDate } from '@/domain/formatters'
@@ -159,14 +160,12 @@ const currencyNote = computed(() => {
   })
 })
 
-function strategyLabel(strategy: WithdrawalStrategyKey): string {
-  return strategy === 'fixed' ? t('withdrawal.strategyFixed') : t('withdrawal.strategyDynamic')
-}
+const { strategyName, markedName } = useStrategyNames(() => withdrawal.value.preferredStrategy)
 
 const valueSeries = computed<BandSeries[]>(() =>
   outcomes.value.map(({ strategy, outcome }) => ({
     key: strategy,
-    label: strategyLabel(strategy),
+    label: strategyName(strategy),
     tone: STRATEGY_TONES[strategy],
     points: outcome.years.map((year) => ({ age: year.age, band: year.value })),
   })),
@@ -175,7 +174,7 @@ const valueSeries = computed<BandSeries[]>(() =>
 const withdrawalSeries = computed<BandSeries[]>(() =>
   outcomes.value.map(({ strategy, outcome }) => ({
     key: strategy,
-    label: strategyLabel(strategy),
+    label: strategyName(strategy),
     tone: STRATEGY_TONES[strategy],
     points: outcome.years.flatMap((year) =>
       year.withdrawal ? [{ age: year.age, band: year.withdrawal }] : [],
@@ -186,7 +185,7 @@ const withdrawalSeries = computed<BandSeries[]>(() =>
 const courseSeries = computed<CourseSeries[]>(() =>
   courses.value.map(({ strategy, years }) => ({
     key: strategy,
-    label: strategyLabel(strategy),
+    label: strategyName(strategy),
     tone: STRATEGY_TONES[strategy],
     years,
   })),
@@ -258,7 +257,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
             :class="`withdrawal__kpis--${strategy}`"
             :outcome="outcome"
             :format-money="formatMoney"
-            :heading="outcomes.length > 1 ? strategyLabel(strategy) : undefined"
+            :heading="outcomes.length > 1 ? markedName(strategy) : undefined"
           />
 
           <p class="withdrawal__basis-line">{{ basisLine }}</p>

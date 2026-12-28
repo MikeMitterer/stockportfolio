@@ -305,6 +305,7 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
       withdrawal: {
         basis: { isin: 'IE00BK5BQT80', symbol: 'VWCE.DE', name: 'FTSE All-World', currency: 'EUR' },
         baseAmount: 500_000,
+        preferredStrategy: 'fixed' as const,
         strategy: 'dynamic' as const,
         ratePercent: 3.5,
         inflationAdjusted: false,

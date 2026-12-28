@@ -382,8 +382,8 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   und `rebalancing-switch-check.mjs` (T-163, T-164: Schalter „Rebalancing“ je
   Position; bei Cash ohne Zutun aus, im Dialog wie in der Anzeige; aus zeigt ↔
   und neutrales Delta in Tabelle, Gruppenkopf, Plan und Karte) und
-  `withdrawal-check.mjs` (T-177, T-178, T-188: Seite „Entnahme“ mit Lebensdaten,
-  Basisbetrag, Renditebasis, x%-Strategie, Vanguard Dynamic Spending und
+  `withdrawal-check.mjs` (T-177, T-178, T-188, T-193: Seite „Entnahme“ mit Lebensdaten,
+  bevorzugter Strategie, Basisbetrag, Renditebasis, x%-Strategie, Vanguard Dynamic Spending und
   Vergleich in Banddiagrammen, einzelnem Verlauf und Entnahmeplan; braucht
   `--demo-accounts` ohne `--demo-details`) und
   `confirm-dialog-check.mjs` (T-173: Rückfragen vor dem Löschen und

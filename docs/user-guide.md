@@ -258,6 +258,12 @@ Oben steht der mögliche Betrag nach beiden Strategien, dazu der Depotwert vor
 der Entnahme und ob bei Dynamic Spending eine Grenze greift. Ohne Plan gilt
 der Betrag, als begänne die Entnahme heute.
 
+Hast du dich für eine Strategie entschieden, lege sie unter _Einstellungen →
+Entnahme_ als bevorzugte fest. Dann zeigen Betrag und Tabelle nur noch sie;
+_Andere Strategie anzeigen_ blendet die zweite ein, bis du die Seite
+verlässt. _Durchspielen_ kann weiterhin beide zeigen und kennzeichnet die
+bevorzugte.
+
 Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 
 - **Startjahr und Startbetrag:** Der Startbetrag ist der Depotwert vor der
@@ -294,7 +300,7 @@ Jede Änderung wirkt sofort auf das Ergebnis daneben. _Annahmen ausblenden_
 gibt dem Ergebnis die volle Breite. Die Seite ist für Tablet und Desktop
 gedacht; am Telefon liegt das Fenster über dem Ergebnis und ist anfangs zu.
 Gerechnet wird ab deinem heutigen Alter bis zur Lebenserwartung, die
-du unter _Einstellungen → Lebensdaten_ einträgst: Geburtsdatum und
+du unter _Einstellungen → Entnahme_ einträgst: Geburtsdatum und
 Lebenserwartung im 90. Perzentil, also das Alter, das nur jede zehnte Person
 deines Jahrgangs erreicht. Fehlt eine der beiden Angaben, nennt die Seite sie
 und führt mit einem Knopf zu den Einstellungen.

@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-193).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -7,7 +7,7 @@
 //      als Vorschlag gibt. Lebensdaten und Renditebasis aus einem früheren
 //      Lauf werden geleert.
 //   2. Ohne Lebensdaten nennt die Seite beide fehlenden Angaben und führt mit
-//      einem Knopf zu Einstellungen → Lebensdaten.
+//      einem Knopf zu Einstellungen → Entnahme.
 //   3. Dort werden Geburtsdatum und Lebenserwartung eingetragen; sie stehen
 //      nach dem Neuladen und in einem zweiten, frisch angemeldeten Browser
 //      noch da.
@@ -35,7 +35,10 @@
 //      nach einer abweichenden Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
 //      übernommen werden. Ohne Aufzeichnung rechnet er den Januarwert aus den
 //      Kursen zurück, nennt die Herkunft und hält ihn fest; ohne Kurse bleibt
-//      er offen, und ein anderes Depot ändert ihn nicht. Zuletzt wird er
+//      er offen, und ein anderes Depot ändert ihn nicht. Eine in den
+//      Einstellungen bevorzugte Strategie steht nach dem Neuladen allein da,
+//      in Karte und Tabelle; die andere lässt sich ein- und ausblenden, und
+//      „Durchspielen“ kennzeichnet die bevorzugte. Zuletzt wird der Plan
 //      gelöscht.
 //  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
@@ -664,6 +667,47 @@ try {
       await page
         .locator('.withdrawal')
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan.png') })
+
+    // Bevorzugte Strategie: allein sichtbar, die andere auf Wunsch.
+    const prefer = async (name) => {
+      await page.goto(`${origin}/#/settings?tab=life`)
+      const card = page.locator('.preferred-strategy')
+      await card.locator('.n-radio', { hasText: name }).click()
+      await page.waitForLoadState('networkidle')
+      if (imageDir)
+        await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred-settings.png') })
+    }
+    const shownStrategies = async () => [
+      (await page.locator('.plan__fixed, .plan__dynamic').allInnerTexts()).length,
+      await page.locator('.plan__table thead th').count(),
+    ]
+    await prefer('Dynamic Spending')
+    await openCurrent()
+    await page.reload()
+    await page.locator('.plan__row').first().waitFor({ timeout: 20000 })
+    if (
+      (await shownStrategies()).join() !== '1,4' ||
+      !(await page.locator('.plan__dynamic').count())
+    )
+      fail(planLabel, `bevorzugte Strategie nicht allein: ${await shownStrategies()}`)
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred.png') })
+    await page.getByRole('button', { name: 'Andere Strategie anzeigen' }).click()
+    if ((await shownStrategies()).join() !== '2,5')
+      fail(planLabel, `andere Strategie nicht eingeblendet: ${await shownStrategies()}`)
+    if (!(await page.locator('.plan__dynamic').textContent()).includes('bevorzugt'))
+      fail(planLabel, 'Vermerk „bevorzugt“ fehlt in der Karte')
+    if (imageDir)
+      await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred-both.png') })
+    await page.getByRole('button', { name: 'Andere Strategie ausblenden' }).click()
+    if ((await shownStrategies()).join() !== '1,4') fail(planLabel, 'Ausblenden wirkt nicht')
+    await openWithdrawal()
+    const marked = page.locator('.withdrawal__kpis--dynamic', { hasText: 'bevorzugt' })
+    await marked.waitFor({ timeout: 30000 })
+    if (!(await page.locator('.withdrawal__kpis--fixed').count()))
+      fail(planLabel, '„Durchspielen“ zeigt nicht mehr beide Strategien')
+    if (imageDir)
+      await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred-simulate.png') })
+    await prefer('Keine festgelegt')
 
     // „Durchspielen“ verändert den Plan nicht.
     await openWithdrawal()
