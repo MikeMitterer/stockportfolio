@@ -1029,7 +1029,8 @@ export const en: MessageSchema = {
     conversionShortened:
       'Prices are available from {from} to {to}; those without an exchange rate are left out.',
     beforeEuro:
-      'The euro has only existed since 1999; for the years before, exchange rates of a predecessor currency apply ({currency}).',
+      'The euro did not exist before 1999; until then the exchange rates of the {currency} apply.',
+    predecessorCurrency: { DEM: 'German mark' },
     ownCurrencyNote: 'Calculated with the returns in {currency}, without exchange rates.',
     convertBasis: 'Convert to {base}',
     convertBasisOn: 'The returns also include how {currency} has moved against {base}.',

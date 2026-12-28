@@ -1128,7 +1128,10 @@ try {
     )
       fail(indexLabel, `verkürzter Zeitraum fehlt: „${suggested}“`)
     if (/[a-z]\.[A-Z]/.test(suggested)) fail(indexLabel, `Leerzeichen fehlt: „${suggested}“`)
-    if (!suggested.includes('erst seit 1999') || !suggested.includes('Deutsche Mark'))
+    if (
+      !suggested.includes('Vor 1999 gab es den Euro noch nicht') ||
+      !suggested.includes('der D-Mark')
+    )
       fail(indexLabel, `Zeit vor dem Euro wird nicht erklärt: „${suggested}“`)
     if ((await indexPage.locator('.withdrawal__result').innerText()).includes('DEM'))
       fail(indexLabel, 'Kürzel DEM steht noch da')

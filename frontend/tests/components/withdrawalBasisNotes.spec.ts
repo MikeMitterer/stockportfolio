@@ -33,8 +33,8 @@ function basisLine(locale: AppLocale, converts: boolean): string {
 
 describe('Währung der Renditebasis', () => {
   it.each<[AppLocale, string, string]>([
-    ['de', 'Deutsche Mark', 'Renditen in USD, ohne Wechselkurse'],
-    ['en', 'German Mark', 'returns in USD, without exchange rates'],
+    ['de', 'D-Mark', 'Renditen in USD, ohne Wechselkurse'],
+    ['en', 'German mark', 'returns in USD, without exchange rates'],
   ])('erklärt auf %s die Zeit vor dem Euro und die Wahl ohne Umrechnung', (locale, mark, own) => {
     const converted = basisLine(locale, true)
     expect(converted).toContain('1999')

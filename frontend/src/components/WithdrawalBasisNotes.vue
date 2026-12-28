@@ -28,11 +28,16 @@ const props = defineProps<{
   baseCurrency: string
 }>()
 
-const { t, locale } = useI18n()
+const { t, te } = useI18n()
 
-/** Ausgeschriebener Name; ein Kürzel wie DEM kennt nicht jeder. */
-const currencyName = (code: string) =>
-  new Intl.DisplayNames([locale.value], { type: 'currency' }).of(code) ?? code
+/**
+ * Ausgeschriebener Name aus dem Katalog; ein Kürzel wie DEM kennt nicht jeder.
+ * `Intl.DisplayNames` hilft nicht: Chrome führt abgelöste Währungen nicht.
+ */
+function predecessorName(code: string): string {
+  const key = `withdrawal.predecessorCurrency.${code}`
+  return te(key) ? t(key) : code
+}
 
 /** Sätze zur Datenbasis; als Liste, damit zwischen ihnen immer ein Leerzeichen steht. */
 const basisLine = computed(() => {
@@ -54,7 +59,7 @@ const basisLine = computed(() => {
       sentences.push(t('withdrawal.conversionShortened', { from, to: shortDate(priceSpan.to) }))
     }
     if (substituteCurrency) {
-      sentences.push(t('withdrawal.beforeEuro', { currency: currencyName(substituteCurrency) }))
+      sentences.push(t('withdrawal.beforeEuro', { currency: predecessorName(substituteCurrency) }))
     }
   }
   if (ownCurrency) {

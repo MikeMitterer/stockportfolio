@@ -1058,7 +1058,8 @@ export const de = {
     conversionShortened:
       'Kurse gibt es von {from} bis {to}; wo Wechselkurse fehlen, bleiben sie außen vor.',
     beforeEuro:
-      'Den Euro gibt es erst seit 1999; für die Jahre davor gelten die Wechselkurse einer Vorgängerwährung ({currency}).',
+      'Vor 1999 gab es den Euro noch nicht; bis dahin gelten die Wechselkurse der {currency}.',
+    predecessorCurrency: { DEM: 'D-Mark' },
     ownCurrencyNote: 'Gerechnet mit den Renditen in {currency}, ohne Wechselkurse.',
     convertBasis: 'In {base} umrechnen',
     convertBasisOn: 'Die Renditen enthalten auch, wie sich {currency} gegenüber {base} bewegt hat.',
