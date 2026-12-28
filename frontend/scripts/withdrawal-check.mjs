@@ -677,7 +677,6 @@ try {
     if (changed.bars !== second.bars) {
       const back = changed.bars === first.bars ? ', die Seite zeigt wieder die erste Auslosung' : ''
       fail(redrawLabel, `geänderte Quote ändert die Börsenjahre${back}`)
-      console.log(second.bars.slice(0, 600), '\n---\n', changed.bars.slice(0, 600))
     }
     if (changed.course === second.course) fail(redrawLabel, 'geänderte Quote wirkt nicht')
     await fillNumber(rate, '4')
