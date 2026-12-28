@@ -234,6 +234,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
               :key="strategy"
               :class="`withdrawal__kpis--${strategy}`"
               :outcome="outcome"
+              :flexible="strategy === 'dynamic'"
               :format-money="formatMoney"
               :heading="outcomes.length > 1 ? markedName(strategy) : undefined"
             />

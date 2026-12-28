@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-211).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -250,7 +250,7 @@ try {
 
   async function firstWithdrawal() {
     return (
-      await page.locator('.withdrawal__kpis--fixed .kpi').nth(1).locator('.kpi__value').innerText()
+      await page.locator('.withdrawal__kpis--fixed .kpi').first().locator('.kpi__value').innerText()
     ).trim()
   }
 
@@ -317,6 +317,10 @@ try {
     await birthInput.fill(birthDate)
     await birthInput.press('Enter')
     await fillNumber(expectancyInput, lifeExpectancy)
+    const advice = await page.locator('.life__expectancy').innerText()
+    for (const part of ['nicht mit der durchschnittlichen', 'jede zehnte Person'])
+      if (!advice.includes(part)) fail(lifeLabel, `Beschreibung ohne „${part}“`)
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-life.png') })
     if (!(await birthHint.innerText()).includes('Heute bist du'))
       fail(lifeLabel, 'Alter wird nicht genannt')
     await reloadLife()
@@ -382,11 +386,17 @@ try {
         .getAttribute('d')
       if (!area || !median) fail(basisLabel, `Diagramm ${chart}: Fläche oder Median fehlt`)
     }
-    // Die Beschriftung steht per CSS in Großbuchstaben; verglichen wird der Text.
-    const success =
-      (await page.locator('.withdrawal__kpis--fixed .kpi').first().textContent()) ?? ''
-    if (!success.includes('Reicht bis 95') || !/von 2\s000 Durchläufen/.test(success))
-      fail(basisLabel, `Kennzahl „${success.replace(/\s+/g, ' ')}“`)
+    // Zahl und Text bilden einen Satz, und beide nennen dieselbe Auszählung (T-211).
+    const success = (
+      await page.locator('.withdrawal__kpis--fixed .withdrawal-kpis__lead').innerText()
+    ).replace(/\s+/g, ' ')
+    const [, share, depleted] =
+      /^(\d+) % der Durchläufe reichen bis 95\. In (\S+(?: \d{3})?)(?: von| der) 2 000 Durchläufen? war das Geld vorher aufgebraucht\./.exec(
+        success,
+      ) ?? []
+    const missed = depleted === 'keinem' ? 0 : Number((depleted ?? '').replace(' ', ''))
+    if (Math.abs(100 - missed / 20 - Number(share)) > 0.51 || success.includes('ausgezahlt'))
+      fail(basisLabel, `Hauptaussage „${success}“`)
     if (passed(basisLabel)) console.log(`OK  ${basisLabel}: ${line}`)
 
     // Überschreiben gilt für die Rechnung, „Depotwert übernehmen“ stellt zurück.
@@ -467,12 +477,27 @@ try {
     const reset = page.getByRole('button', { name: 'Vorgaben wiederherstellen' })
     const figures = async (strategy) =>
       (
-        await page.locator(`.withdrawal__kpis--${strategy} .withdrawal-kpis__grid`).innerText()
-      ).replace(/\s+/g, ' ')
+        await page
+          .locator(`.withdrawal__kpis--${strategy}`)
+          .locator('.withdrawal-kpis__share, .withdrawal-kpis__grid')
+          .allInnerTexts()
+      )
+        .join(' ')
+        .replace(/\s+/g, ' ')
 
     await choose('Vergleich')
     if (await reset.isVisible()) await reset.click()
     await page.locator('.withdrawal__kpis--dynamic').waitFor({ timeout: 10000 })
+    for (const [strategy, sinks] of [
+      ['fixed', false],
+      ['dynamic', true],
+    ]) {
+      const lead = page.locator(`.withdrawal__kpis--${strategy} .withdrawal-kpis__lead`)
+      if (
+        (await lead.innerText()).includes('kann die Entnahme in schwachen Jahren sinken') !== sinks
+      )
+        fail(compareLabel, `${strategy}: Hinweis auf sinkende Entnahme falsch`)
+    }
     for (const chart of ['value', 'withdrawal']) {
       const root = page.locator(`.withdrawal__chart--${chart}`)
       for (const tone of ['primary', 'secondary'])
@@ -530,14 +555,14 @@ try {
     const age = page.locator('.withdrawal__end-age')
     const ageInput = age.locator('input')
     const success = async () =>
-      (await page.locator('.withdrawal__kpis--fixed .kpi').first().textContent()) ?? ''
+      await page.locator('.withdrawal__kpis--fixed .withdrawal-kpis__lead').innerText()
     await fillNumber(ageInput, '80')
-    if (!(await success()).includes('Reicht bis 80')) fail(courseLabel, 'Endalter 80 wirkt nicht')
+    if (!(await success()).includes('reichen bis 80')) fail(courseLabel, 'Endalter 80 wirkt nicht')
     if (!(await age.innerText()).includes(`laut Einstellungen: ${lifeExpectancy}`))
       fail(courseLabel, 'Lebenserwartung der Einstellungen wird nicht genannt')
     await age.getByRole('button', { name: 'Lebenserwartung übernehmen' }).click()
     await page.waitForTimeout(300)
-    if (!(await success()).includes(`Reicht bis ${lifeExpectancy}`))
+    if (!(await success()).includes(`reichen bis ${lifeExpectancy}`))
       fail(courseLabel, 'Lebenserwartung nicht wiederhergestellt')
 
     // Über den Namen gesucht: So findet ihn auch ein Screenreader.

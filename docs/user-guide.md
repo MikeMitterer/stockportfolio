@@ -320,7 +320,8 @@ gedacht; am Telefon liegt das Fenster über dem Ergebnis und ist anfangs zu.
 Gerechnet wird ab deinem heutigen Alter bis zur Lebenserwartung, die
 du unter _Einstellungen → Entnahme_ einträgst: Geburtsdatum und
 Lebenserwartung im 90. Perzentil, also das Alter, das nur jede zehnte Person
-deines Jahrgangs erreicht. Fehlt eine der beiden Angaben, nennt die Seite sie
+deines Jahrgangs erreicht. Der Durchschnitt eignet sich nicht: Rund die Hälfte
+der Menschen wird älter, und dann wäre das Geld zu früh aufgebraucht. Fehlt eine der beiden Angaben, nennt die Seite sie
 und führt mit einem Knopf zu den Einstellungen.
 
 Jeder Block des Ergebnisses ist eine eigene Karte, und das Fenster ist in
@@ -382,8 +383,9 @@ es nicht. Beim nächsten Öffnen der Seite gilt wieder die erste Auslosung.
 
 **Ergebnis:**
 
-- _Reicht bis …_: Anteil und Zahl der Verläufe, in denen jede geplante
-  Entnahme voll ausgezahlt wurde.
+- **Hauptaussage:** in wie viel Prozent der Verläufe das Geld bis zum Endalter
+  reicht und in wie vielen es vorher aufgebraucht war. Bei Dynamic Spending
+  kann die Entnahme dafür in schwachen Jahren sinken.
 - _Entnahme im ersten Jahr_ samt Monatsbetrag und _Depotwert_ am Ende als
   Median.
 - _Spanne der Jahresentnahme_: vom niedrigsten 10. bis zum höchsten 90.
