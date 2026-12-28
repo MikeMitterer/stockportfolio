@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-202).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -28,7 +28,8 @@
 //   8. Simulation: Das Endalter wirkt, ohne die Lebensdaten zu ändern; der
 //      Schieberegler ändert die Quote. Der einzelne Verlauf zeigt Verlustjahre
 //      und verschiedene Entnahmen, kennzeichnet die Jahre an der Untergrenze
-//      und erklärt sie als Text, die Schwankung der Basis steht dabei, und
+//      und erklärt sie als Text, zeigt Depotwert und tatsächliche Quote
+//      (Tastatur, Tooltip und Text), die Schwankung der Basis steht dabei, und
 //      das nicht modale Fenster der Annahmen steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
 //   9. Dieses Jahr: ohne Plan der Betrag, als begänne die Entnahme heute. Mit
@@ -53,7 +54,8 @@
 //      letzter Kurs wird gemeldet. Ohne Index gilt wieder das Papier.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
-//      Annahmen zu; auch in der englischen Oberfläche.
+//      Annahmen zu; auch in der englischen Oberfläche. Antippen zeigt im
+//      einzelnen Verlauf das Jahr unter dem Finger, und es bleibt stehen.
 //  12. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
@@ -130,8 +132,8 @@ const browser = await chromium.launch({
 })
 
 /** Neuer Browserkontext, Vorgabe deutsche Oberfläche, Fenster rechts vom Dock. */
-async function openWindow(language = 'de') {
-  const context = await browser.newContext({ viewport, locale: 'de-AT' })
+async function openWindow(language = 'de', hasTouch = false) {
+  const context = await browser.newContext({ viewport, locale: 'de-AT', hasTouch })
   await context.addInitScript(
     (value) => localStorage.setItem('stockportfolio.locale', value),
     language,
@@ -525,8 +527,12 @@ try {
       return {
         bars: await area.locator('.course-chart__bar').count(),
         losses: await area.locator('.course-chart__bar--loss').count(),
-        fixed: await area.locator('.course-chart__line--primary').getAttribute('d'),
-        dynamic: await area.locator('.course-chart__line--secondary').getAttribute('d'),
+        fixed: await area
+          .locator('.course-chart__line--primary.course-chart__line--withdrawal')
+          .getAttribute('d'),
+        dynamic: await area
+          .locator('.course-chart__line--secondary.course-chart__line--withdrawal')
+          .getAttribute('d'),
       }
     }
     const poor = await pickCourse('Schlecht')
@@ -542,6 +548,28 @@ try {
     if (floorMarks === 0) fail(courseLabel, 'Jahre an der Untergrenze sind nicht gekennzeichnet')
     for (const part of ['Untergrenze mit', 'Untergrenze greift', 'Kaufkraft', '−0,55'])
       if (!courseText.includes(part)) fail(courseLabel, `Untergrenze ohne „${part}“ erklärt`)
+
+    // Depotwert je Strategie, und die Quote im Tooltip ergibt sich aus beiden Beträgen.
+    const values = await area.locator('.course-chart__line--value').count()
+    if (values !== 2) fail(courseLabel, `Depotwert für ${values} statt 2 Strategien`)
+    const years = area.getByRole('slider', { name: 'Börsenrendite, Depotwert und Entnahme' })
+    await years.focus()
+    for (let step = 0; step < 5; step += 1) await years.press('ArrowRight')
+    const tip = await area.locator('.course-chart__tip').innerText()
+    const spoken = (await years.getAttribute('aria-valuetext')) ?? ''
+    const [, drawn, share, value, target] =
+      /Dynamic Spending[^:]*: €\s([\d.]+)[^\n]*\n([\d,]+)\s% von €\s([\d.]+), Ziel ([\d,]+)\s%/.exec(
+        tip,
+      ) ?? []
+    const number = (text) => Number((text ?? '').replaceAll('.', '').replace(',', '.'))
+    const expected = (number(drawn) / number(value)) * 100
+    if (!(Math.abs(expected - number(share)) < 0.06) || target !== '4,0')
+      fail(courseLabel, `Quote im Tooltip „${tip}“`)
+    if (!spoken.includes(`${share} % von`)) fail(courseLabel, `vorgelesen wird „${spoken}“`)
+    if (!courseText.includes('In diesen Jahren entnimmst du höchstens'))
+      fail(courseLabel, 'höchste Quote an der Untergrenze fehlt im Text')
+    if (imageDir) await area.screenshot({ path: resolve(imageDir, 'withdrawal-course.png') })
+    await years.blur()
 
     const spread = (await page.locator('.withdrawal__spread').textContent()) ?? ''
     for (const name of ['Volatilität', 'Schlechteste zwölf Monate', 'Verlustjahre'])
@@ -1018,7 +1046,7 @@ try {
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan-mobile.png') })
     await removePlan()
 
-    const english = await openWindow('en')
+    const english = await openWindow('en', true)
     await signIn(english.page, credentials, 'admin', credentialsPath)
     await english.page.setViewportSize(mobileViewport)
     for (const [query, heading, ready] of [
@@ -1034,6 +1062,26 @@ try {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       )
       if (excess > 0) fail(mobileLabel, `EN ${heading}: ${excess} px waagrechtes Scrollen`)
+      if (ready !== '.withdrawal__course') continue
+      const chart = english.page.locator('.course-chart__svg')
+      await chart.scrollIntoViewIfNeeded()
+      const { width } = await chart.boundingBox()
+      for (const share of [0.6, 0.8, 0.95]) {
+        const x = Math.round(width * share)
+        await chart.tap({ position: { x, y: 200 } })
+        await english.page.waitForTimeout(200)
+        const cursor = english.page.locator('.course-chart__cursor')
+        const shown = (await cursor.count()) ? Number(await cursor.getAttribute('x1')) : null
+        const tip = english.page.locator('.course-chart__tip')
+        // Eine Jahresspalte ist am Telefon rund 10 px breit.
+        if (shown === null || Math.abs(shown - x) > 10 || !(await tip.count()))
+          fail(mobileLabel, `Antippen bei ${x} px zeigt das Jahr bei ${shown} px`)
+      }
+      if (imageDir) {
+        await english.page
+          .locator(ready)
+          .screenshot({ path: resolve(imageDir, 'withdrawal-course-mobile.png') })
+      }
     }
     await english.context.close()
     if (passed(mobileLabel)) console.log(`OK  ${mobileLabel}: kein waagrechtes Scrollen`)

@@ -28,7 +28,9 @@ function render(locale: AppLocale, path: number[]) {
   return mount(WithdrawalCourse, {
     props: {
       course: 'poor',
-      series: [{ key: 'dynamic', label: 'Dynamic Spending', tone: 'secondary', years }],
+      series: [
+        { key: 'dynamic', label: 'Dynamic Spending', tone: 'secondary', targetPercent: 4, years },
+      ],
       spread: null,
       rules: defaultWithdrawal(),
       currency: 'EUR',
@@ -53,5 +55,68 @@ describe('Grenzen im einzelnen Verlauf', () => {
     const course = render('de', [0.3, 0])
     expect(course.get('.withdrawal__course-notes').text()).toContain('Obergrenze mit 66.')
     expect(course.find('.withdrawal__floor-reason').exists()).toBe(false)
+  })
+})
+
+describe('Depotwert und tatsächliche Quote (T-202)', () => {
+  it.each<[AppLocale, string, string]>([
+    [
+      'de',
+      '8,3 % von € 480.000, Ziel 4,0 %',
+      'höchstens 8,3 % des Depotwerts, mit 66; das Ziel sind 4,0 %',
+    ],
+    [
+      'en',
+      '8.3 % of €480,000, target 4.0 %',
+      'up to 8.3 % of the portfolio value, at age 66; the target is 4.0 %',
+    ],
+  ])('nennt sie auf %s mit der Tastatur und im Text', async (locale, quota, highest) => {
+    const course = render(locale, [-0.5, 0.2, 0.2, 0])
+    const chart = course.get('[role="slider"]')
+    expect(chart.attributes('tabindex')).toBe('0')
+    await chart.trigger('focus')
+    await chart.trigger('keydown', { key: 'ArrowRight' })
+    expect(chart.attributes('aria-valuenow')).toBe('66')
+    const spoken = chart.attributes('aria-valuetext')!.replaceAll('\u00a0', ' ')
+    expect(spoken).toContain(quota)
+    expect(course.get('.course-chart__tip').text().replaceAll('\u00a0', ' ')).toContain(quota)
+    expect(course.get('.withdrawal__floor-reason').text()).toContain(highest)
+
+    await chart.trigger('keydown', { key: 'End' })
+    expect(chart.attributes('aria-valuenow')).toBe('68')
+    await chart.trigger('blur')
+    expect(course.find('.course-chart__tip').exists()).toBe(false)
+  })
+
+  it('behält das angetippte Jahr, nachdem der Finger weg ist', async () => {
+    const course = render('de', [-0.5, 0.2, 0.2, 0])
+    const chart = course.get('[role="slider"]')
+    const area = course.get('.course-chart__svg')
+    // Reihenfolge am Telefon: antippen, loslassen, erst dann der Fokus.
+    const tap = async () => {
+      await area.trigger('pointerdown', { clientX: 1000, pointerType: 'touch' })
+      await area.trigger('pointerleave', { pointerType: 'touch' })
+    }
+    await tap()
+    await chart.trigger('focus')
+    expect(chart.attributes('aria-valuenow')).toBe('68')
+    expect(course.find('.course-chart__tip').exists()).toBe(true)
+
+    // Wird aus dem Antippen ein Scrollen, bleibt kein Tooltip stehen.
+    await area.trigger('pointercancel', { pointerType: 'touch' })
+    expect(course.find('.course-chart__tip').exists()).toBe(false)
+    await tap()
+    expect(course.find('.course-chart__tip').exists()).toBe(true)
+    await area.trigger('pointerleave', { pointerType: 'mouse' })
+    expect(course.find('.course-chart__tip').exists()).toBe(false)
+  })
+
+  it('nennt ein aufgebrauchtes Depot statt einer Quote', async () => {
+    const course = render('de', [-1, 0.2, 0])
+    const chart = course.get('[role="slider"]')
+    await chart.trigger('focus')
+    await chart.trigger('keydown', { key: 'End' })
+    expect(chart.attributes('aria-valuetext')).toContain('Depot aufgebraucht')
+    expect(chart.attributes('aria-valuetext')).not.toMatch(/NaN|Infinity|Ziel/)
   })
 })
