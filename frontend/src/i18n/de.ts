@@ -928,7 +928,7 @@ export const de = {
     lossShare: 'Verlustjahre',
     lossShareHint: 'Anteil der Zwölf-Monats-Zeiträume mit Verlust',
     intro:
-      'Wie lange trägt dein Depot eine regelmäßige Entnahme? Die Simulation spielt die echte Kurshistorie eines Wertpapiers vielfach in zufälliger Reihenfolge durch und zeigt, wie weit die Ergebnisse auseinanderliegen.',
+      'Wie lange trägt dein Depot eine regelmäßige Entnahme? Die Simulation spielt die echte Kurshistorie eines Index oder Wertpapiers vielfach in zufälliger Reihenfolge durch und zeigt, wie weit die Ergebnisse auseinanderliegen.',
     lifeMissing: 'Für den Zeitraum der Rechnung fehlen noch Angaben in den Einstellungen:',
     missingBirthDate: 'Geburtsdatum',
     missingLifeExpectancy: 'Lebenserwartung (90. Perzentil)',
@@ -945,6 +945,12 @@ export const de = {
     basis: 'Renditebasis',
     basisPlaceholder: 'Wertpapier wählen',
     basisHint: 'Aus der Kurshistorie dieses Papiers stammen die Jahresrenditen der Simulation.',
+    basisHintIndex:
+      'StockInfo führt einen Index. Die Jahresrenditen der Simulation stammen deshalb aus dem Index und nicht aus einem einzelnen Wertpapier.',
+    dividend: 'Dividendenzuschlag (%)',
+    dividendHint:
+      'Kommt auf jede Jahresrendite des Index. Vorschlag für diesen Index: {suggested}. Enthält ein Index Dividenden schon, wie der DAX, gehört hier 0 hin.',
+    useSuggestedDividend: 'Vorschlag übernehmen',
     basisHeld: 'Im Depot',
     basisOther: 'Weitere Assets',
     basisMissing: 'Wähle ein Wertpapier, dessen Kurshistorie die Simulation verwenden soll.',
@@ -981,6 +987,12 @@ export const de = {
       'In der Kurshistorie fehlen Kurse für {count} Monat. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | In der Kurshistorie fehlen Kurse für {count} Monate. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
     shortHistory:
       'Die Kurshistorie enthält Kurse aus weniger als {solid} Jahren. Sie enthält womöglich keinen vollen Zyklus aus Einbruch und Erholung; die Spanne kann zu eng oder zu günstig ausfallen.',
+    shortageTitle: 'Zu wenig Kursdaten',
+    shortHistoryToast:
+      'Die Kurshistorie von {name} enthält Kurse aus weniger als {solid} Jahren. Das Ergebnis der Simulation ist damit wenig belastbar.',
+    indexOutdated:
+      'Der letzte Kurs von {name} stammt vom {date}. Der Index ist veraltet; prüfe ihn in StockInfo.',
+    dividendNote: 'Auf jede Jahresrendite kommen {percent} Dividendenzuschlag.',
     currencyNote:
       '{name} notiert in {currency}, dein Depot in {base}. Die Renditen enthalten keine Wechselkursbewegungen.',
     kpiSuccess: 'Reicht bis {age}',

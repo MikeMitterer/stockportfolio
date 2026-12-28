@@ -1,0 +1,173 @@
+/**
+ * Renditebasis der Entnahme-Simulation (T-189).
+ *
+ * Führt StockInfo einen Index, rechnet die Seite mit ihm, sonst mit dem
+ * gewählten Wertpapier — nie mit beiden.
+ */
+import { computed, effectScope, type EffectScope } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
+import { createPinia, setActivePinia } from 'pinia'
+import { deleteDB } from 'idb'
+import { StockInfoClient } from '@/api/stockinfo/client'
+import { useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
+import { closeDb, DB_NAME } from '@/db/schema'
+import { useInstrumentsStore } from '@/stores/instruments'
+import { readWithdrawal, useSettingsStore } from '@/stores/settings'
+import type { WithdrawalSettings } from '@/types/portfolio'
+import catalogFixture from '../fixtures/stockinfo/instruments-200.json'
+
+const acwi = '^892400-USD-STRD'
+const world = '^990100-USD-STRD'
+const dax = '^GDAXI'
+const asset = { isin: null, symbol: 'ASSET', name: 'Eigener ETF', currency: 'EUR' }
+
+const papers = catalogFixture.response.body
+function indexListing(symbol: string, name: string) {
+  return {
+    ...papers[0]!,
+    listing_id: symbol,
+    identity: { kind: 'index', index_symbol: symbol },
+    symbol,
+    name,
+    type: 'index',
+    isin: null,
+    currency: 'USD',
+  }
+}
+
+/** Monatskurse bis `daysAgo` Tage vor heute, 10 % Zuwachs je zwölf Monate. */
+function monthlyPoints(years: number, daysAgo = 0) {
+  const last = new Date(Date.now() - daysAgo * 86_400_000)
+  return Array.from({ length: years * 12 + 1 }, (_, index) => {
+    const back = years * 12 - index
+    const date = back
+      ? new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth() - back + 1, 0))
+      : last
+    return { date: date.toISOString().slice(0, 10), close: 100 * 1.1 ** (index / 12) }
+  })
+}
+
+let scope: EffectScope
+beforeEach(async () => {
+  setActivePinia(createPinia())
+  await closeDb()
+  await deleteDB(DB_NAME)
+  scope = effectScope()
+})
+afterEach(async () => {
+  scope.stop()
+  await closeDb()
+})
+
+/** Startet die Simulation mit diesem Katalog und diesen Kursen je Kürzel. */
+async function simulate(
+  indexes: ReturnType<typeof indexListing>[],
+  histories: Record<string, ReturnType<typeof monthlyPoints>>,
+  stored: Partial<WithdrawalSettings> = {},
+) {
+  const requested: string[] = []
+  const client = new StockInfoClient('https://contract.test', async (input) => {
+    const path = decodeURIComponent(new URL(String(input)).pathname)
+    if (path === '/instruments') return new Response(JSON.stringify([...indexes, ...papers]))
+    const symbol = path.split('/').at(-2)!
+    requested.push(symbol)
+    return new Response(JSON.stringify(histories[symbol] ?? []))
+  })
+  const settings = useSettingsStore()
+  settings.settings.life = { birthDate: '1961-06-15', lifeExpectancy: 95 }
+  settings.settings.withdrawal = readWithdrawal({ basis: asset, ...stored })
+  const adjust = (changes: Partial<WithdrawalSettings>) => {
+    // Wie nach dem Neuladen: Gelesen wird, was gespeichert wurde.
+    settings.settings.withdrawal = readWithdrawal(
+      JSON.parse(JSON.stringify({ ...settings.settings.withdrawal, ...changes })),
+    )
+  }
+  const simulation = scope.run(() =>
+    useWithdrawalSimulation(
+      computed(() => settings.settings.withdrawal),
+      adjust,
+      client,
+      computed(() => 100_000),
+      computed(() => 'EUR'),
+    ),
+  )!
+  await useInstrumentsStore().load(client)
+  return { simulation, adjust, requested }
+}
+
+describe('Renditebasis der Simulation', () => {
+  it('rechnet mit dem Index, auch wenn vorher ein Asset gewählt war', async () => {
+    const { simulation, requested } = await simulate(
+      [indexListing(world, 'MSCI World'), indexListing(acwi, 'MSCI ACWI')],
+      { [acwi]: monthlyPoints(38), ASSET: monthlyPoints(9) },
+    )
+    await vi.waitFor(() => expect(simulation.outcomes.value).toHaveLength(2))
+
+    expect(simulation.basis.value?.symbol).toBe(acwi)
+    expect(simulation.usesIndex.value).toBe(true)
+    expect(simulation.basisOptions.value.map((option) => option.instrument.symbol)).toEqual([
+      acwi,
+      world,
+    ])
+    expect(simulation.history.value?.years).toBe(38)
+    expect(simulation.shortage.value).toBeNull()
+    expect(requested).toEqual([acwi])
+  })
+
+  it('rechnet ohne Index mit dem gewählten Asset und ohne Dividendenzuschlag', async () => {
+    const { simulation, requested } = await simulate(
+      [],
+      { ASSET: monthlyPoints(9) },
+      { indexBasis: { isin: null, symbol: acwi, name: 'MSCI ACWI', currency: 'USD' } },
+    )
+    await vi.waitFor(() => expect(simulation.outcomes.value).toHaveLength(2))
+
+    expect(simulation.basis.value?.symbol).toBe('ASSET')
+    expect(simulation.usesIndex.value).toBe(false)
+    expect(simulation.spread.value?.worst).toBeCloseTo(0.1, 5)
+    expect(simulation.shortage.value).toBe('thin')
+    expect(requested).toEqual(['ASSET'])
+  })
+
+  it('behält den gewählten Index und lässt das Asset unberührt', async () => {
+    const { simulation, adjust } = await simulate(
+      [indexListing(world, 'MSCI World'), indexListing(acwi, 'MSCI ACWI')],
+      { [acwi]: monthlyPoints(38), [world]: monthlyPoints(50) },
+    )
+    simulation.chooseBasis(world)
+    await vi.waitFor(() => expect(simulation.history.value?.years).toBe(50))
+
+    adjust({ ratePercent: 5 })
+    expect(simulation.basis.value?.symbol).toBe(world)
+    expect(useSettingsStore().settings.withdrawal.basis).toEqual(asset)
+  })
+
+  it('schlägt Dividenden nur auf, wo der Index keine enthält, und lässt sie ändern', async () => {
+    const { simulation, adjust } = await simulate(
+      [indexListing(acwi, 'MSCI ACWI'), indexListing(dax, 'DAX')],
+      { [acwi]: monthlyPoints(38), [dax]: monthlyPoints(30) },
+    )
+    await vi.waitFor(() => expect(simulation.spread.value?.worst).toBeCloseTo(0.12, 5))
+    adjust({ dividendPercent: 1.5 })
+    expect(simulation.spread.value?.worst).toBeCloseTo(0.115, 5)
+
+    // Der DAX enthält Dividenden schon; ein mitgenommener Zuschlag zählte sie doppelt.
+    simulation.chooseBasis(dax)
+    await vi.waitFor(() => expect(simulation.history.value?.years).toBe(30))
+    expect(simulation.spread.value?.worst).toBeCloseTo(0.1, 5)
+  })
+
+  it('meldet eine zu kurze Kurshistorie erst, wenn sie geladen ist', async () => {
+    const { simulation } = await simulate([], { ASSET: monthlyPoints(1) })
+    expect(simulation.shortage.value).toBeNull()
+    await vi.waitFor(() => expect(simulation.shortage.value).toBe('tooShort'))
+  })
+
+  it('nennt den letzten Kurs eines veralteten Index', async () => {
+    const outdated = monthlyPoints(38, 20)
+    const { simulation } = await simulate([indexListing(acwi, 'MSCI ACWI')], { [acwi]: outdated })
+    await vi.waitFor(() => expect(simulation.outdatedSince.value).toBe(outdated.at(-1)!.date))
+  })
+})
