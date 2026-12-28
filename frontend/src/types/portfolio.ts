@@ -247,7 +247,7 @@ export interface WithdrawalPlanEntry {
  * änderte jedes Ausprobieren den Betrag, nach dem jemand wirklich entnimmt.
  */
 export interface WithdrawalPlan {
-  /** Depot, aus dem die Januarwerte stammen; `null`, wenn keines vermerkt ist. */
+  /** Depot, mit dem der Plan angelegt wurde; nur dessen Januarwerte gehören hinein. */
   portfolioId: string | null
   startYear: number
   /** Depotwert zu Beginn; darauf beziehen sich die Quoten des ersten Jahres. */

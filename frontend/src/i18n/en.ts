@@ -863,9 +863,12 @@ export const en: MessageSchema = {
     tagRecorded: 'recorded',
     tagComputed: 'calculated',
     januaryMissing:
-      'The app does not know the portfolio value of January {year}. Until you enter it in the table, it uses today’s value, and the amounts change with prices.',
+      'The app does not know the portfolio value of January {year}. Enter it in the table below; only then is the Dynamic Spending amount known.',
+    januaryLoading: 'Finding the portfolio value of January {year}.',
     planOther:
-      'The plan belongs to the portfolio “{name}”. Select it so the app can fill in missing January values.',
+      'The plan belongs to the portfolio “{name}”. A different one is selected; the app does not take January values from it.',
+    planOrphan:
+      'The portfolio this plan belongs to does not exist here. The app therefore does not fill in January values; enter them yourself or start a new plan.',
     planHint:
       'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies. The app fills missing portfolio values with the value as of January and keeps it; without a recorded one, it calculates it from the prices back then and today’s holdings.',
     planRemove: 'Delete plan',

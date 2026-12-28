@@ -37,8 +37,9 @@ const {
   current,
   previous,
   rulesDiffer,
-  otherPortfolio,
-  januaryMissing,
+  foreign,
+  ownerName,
+  openReason,
   createPlan,
   changePlan,
   adoptRules,
@@ -105,9 +106,21 @@ const valueHint = computed(() => {
   const parts: string[] = []
   if (before && now)
     parts.push(t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) }))
-  if (current.value?.january)
+  // Der heutige Wert eines anderen Depots sagt über den Plan nichts.
+  if (current.value?.january && !foreign.value)
     parts.push(t(januaryNotes[current.value.january], { today: props.formatMoney(total.value) }))
   return parts.join(' · ') || undefined
+})
+
+/** Hinweis, warum Januarwerte fehlen oder nicht ergänzt werden. */
+const januaryNote = computed(() => {
+  if (foreign.value)
+    return ownerName.value
+      ? t('withdrawal.planOther', { name: ownerName.value })
+      : t('withdrawal.planOrphan')
+  if (openReason.value === 'loading') return t('withdrawal.januaryLoading', { year: currentYear })
+  if (openReason.value === 'missing') return t('withdrawal.januaryMissing', { year: currentYear })
+  return ''
 })
 
 /** Prozentangabe im Fließtext: Zahl und Zeichen brechen nicht auseinander. */
@@ -141,7 +154,9 @@ function setStartAmount(value: number | null): void {
         </span>
       </template>
 
-      <p v-if="!current || !current.value" class="plan__note">{{ t('withdrawal.needsValue') }}</p>
+      <p v-if="!current || current.value === 0" class="plan__note">
+        {{ t('withdrawal.needsValue') }}
+      </p>
       <template v-else>
         <div class="plan__kpis">
           <KpiCard
@@ -153,23 +168,20 @@ function setStartAmount(value: number | null): void {
           <KpiCard
             class="plan__dynamic"
             :label="t('withdrawal.strategyDynamic')"
-            :value="formatMoney(current.dynamic ?? 0)"
-            :hint="perMonth(current.dynamic ?? 0)"
+            :value="
+              current.dynamic === null ? t('withdrawal.unknown') : formatMoney(current.dynamic)
+            "
+            :hint="current.dynamic === null ? undefined : perMonth(current.dynamic)"
           />
           <KpiCard
             class="plan__value"
             :label="t('withdrawal.valueBefore')"
-            :value="formatMoney(current.value)"
+            :value="current.value === null ? t('withdrawal.unknown') : formatMoney(current.value)"
             :hint="valueHint"
           />
         </div>
-        <p v-if="otherPortfolio" class="plan__note plan__missing">
-          {{ t('withdrawal.planOther', { name: otherPortfolio }) }}
-        </p>
-        <p v-else-if="januaryMissing" class="plan__note plan__missing">
-          {{ t('withdrawal.januaryMissing', { year: currentYear }) }}
-        </p>
-        <p class="plan__note plan__limit">{{ limitNote }}</p>
+        <p v-if="januaryNote" class="plan__note plan__missing">{{ januaryNote }}</p>
+        <p v-if="limitNote" class="plan__note plan__limit">{{ limitNote }}</p>
         <p class="plan__note plan__rules">{{ rulesLine }}</p>
       </template>
     </NCard>

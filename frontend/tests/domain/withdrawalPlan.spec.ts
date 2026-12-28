@@ -35,14 +35,17 @@ function plan(changes: Partial<WithdrawalPlan> = {}): WithdrawalPlan {
 
 describe('Entnahmeplan', () => {
   it('beginnt mit der Quote vom Startbetrag', () => {
-    const [first] = planYears(plan(), 2025, 480_000)
+    const [first] = planYears(plan(), 2025)
     expect(first).toMatchObject({ year: 2025, value: 500_000, fixed: 20_000, dynamic: 20_000 })
     expect(first!.limit).toBeNull()
   })
 
   it('kürzt nach einem Einbruch höchstens bis zur Untergrenze', () => {
     // Ziel 4 % von 400.000 = 16.000; Untergrenze 20.000 × 1,02 × 0,975 = 19.890.
-    const current = planYears(plan(), 2026, 400_000).at(-1)!
+    const current = planYears(
+      plan({ years: [{ year: 2026, value: 400_000, source: null, withdrawn: null }] }),
+      2026,
+    ).at(-1)!
     expect(current.fixed).toBeCloseTo(20_400, 6)
     expect(current.dynamic).toBeCloseTo(19_890, 6)
     expect(current.limit).toBe('floor')
@@ -50,36 +53,50 @@ describe('Entnahmeplan', () => {
 
   it('erhöht nach einem Anstieg höchstens bis zur Obergrenze', () => {
     // Ziel 4 % von 700.000 = 28.000; Obergrenze 20.000 × 1,02 × 1,05 = 21.420.
-    const current = planYears(plan(), 2026, 700_000).at(-1)!
+    const current = planYears(
+      plan({ years: [{ year: 2026, value: 700_000, source: null, withdrawn: null }] }),
+      2026,
+    ).at(-1)!
     expect(current.dynamic).toBeCloseTo(21_420, 6)
     expect(current.limit).toBe('ceiling')
   })
 
   it('folgt zwischen den Grenzen dem Depotwert', () => {
-    const current = planYears(plan(), 2026, 510_000).at(-1)!
+    const current = planYears(
+      plan({ years: [{ year: 2026, value: 510_000, source: null, withdrawn: null }] }),
+      2026,
+    ).at(-1)!
     expect(current.dynamic).toBeCloseTo(20_400, 6)
     expect(current.limit).toBeNull()
   })
 
   it('misst die Grenzen an der tatsächlichen Entnahme des Vorjahres', () => {
+    const risen = { year: 2026, value: 700_000, source: null, withdrawn: null }
     const years = [{ year: 2025, value: 500_000, source: null, withdrawn: 10_000 }]
     // Obergrenze 10.000 × 1,02 × 1,05 = 10.710.
-    expect(planYears(plan({ years }), 2026, 700_000).at(-1)!.dynamic).toBeCloseTo(10_710, 6)
+    expect(planYears(plan({ years: [...years, risen] }), 2026).at(-1)!.dynamic).toBeCloseTo(
+      10_710,
+      6,
+    )
     // Ohne Entnahme bliebe der Betrag sonst für immer null.
     const none = [{ year: 2025, value: 500_000, source: null, withdrawn: 0 }]
-    expect(planYears(plan({ years: none }), 2026, 700_000).at(-1)!.dynamic).toBeCloseTo(21_420, 6)
+    expect(planYears(plan({ years: [...none, risen] }), 2026).at(-1)!.dynamic).toBeCloseTo(
+      21_420,
+      6,
+    )
   })
 
-  it('nimmt für das laufende Jahr den heutigen Wert, solange keiner im Plan steht', () => {
+  it('lässt auch das laufende Jahr offen, solange kein Depotwert im Plan steht', () => {
     const years = [{ year: 2026, value: 490_000, source: 'recorded' as const, withdrawn: 21_000 }]
-    const rows = planYears(plan({ years }), 2027, 499_000)
-    expect(rows.map((row) => row.value)).toEqual([500_000, 490_000, 499_000])
+    const rows = planYears(plan({ years }), 2027)
+    expect(rows.map((row) => row.value)).toEqual([500_000, 490_000, null])
     expect(rows.map((row) => row.january)).toEqual([null, 'recorded', null])
     expect(rows[1]!.withdrawn).toBe(21_000)
   })
 
   it('lässt ein Jahr ohne Depotwert offen und rechnet danach weiter', () => {
-    const rows = planYears(plan(), 2027, 400_000)
+    const years = [{ year: 2027, value: 400_000, source: null, withdrawn: null }]
+    const rows = planYears(plan({ years }), 2027)
     expect(rows[1]).toMatchObject({ year: 2026, value: null, dynamic: null, limit: null })
     // Unbekanntes Jahr gilt als inflationsangepasst: 20.000 × 1,02² × 0,975.
     expect(rows[2]!.dynamic).toBeCloseTo(20_000 * 1.02 ** 2 * 0.975, 6)
@@ -87,13 +104,20 @@ describe('Entnahmeplan', () => {
 
   it('zahlt höchstens den Depotwert aus und rechnet wie die Simulation weiter', () => {
     // Geplant wären 20.400 und 19.890; im Depot liegen nur noch 10.000.
-    const current = planYears(plan(), 2026, 10_000).at(-1)!
+    const current = planYears(
+      plan({ years: [{ year: 2026, value: 10_000, source: null, withdrawn: null }] }),
+      2026,
+    ).at(-1)!
     expect(current).toMatchObject({ fixed: 10_000, dynamic: 10_000, limit: 'value' })
     // Maßstab für das Folgejahr bleibt der geplante Betrag, wie in `runPath`.
     const next = planYears(
-      plan({ years: [{ year: 2026, value: 10_000, source: 'computed', withdrawn: null }] }),
+      plan({
+        years: [
+          { year: 2026, value: 10_000, source: null, withdrawn: null },
+          { year: 2027, value: 400_000, source: null, withdrawn: null },
+        ],
+      }),
       2027,
-      400_000,
     ).at(-1)!
     expect(next.fixed).toBeCloseTo(20_000 * 1.02 ** 2, 6)
     expect(next.dynamic).toBeCloseTo(19_890 * 1.02 * 0.975, 6)
@@ -101,7 +125,7 @@ describe('Entnahmeplan', () => {
   })
 
   it('hat vor dem Startjahr keine Jahre', () => {
-    expect(planYears(plan({ startYear: 2030 }), 2026, 400_000)).toEqual([])
+    expect(planYears(plan({ startYear: 2030 }), 2026)).toEqual([])
   })
 })
 

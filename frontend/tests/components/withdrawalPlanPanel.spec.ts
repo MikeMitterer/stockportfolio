@@ -88,7 +88,7 @@ async function render(
   locale: AppLocale,
   years: WithdrawalPlanEntry[] = [],
   papers: Record<string, HistoryPoint[]> = {},
-  portfolioId: string | null = null,
+  owner?: string,
 ) {
   i18n.global.locale.value = locale
   const portfolio = usePortfolioStore()
@@ -99,7 +99,13 @@ async function render(
   } as unknown as StockInfoClient
   const withdrawal = {
     ...rules,
-    plan: { portfolioId, startYear: year - 1, startAmount: 500_000, rules, years },
+    plan: {
+      portfolioId: owner ?? portfolio.portfolio.id,
+      startYear: year - 1,
+      startAmount: 500_000,
+      rules,
+      years,
+    },
   } as WithdrawalSettings
   const wrapper: VueWrapper<InstanceType<typeof WithdrawalPlanPanel>> = mount(WithdrawalPlanPanel, {
     props: {
@@ -166,16 +172,28 @@ describe('Depotwert vor der Entnahme', () => {
     ])
   })
 
-  it('nimmt den heutigen Wert, wenn der Kursverlauf eines Papiers fehlt', async () => {
-    const card = (await render('de', [], { AAA: histories.AAA! })).get('.plan__value')
-    expect(card.text()).toContain('700000')
-    expect(card.text()).not.toContain('Januar')
+  it.each<[AppLocale, string, string]>([
+    ['de', 'offen', `vom Januar ${year}`],
+    ['en', 'open', `of January ${year}`],
+  ])('lässt ihn auf %s offen, wenn Kurse fehlen, und bittet darum', async (locale, open, ask) => {
+    const panel = await render(locale, [], { AAA: histories.AAA! })
+    expect(panel.get('.plan__value').text()).toContain(open)
+    expect(panel.get('.plan__dynamic').text()).toContain(open)
+    // Die x%-Strategie braucht den Depotwert nicht: 20.000 × 1,02.
+    expect(panel.get('.plan__fixed').text()).toContain('20400')
+    expect(panel.get('.plan__missing').text()).toContain(ask)
+    expect(panel.get('.plan__current').text()).not.toContain('700000')
     expect(saved).toEqual([])
   })
 
-  it('bittet ohne Januarwert um den Eintrag', async () => {
+  it('schreibt mit einer Entnahme keinen Depotwert fest', async () => {
     const panel = await render('de', [], { AAA: histories.AAA! })
-    expect(panel.get('.plan__missing').text()).toContain(`vom Januar ${year}`)
+    const input = panel.get('.plan__cell-withdrawn input')
+    await input.setValue('15000')
+    await input.trigger('blur')
+    expect(saved.at(-1)!.plan!.years).toEqual([
+      { year, value: null, source: null, withdrawn: 15_000 },
+    ])
   })
 
   it('ergänzt nichts aus einem anderen Depot als dem des Plans', async () => {
@@ -185,6 +203,19 @@ describe('Depotwert vor der Entnahme', () => {
     const panel = await render('de', [], histories, 'owner')
     expect(saved).toEqual([])
     expect(panel.get('.plan__missing').text()).toContain('Altersdepot')
+  })
+
+  it('ergänzt auch nichts, wenn es das Depot des Plans nicht mehr gibt', async () => {
+    const panel = await render('de', [], histories, 'gone')
+    expect(saved).toEqual([])
+    expect(panel.get('.plan__missing').text()).toContain('gibt es hier nicht')
+  })
+
+  it('nennt bei fremdem Depot nicht dessen heutigen Wert', async () => {
+    const kept = [{ year, value: 400_000, source: 'computed' as const, withdrawn: null }]
+    const card = (await render('de', kept, histories, 'gone')).get('.plan__value')
+    expect(card.text()).toContain('400000')
+    expect(card.text()).not.toContain('700000')
   })
 
   it('nennt keine Herkunft bei einem eingetragenen Wert', async () => {

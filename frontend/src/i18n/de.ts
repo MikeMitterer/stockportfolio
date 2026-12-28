@@ -889,9 +889,12 @@ export const de = {
     tagRecorded: 'aufgezeichnet',
     tagComputed: 'zurückgerechnet',
     januaryMissing:
-      'Den Depotwert vom Januar {year} kennt die App nicht. Bis du ihn in der Tabelle einträgst, rechnet sie mit dem heutigen, und die Beträge ändern sich mit den Kursen.',
+      'Den Depotwert vom Januar {year} kennt die App nicht. Trage ihn unten in der Tabelle ein; erst dann steht der Betrag nach Dynamic Spending fest.',
+    januaryLoading: 'Der Depotwert vom Januar {year} wird ermittelt.',
     planOther:
-      'Der Plan gehört zum Depot „{name}“. Wähle es aus, damit die App fehlende Januarwerte ergänzt.',
+      'Der Plan gehört zum Depot „{name}“. Gewählt ist ein anderes; daraus ergänzt die App keine Januarwerte.',
+    planOrphan:
+      'Das Depot, zu dem dieser Plan gehört, gibt es hier nicht. Januarwerte ergänzt die App deshalb nicht; trage sie selbst ein oder beginne einen neuen Plan.',
     planHint:
       'Trage ein, was du wirklich entnommen hast: Daran misst Dynamic Spending im Folgejahr die Grenzen. Ohne Eintrag gilt der mögliche Betrag. Fehlende Depotwerte ergänzt die App mit dem Stand vom Januar und hält ihn fest; ohne Aufzeichnung rechnet sie ihn aus den damaligen Kursen und dem heutigen Bestand.',
     planRemove: 'Plan löschen',

@@ -34,7 +34,8 @@
 //      Plan stimmen die Beträge an beiden Grenzen, bei fast leerem Depot und
 //      nach einer abweichenden Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
 //      übernommen werden. Ohne Aufzeichnung rechnet er den Januarwert aus den
-//      Kursen zurück, nennt die Herkunft und hält ihn fest. Zuletzt wird er
+//      Kursen zurück, nennt die Herkunft und hält ihn fest; ohne Kurse bleibt
+//      er offen, und ein anderes Depot ändert ihn nicht. Zuletzt wird er
 //      gelöscht.
 //  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
@@ -569,7 +570,15 @@ try {
 
     // Ohne Januarkurse bittet die Seite um den Eintrag. Im Januar selbst hat der
     // Teststack Kurse aus dem Monat, dann gibt es nichts zu bitten.
-    if (new Date().getMonth() > 2) await page.locator('.plan__missing').waitFor({ timeout: 20000 })
+    if (new Date().getMonth() > 2) {
+      await page.getByText(`Den Depotwert vom Januar ${year} kennt`).waitFor({ timeout: 20000 })
+      if ((await amount('value')) !== 'offen' || (await amount('dynamic')) !== 'offen')
+        fail(planLabel, 'heutiger Wert statt des unbekannten vom Januar')
+      if (imageDir)
+        await page
+          .locator('.withdrawal')
+          .screenshot({ path: resolve(imageDir, 'withdrawal-plan-open.png') })
+    }
     // Januarwert ohne Aufzeichnung: Die Testkurse beginnen erst im Herbst, der
     // zweite Browser bekommt deshalb je Papier einen Januarkurs dazu.
     await page.waitForLoadState('networkidle')
@@ -612,6 +621,29 @@ try {
     const kept = await page.locator('.plan__value .kpi__value').innerText()
     if (kept !== shownValue)
       fail(planLabel, `festgehaltener Januarwert „${kept}“ statt „${shownValue}“`)
+
+    // Der Plan gehört zu seinem Depot: Ein anderes ändert daran nichts.
+    await page.goto(`${origin}/#/settings?tab=data`)
+    const depots = page.locator('.depots__row')
+    const ownerName = await depots.first().locator('.depots__name input').inputValue()
+    await page.locator('.depots__add .depots__name input').fill('Zweitdepot')
+    await page.locator('.depots__add').getByRole('button', { name: 'Anlegen' }).click()
+    await depots.nth(1).waitFor({ timeout: 20000 })
+    await openCurrent()
+    await page.getByText(`Der Plan gehört zum Depot „${ownerName}“`).waitFor({ timeout: 20000 })
+    if ((await amount('value')) !== kept.trim())
+      fail(planLabel, 'anderes Depot ändert den festgehaltenen Januarwert')
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-plan-other.png') })
+    await page.goto(`${origin}/#/settings?tab=data`)
+    await page.getByRole('button', { name: 'Wechseln' }).click()
+    await page.waitForLoadState('networkidle')
+    await page.locator('.depots__row').last().getByRole('button', { name: 'Löschen' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Löschen', exact: true }).click()
+    await page.locator('.depots__row').nth(1).waitFor({ state: 'detached', timeout: 20000 })
+    await openCurrent()
 
     await fillNumber(cell(year, 'value'), '400000')
     await expectAmounts('Einbruch', '20.400', '19.890')

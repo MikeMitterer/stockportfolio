@@ -20,7 +20,7 @@ export interface PlanYear {
   year: number
   /** Depotwert vor der Entnahme; `null`, wenn ihn niemand kennt. */
   value: number | null
-  /** Herkunft eines Januarwerts; `null` bei eingetragenem oder heutigem Wert. */
+  /** Herkunft eines Januarwerts; `null` bei eigener Angabe und im Startjahr. */
   january: JanuarySource | null
   /** Möglicher Betrag der x%-Strategie. */
   fixed: number
@@ -52,15 +52,13 @@ function fixedRule(rules: WithdrawalRules): WithdrawalStrategy {
  * Möglich ist höchstens der Depotwert. Das Folgejahr misst sich wie in der
  * Simulation am geplanten Betrag, nicht am gekürzten.
  *
- * @param plan         Entnahmeplan.
- * @param currentYear  Laufendes Kalenderjahr.
- * @param currentValue Depotwert heute.
+ * Der heutige Depotwert ersetzt keinen fehlenden: Nach Entnahme oder
+ * Kursänderung wäre er nicht mehr der Stand zu Jahresbeginn.
+ *
+ * @param plan        Entnahmeplan.
+ * @param currentYear Laufendes Kalenderjahr.
  */
-export function planYears(
-  plan: WithdrawalPlan,
-  currentYear: number,
-  currentValue: number,
-): PlanYear[] {
+export function planYears(plan: WithdrawalPlan, currentYear: number): PlanYear[] {
   const { rules, startYear, startAmount: base } = plan
   const inflation = rules.inflationPercent / 100
   const fixedStrategy = fixedRule(rules)
@@ -70,7 +68,7 @@ export function planYears(
     if (year === startYear) return { value: base, january: null }
     const entry = entries.get(year)
     if (entry && entry.value !== null) return { value: entry.value, january: entry.source }
-    return { value: year === currentYear ? currentValue : null, january: null }
+    return { value: null, january: null }
   }
 
   const rows: PlanYear[] = []
