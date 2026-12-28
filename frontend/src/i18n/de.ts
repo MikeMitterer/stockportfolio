@@ -776,6 +776,7 @@ export const de = {
   instruments: {
     countLabel: '{shown} von {total}',
     origin: 'Die Assets kommen aus {source}.',
+    source: 'StockInfo',
     hint: 'Der Schalter „In Auswahl" steuert, welche Papiere beim Hinzufügen einer Position angeboten werden.',
     searchPlaceholder: 'Symbol, ISIN oder Name',
     allTypes: 'Alle Typen',

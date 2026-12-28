@@ -752,6 +752,7 @@ export const en: MessageSchema = {
   instruments: {
     countLabel: '{shown} of {total}',
     origin: 'Assets come from {source}.',
+    source: 'StockInfo',
     hint: 'The “In selection” switch controls which instruments are offered when adding a position.',
     searchPlaceholder: 'Symbol, ISIN or name',
     allTypes: 'All types',

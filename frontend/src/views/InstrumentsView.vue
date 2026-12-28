@@ -200,9 +200,9 @@ notify(
             :href="apiStatus.dashboardTarget"
             target="_blank"
             rel="noopener noreferrer"
-            >StockInfo</a
+            >{{ t('instruments.source') }}</a
           >
-          <template v-else>StockInfo</template>
+          <template v-else>{{ t('instruments.source') }}</template>
         </template>
       </I18nT>
       {{ t('instruments.hint') }}
