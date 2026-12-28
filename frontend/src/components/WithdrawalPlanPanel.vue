@@ -13,6 +13,7 @@ import { NAlert, NButton, NCard, NInputNumber } from 'naive-ui'
 import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import KpiCard from '@/components/KpiCard.vue'
+import StrategyInfoLink from '@/components/StrategyInfoLink.vue'
 import { STRATEGIES, useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
 import { percent, percentSigned } from '@/domain/formatters'
@@ -212,6 +213,14 @@ function setStartAmount(value: number | null): void {
         <p v-if="januaryNote" class="plan__note plan__missing">{{ januaryNote }}</p>
         <p v-if="limitNote" class="plan__note plan__limit">{{ limitNote }}</p>
         <p class="plan__note plan__rules">{{ rulesLine }}</p>
+        <div class="plan__links">
+          <StrategyInfoLink
+            v-for="strategy in strategies"
+            :key="strategy"
+            :strategy="strategyName(strategy)"
+            :url="withdrawal.infoLinks[strategy]"
+          />
+        </div>
         <div v-if="preferred" class="plan__other">
           <NButton
             size="small"
@@ -395,6 +404,17 @@ function setStartAmount(value: number | null): void {
     line-height: 1.5;
 
     @include muted(var(--font-sm));
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-3);
+
+    &:empty {
+      display: none;
+    }
   }
 
   &__limit {

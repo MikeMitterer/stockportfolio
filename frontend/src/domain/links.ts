@@ -9,6 +9,18 @@
 
 import type { ExternalLink, InstrumentKind, Position } from '@/types/portfolio'
 
+/**
+ * Liest eine vollständige Webadresse; alles andere ergibt `null`.
+ *
+ * Nur `http` und `https`: Eine Adresse wie `javascript:` führte beim Klick
+ * fremden Code aus, etwa aus einem eingespielten Backup.
+ */
+export function readWebAddress(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const address = value.trim()
+  return /^https?:\/\//i.test(address) && URL.canParse(address) ? address : null
+}
+
 /** Ein aufgelöster, anklickbarer Verweis. */
 export interface ResolvedLink {
   id: string

@@ -308,6 +308,7 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         dividendPercent: 0,
         baseAmount: 500_000,
         preferredStrategy: 'fixed' as const,
+        infoLinks: { fixed: 'https://example.org/fix', dynamic: null },
         strategy: 'dynamic' as const,
         ratePercent: 3.5,
         inflationAdjusted: false,

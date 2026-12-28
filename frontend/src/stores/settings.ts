@@ -8,6 +8,7 @@ import { ref } from 'vue'
 import { consola } from 'consola'
 import { createSettingsRepository } from '@/data/repository'
 import { emptyStatusLabels, readStatusLabels } from '@/domain/statusLabels'
+import { readWebAddress } from '@/domain/links'
 import type {
   Bands,
   ExternalLink,
@@ -116,6 +117,7 @@ export function defaultWithdrawal(): WithdrawalSettings {
     dividendPercent: null,
     baseAmount: null,
     preferredStrategy: null,
+    infoLinks: { fixed: null, dynamic: null },
     strategy: 'compare',
     ratePercent: 4,
     inflationAdjusted: true,
@@ -269,6 +271,7 @@ function readPlan(value: unknown): WithdrawalPlan | null {
 export function readWithdrawal(value: unknown): WithdrawalSettings {
   const base = defaultWithdrawal()
   const entry = readRecord(value)
+  const infoLinks = readRecord(entry.infoLinks)
   return {
     ...readRules(entry),
     basis: readInstrumentRef(entry.basis),
@@ -276,6 +279,10 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
     dividendPercent: numberWithin(entry.dividendPercent, 0, 10),
     baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
     preferredStrategy: STRATEGY_KEYS.find((key) => key === entry.preferredStrategy) ?? null,
+    infoLinks: {
+      fixed: readWebAddress(infoLinks.fixed),
+      dynamic: readWebAddress(infoLinks.dynamic),
+    },
     strategy: SELECTIONS.find((key) => key === entry.strategy) ?? base.strategy,
     endAge: numberWithin(entry.endAge, 1, 130),
     plan: readPlan(entry.plan),

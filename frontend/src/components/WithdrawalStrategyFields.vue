@@ -10,6 +10,7 @@ import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NRadio, NRadioGroup, NSpace, NSwitch } from 'naive-ui'
 import SliderField from '@/components/SliderField.vue'
+import StrategyInfoLink from '@/components/StrategyInfoLink.vue'
 import { useStrategyNames } from '@/composables/useStrategyNames'
 import { defaultWithdrawal } from '@/stores/settings'
 import type { WithdrawalSelection, WithdrawalSettings } from '@/types/portfolio'
@@ -21,7 +22,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { markedName } = useStrategyNames(() => props.settings.preferredStrategy)
+const { strategyName, markedName } = useStrategyNames(() => props.settings.preferredStrategy)
 
 // NSwitch ist ein div mit role="switch"; der Text benennt ihn über die Kennung (T-167).
 const inflationLabelId = useId()
@@ -85,7 +86,8 @@ const dynamicChanged = computed(() => {
     />
 
     <section v-if="showsFixed" class="strategy__block strategy__block--fixed">
-      <h3 class="settings__card-title strategy__heading">{{ t('withdrawal.strategyFixed') }}</h3>
+      <h3 class="settings__card-title strategy__heading">{{ strategyName('fixed') }}</h3>
+      <StrategyInfoLink :strategy="strategyName('fixed')" :url="settings.infoLinks.fixed" />
       <SliderField
         class="strategy__rate"
         :label="t('withdrawal.rate')"
@@ -122,7 +124,8 @@ const dynamicChanged = computed(() => {
     </section>
 
     <section v-if="showsDynamic" class="strategy__block strategy__block--dynamic">
-      <h3 class="settings__card-title strategy__heading">{{ t('withdrawal.strategyDynamic') }}</h3>
+      <h3 class="settings__card-title strategy__heading">{{ strategyName('dynamic') }}</h3>
+      <StrategyInfoLink :strategy="strategyName('dynamic')" :url="settings.infoLinks.dynamic" />
       <SliderField
         class="strategy__dynamic-rate"
         :label="t('withdrawal.dynamicRate')"
