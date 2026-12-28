@@ -108,10 +108,9 @@ link to the StockInfo dashboard and the connection status are visible on the
 separate **Status** page, opened from the
 API entry in the bottom status bar. Admins reach **User management** directly
 from the people icon in the top bar; there they also change their own password
-with the current one, while other accounts are reset by an admin. The account button at the top right shows
-the username and opens the sign-out action.
-On narrow screens it shows only the account icon; its accessible name retains
-the username. The logo opens the dashboard, and the other navigation targets
+with the current one, while other accounts are reset by an admin. The account icon
+at the top right opens a menu with the username and the sign-out action; its
+tooltip and accessible name contain the username. The logo opens the dashboard, and the other navigation targets
 remain available. Rebalancing keeps its text on phones where it fits; on the
 smallest screens it uses an icon with an accessible name.
 

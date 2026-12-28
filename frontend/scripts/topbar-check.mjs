@@ -1,10 +1,12 @@
-// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107, T-184, T-187, T-194):
+// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107, T-184, T-187, T-194, T-196):
 //   1. Für Admins und normale Konten überdeckt sich auf Deutsch und Englisch
-//      von 390 bis 1440 px nichts, und nichts ragt über den Rand — auch mit
-//      einem langen Kontonamen.
-//   2. Kontoname, Symbol und „Aktualisieren“ haben in jedem Theme genug
+//      von 390 bis 1440 px nichts, und nichts ragt über den Rand.
+//      „Aktualisieren“ und Konto zeigen überall nur ihr Symbol; Tooltip und
+//      Name für Hilfstechnik nennen Aufgabe und Konto (T-196).
+//   2. Die Symbole von Konto und „Aktualisieren“ haben in jedem Theme genug
 //      Kontrast zur Leiste (4,5:1).
-//   3. Das Kontomenü bleibt in den Farben des Inhalts lesbar und meldet ab.
+//   3. Das Kontomenü nennt das Konto, auch mit langem Namen ganz, bleibt in
+//      den Farben des Inhalts lesbar und meldet ab.
 //   4. Eine Meldung oben rechts lässt die Knöpfe der Kopfzeile frei: Sie
 //      überdeckt sie nicht, und „Aktualisieren“ nimmt währenddessen einen
 //      Klick an.
@@ -47,6 +49,11 @@ const height = 900
 const widths = [390, 430, 640, 768, 900, 1024, 1152, 1279, 1280, 1366, 1440]
 const longName = 'maximiliane.musterfrau'
 const minimumContrast = 4.5
+/** Tooltip und zugänglicher Name von „Aktualisieren“ und Konto. */
+const buttonTitles = {
+  de: ['Aktualisieren', `Konto ${longName}: Menü öffnen`],
+  en: ['Refresh', `Account ${longName}: open menu`],
+}
 /** Themes aus der Quelle des Pakets; ein neues wird damit von selbst geprüft. */
 const themes = [
   ...readFileSync(
@@ -196,6 +203,20 @@ try {
             )
           if (part.right > width) fail(label, `${width} px: „${part.name}“ ragt über den Rand`)
         })
+        const buttons = await page.locator('.ux-topbar__actions button').evaluateAll((elements) =>
+          elements.map((element) => ({
+            text: element.innerText.trim(),
+            title: element.title,
+            name: element.getAttribute('aria-label'),
+          })),
+        )
+        const [refreshTitle, accountTitle] = buttonTitles[locale]
+        for (const [index, title] of [refreshTitle, accountTitle].entries()) {
+          const button = buttons[index]
+          if (button.text) fail(label, `${width} px: Knopf zeigt „${button.text}“`)
+          if (button.title !== title || button.name !== title)
+            fail(label, `${width} px: Tooltip „${button.title}“, Name „${button.name}“`)
+        }
         if (imageDir) {
           await page
             .locator('.ux-topbar')
@@ -215,12 +236,14 @@ try {
       await reloadWith({ locale: 'de', theme })
       const applied = await page.evaluate(() => document.documentElement.dataset.theme)
       if (applied !== theme) fail(label, `${theme}: angewendet ist „${applied}“`)
-      const account = await readContrast(page, '.topbar__account-name', '.ux-topbar')
-      const icon = await readContrast(page, '.topbar__account-icon', '.ux-topbar')
-      const refresh = await readContrast(page, '.ux-refresh__label', '.ux-topbar')
+      const account = await readContrast(page, '.topbar__account-icon', '.ux-topbar')
+      const refresh = await readContrast(
+        page,
+        '.ux-topbar__actions .n-button__icon svg',
+        '.ux-topbar',
+      )
       for (const [what, value] of Object.entries({
         Konto: account,
-        Symbol: icon,
         Aktualisieren: refresh,
       })) {
         if (value < minimumContrast) fail(label, `${theme}: ${what} nur ${value.toFixed(2)}:1`)
@@ -419,20 +442,46 @@ try {
     return summary.join(', ')
   })
 
-  // 3 · Kontomenü: lesbar in den Farben des Inhalts, Abmelden wirkt.
+  // 3 · Kontomenü: nennt das Konto ganz, lesbar in den Farben des Inhalts,
+  //     Abmelden wirkt.
   await check('Kontomenü', async (label) => {
-    await page.setViewportSize({ width: 1440, height })
-    await reloadWith({ locale: 'de', theme: 'sepia' })
-    await page.locator('.ux-topbar__actions button').last().click()
-    const entry = page.locator('.n-dropdown-option').filter({ hasText: 'Abmelden' })
-    await entry.waitFor({ timeout: 5000 })
-    await page.waitForTimeout(400)
-    const contrast = await readContrast(page, '.n-dropdown-option-body__label', '.n-dropdown-menu')
-    if (contrast < minimumContrast) fail(label, `Eintrag nur ${contrast.toFixed(2)}:1`)
-    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'topbar-menu.png') })
-    await entry.click()
+    const header = '.n-dropdown-option-body--group .n-dropdown-option-body__label'
+    const action =
+      '.n-dropdown-option-body:not(.n-dropdown-option-body--group) .n-dropdown-option-body__label'
+    const account = page.locator('.ux-topbar__actions button').last()
+    const readings = []
+    await page.route('**/api/auth/session', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      return route.fulfill({ response, json: { user: { ...body.user, username: longName } } })
+    })
+    for (const [locale, theme, width, expected] of [
+      ['en', 'mangolila', 390, `Signed in as ${longName}`],
+      ['de', 'sepia', 1440, `Angemeldet als ${longName}`],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await reloadWith({ locale, theme })
+      await account.click()
+      await page.locator(header).waitFor({ timeout: 5000 })
+      await page.waitForTimeout(400)
+      const text = await page.locator(header).innerText()
+      if (text !== expected) fail(label, `${width} px: Menü zeigt „${text}“`)
+      const box = await page.locator('.n-dropdown-menu').boundingBox()
+      if (box.x < 0 || box.x + box.width > width) fail(label, `${width} px: Menü ragt hinaus`)
+      for (const [what, selector] of [
+        ['Konto', header],
+        ['Abmelden', action],
+      ]) {
+        const contrast = await readContrast(page, selector, '.n-dropdown-menu')
+        if (contrast < minimumContrast)
+          fail(label, `${theme}: ${what} nur ${contrast.toFixed(2)}:1`)
+        readings.push(`${theme} ${what} ${contrast.toFixed(1)}`)
+      }
+      if (imageDir) await page.screenshot({ path: resolve(imageDir, `topbar-menu-${width}.png`) })
+    }
+    await page.locator(action).filter({ hasText: 'Abmelden' }).click()
     await page.locator('input[type="password"]').first().waitFor({ timeout: 20000 })
-    return `Eintrag ${contrast.toFixed(1)}:1, Abmelden führt zur Anmeldung`
+    return `${readings.join(', ')}; Abmelden führt zur Anmeldung`
   })
 } catch (error) {
   fail('Ablauf', String(error.message).split('\n')[0])
