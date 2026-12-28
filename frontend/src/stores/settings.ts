@@ -112,6 +112,8 @@ export function defaultSettings(activePortfolioId: string): Settings {
 export function defaultWithdrawal(): WithdrawalSettings {
   return {
     basis: null,
+    indexBasis: null,
+    dividendPercent: null,
     baseAmount: null,
     preferredStrategy: null,
     strategy: 'compare',
@@ -270,6 +272,8 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
   return {
     ...readRules(entry),
     basis: readInstrumentRef(entry.basis),
+    indexBasis: readInstrumentRef(entry.indexBasis),
+    dividendPercent: numberWithin(entry.dividendPercent, 0, 10),
     baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
     preferredStrategy: STRATEGY_KEYS.find((key) => key === entry.preferredStrategy) ?? null,
     strategy: SELECTIONS.find((key) => key === entry.strategy) ?? base.strategy,

@@ -9,29 +9,30 @@
  * zu sehen ist. Gerechnet wird in den View-Models; hier wird nur angezeigt und
  * eingegeben.
  */
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { NAlert, NButton, NCard, NInputNumber, NSelect, NTab, NTabs, NText } from 'naive-ui'
+import { NAlert, NButton, NCard, NInputNumber, NTab, NTabs } from 'naive-ui'
 import SidePanel from '@/components/SidePanel.vue'
 import SliderField from '@/components/SliderField.vue'
 import WithdrawalBandChart, {
   type BandSeries,
   type BandTone,
 } from '@/components/WithdrawalBandChart.vue'
+import WithdrawalBasisField from '@/components/WithdrawalBasisField.vue'
+import WithdrawalBasisNotes from '@/components/WithdrawalBasisNotes.vue'
 import WithdrawalCourse from '@/components/WithdrawalCourse.vue'
 import type { CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
 import WithdrawalStrategyFields from '@/components/WithdrawalStrategyFields.vue'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
+import { useAppNotification } from '@/composables/useAppNotification'
 import { usePortfolioCurrency } from '@/composables/usePortfolioCurrency'
 import { usePortfolioValuation } from '@/composables/usePortfolioValuation'
 import { useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalSettings } from '@/composables/useWithdrawalSettings'
-import { RUNS, useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
-import { integer, shortDate } from '@/domain/formatters'
-import { majorCurrency } from '@/domain/fx'
+import { useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
 import { BLOCK_YEARS, SOLID_HISTORY_YEARS } from '@/domain/montecarlo'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -55,7 +56,7 @@ const total = computed(() => valuation.value?.total ?? 0)
 
 const { withdrawal, adjust } = useWithdrawalSettings()
 const simulation = useWithdrawalSimulation(withdrawal, adjust, client, total, baseCurrency)
-const { lifeIssue, history, series, outcomes, startAge, endAge, spread, course, courses } =
+const { lifeIssue, basis, history, series, outcomes, startAge, endAge, spread, course, courses } =
   simulation
 
 /** Bereich der Seite, aus der Adresse; Vorgabe ist die Antwort für dieses Jahr. */
@@ -91,14 +92,7 @@ onMounted(async () => {
   if (!settingsStore.loaded) await settingsStore.load(portfolioStore.portfolio?.id ?? '')
   await quotesStore.hydrate()
   if (client && !instrumentsStore.loaded) await instrumentsStore.load(client)
-  await simulation.loadHistory()
 })
-
-// Eine fremde Änderung der Basis (zweites Fenster) lädt deren Geschichte nach.
-watch(
-  () => withdrawal.value.basis?.symbol,
-  () => void simulation.loadHistory(),
-)
 
 function setBaseAmount(value: number | null): void {
   adjust({ baseAmount: value })
@@ -108,57 +102,38 @@ function openLifeSettings(): void {
   void router.push({ path: '/settings', query: { tab: 'life' } })
 }
 
-/** Im Depot zuerst, dann der übrige Katalog — als Gruppen der Auswahlliste. */
-const basisGroups = computed(() => {
-  const held = simulation.basisOptions.value.filter((option) => option.held)
-  const other = simulation.basisOptions.value.filter((option) => !option.held)
-  const group = (key: string, label: string, options: typeof held) => ({
-    type: 'group' as const,
-    key,
-    label,
-    children: options.map((option) => ({ label: option.label, value: option.value })),
-  })
-  return [
-    ...(held.length ? [group('held', t('withdrawal.basisHeld'), held)] : []),
-    ...(other.length ? [group('other', t('withdrawal.basisOther'), other)] : []),
-  ]
-})
-
 /** Was im Ergebnisbereich statt der Diagramme steht — oder `null`. */
 const resultNote = computed<string | null>(() => {
   if (lifeIssue.value) return t('withdrawal.needsLife')
   if (simulation.baseAmount.value <= 0) return t('withdrawal.needsBase')
-  const basis = withdrawal.value.basis
-  if (!basis) return t('withdrawal.basisMissing')
-  if (!series.value || series.value.loading) return t('withdrawal.loading')
+  if (simulation.basisPending.value) return t('withdrawal.loading')
+  if (!basis.value) return t('withdrawal.basisMissing')
+  const { name } = basis.value
+  if (!series.value || !simulation.historySettled.value) return t('withdrawal.loading')
   if (series.value.error && series.value.points.length === 0) {
-    return t('withdrawal.historyFailed', { name: basis.name, reason: series.value.error })
+    return t('withdrawal.historyFailed', { name, reason: series.value.error })
   }
-  if (!history.value) return t('withdrawal.historyTooShort', { name: basis.name })
+  if (!history.value) return t('withdrawal.historyTooShort', { name })
   return null
 })
 
-const basisLine = computed(() => {
-  const basis = withdrawal.value.basis
-  if (!basis || !history.value) return ''
-  return t('withdrawal.basisLine', {
-    name: basis.name,
-    from: shortDate(history.value.from),
-    to: shortDate(history.value.to),
-    years: integer(history.value.years),
-    runs: integer(RUNS),
-  })
-})
-
-const currencyNote = computed(() => {
-  const basis = withdrawal.value.basis
-  if (!basis || !simulation.currencyMismatch.value) return null
-  return t('withdrawal.currencyNote', {
-    name: basis.name,
-    currency: majorCurrency(basis.currency),
-    base: baseCurrency.value,
-  })
-})
+// Zusätzlich als Toast: Aus einer kurzen Geschichte sehen die Bänder verlässlicher
+// aus, als sie sind (T-189).
+const { notify } = useAppNotification()
+notify(
+  computed(() => area.value === 'simulate' && simulation.shortage.value !== null),
+  {
+    title: () => t('withdrawal.shortageTitle'),
+    type: 'warning',
+    content: () =>
+      simulation.shortage.value === 'tooShort'
+        ? t('withdrawal.historyTooShort', { name: basis.value?.name ?? '' })
+        : t('withdrawal.shortHistoryToast', {
+            name: basis.value?.name ?? '',
+            solid: SOLID_HISTORY_YEARS,
+          }),
+  },
+)
 
 const { strategyName, markedName } = useStrategyNames(() => withdrawal.value.preferredStrategy)
 
@@ -260,21 +235,15 @@ const courseSeries = computed<CourseSeries[]>(() =>
             :heading="outcomes.length > 1 ? markedName(strategy) : undefined"
           />
 
-          <p class="withdrawal__basis-line">{{ basisLine }}</p>
-          <NAlert
-            v-if="history && history.missingMonths > 0"
-            class="withdrawal__gaps"
-            type="info"
-            :bordered="false"
-          >
-            {{
-              t('withdrawal.historyGaps', { count: history.missingMonths }, history.missingMonths)
-            }}
-          </NAlert>
-          <NAlert v-if="history && !history.solid" type="warning" :bordered="false">
-            {{ t('withdrawal.shortHistory', { solid: SOLID_HISTORY_YEARS }) }}
-          </NAlert>
-          <NAlert v-if="currencyNote" type="info" :bordered="false">{{ currencyNote }}</NAlert>
+          <WithdrawalBasisNotes
+            v-if="basis && history"
+            :basis="basis"
+            :history="history"
+            :dividend-percent="simulation.dividendPercent.value"
+            :outdated-since="simulation.outdatedSince.value"
+            :currency-mismatch="simulation.currencyMismatch.value"
+            :base-currency="baseCurrency"
+          />
 
           <WithdrawalCourse
             v-if="courseSeries.length > 0"
@@ -344,22 +313,17 @@ const courseSeries = computed<CourseSeries[]>(() =>
             </span>
           </div>
 
-          <label class="settings__field withdrawal__basis">
-            <span class="settings__label">{{ t('withdrawal.basis') }}</span>
-            <NSelect
-              filterable
-              clearable
-              :value="simulation.selectedOption.value?.value ?? null"
-              :options="basisGroups"
-              :placeholder="t('withdrawal.basisPlaceholder')"
-              :loading="instrumentsStore.loading"
-              @update:value="simulation.chooseBasis"
-            />
-            <NText v-if="instrumentsStore.error" type="error">
-              {{ t('withdrawal.catalogueFailed', { reason: instrumentsStore.error }) }}
-            </NText>
-            <span class="settings__hint">{{ t('withdrawal.basisHint') }}</span>
-          </label>
+          <WithdrawalBasisField
+            :options="simulation.basisOptions.value"
+            :selected="simulation.selectedOption.value"
+            :uses-index="simulation.usesIndex.value"
+            :loading="instrumentsStore.loading"
+            :error="instrumentsStore.error"
+            :dividend-percent="simulation.dividendPercent.value"
+            :suggested-dividend="simulation.suggestedDividend.value"
+            @choose="simulation.chooseBasis"
+            @dividend="adjust({ dividendPercent: $event })"
+          />
 
           <div
             v-if="!lifeIssue && startAge !== null && endAge !== null"
@@ -451,7 +415,6 @@ const courseSeries = computed<CourseSeries[]>(() =>
   }
 
   &__note,
-  &__basis-line,
   &__caption {
     margin: 0;
 

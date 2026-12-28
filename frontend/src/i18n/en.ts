@@ -909,7 +909,7 @@ export const en: MessageSchema = {
     lossShare: 'Years with a loss',
     lossShareHint: 'share of twelve-month periods with a loss',
     intro:
-      'How long will your portfolio carry a regular withdrawal? The simulation replays the real price history of a security many times in random order and shows how far the outcomes spread.',
+      'How long will your portfolio carry a regular withdrawal? The simulation replays the real price history of an index or a security many times in random order and shows how far the outcomes spread.',
     lifeMissing: 'The calculation period still needs details in the settings:',
     missingBirthDate: 'Date of birth',
     missingLifeExpectancy: 'Life expectancy (90th percentile)',
@@ -926,6 +926,12 @@ export const en: MessageSchema = {
     basis: 'Return basis',
     basisPlaceholder: 'Choose a security',
     basisHint: 'The annual returns of the simulation come from the price history of this security.',
+    basisHintIndex:
+      'StockInfo provides an index. The annual returns of the simulation therefore come from the index, not from a single security.',
+    dividend: 'Dividend supplement (%)',
+    dividendHint:
+      'Added to every annual return of the index. Suggested for this index: {suggested}. If an index already includes dividends, like the DAX, enter 0.',
+    useSuggestedDividend: 'Use suggestion',
     basisHeld: 'In the portfolio',
     basisOther: 'Other assets',
     basisMissing: 'Choose a security whose price history the simulation should use.',
@@ -969,6 +975,12 @@ export const en: MessageSchema = {
       'The price history has no prices for {count} month. The simulation does not draw twelve-month periods that start or end there. | The price history has no prices for {count} months. The simulation does not draw twelve-month periods that start or end there.',
     shortHistory:
       'The price history contains prices from less than {solid} years. It may not contain a full cycle of crash and recovery; the range may come out too narrow or too favourable.',
+    shortageTitle: 'Not enough price data',
+    shortHistoryToast:
+      'The price history of {name} contains prices from less than {solid} years. The result of the simulation is not very reliable.',
+    indexOutdated:
+      'The last price of {name} is from {date}. The index is out of date; check it in StockInfo.',
+    dividendNote: 'A dividend supplement of {percent} is added to every annual return.',
     currencyNote:
       '{name} is quoted in {currency}, your portfolio in {base}. The returns contain no exchange rate movements.',
     kpiSuccess: 'Lasts until {age}',

@@ -304,6 +304,8 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
       life: { birthDate: '1965-06-15', lifeExpectancy: 95 },
       withdrawal: {
         basis: { isin: 'IE00BK5BQT80', symbol: 'VWCE.DE', name: 'FTSE All-World', currency: 'EUR' },
+        indexBasis: { isin: null, symbol: '^GDAXI', name: 'DAX', currency: 'EUR' },
+        dividendPercent: 0,
         baseAmount: 500_000,
         preferredStrategy: 'fixed' as const,
         strategy: 'dynamic' as const,

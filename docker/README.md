@@ -48,9 +48,10 @@ without StockPortfolio.
 - View price history, asset information and your own position notes.
 - Plan rebalancing trades using tolerance bands or a schedule.
 - See how long a regular withdrawal lasts: the x% rule and Vanguard Dynamic
-  Spending side by side, simulated over the real price history of a security
-  you choose, up to your life expectancy. A withdrawal plan tells you the
-  possible amount for the current year.
+  Spending side by side, simulated over the real price history of an index
+  from StockInfo or, without one, of a security you choose, up to your life
+  expectancy. A withdrawal plan tells you the possible amount for the current
+  year.
 - Read the short note below both tables: buy and sell amounts are calculated
   from your own targets; the app does not check whether a trade suits you and
   places no orders.
