@@ -73,6 +73,7 @@ export const de = {
     investmentConfirm: 'Ich habe den Hinweis gelesen.',
     logout: 'Abmelden',
     accountMenu: 'Konto {username}: Menü öffnen',
+    signedInAs: 'Angemeldet als {username}',
     changeTitle: 'Passwort ändern',
     changeHint: 'Für dieses Konto ist vor der weiteren Nutzung ein neues Passwort nötig.',
     changePassword: 'Passwort speichern',

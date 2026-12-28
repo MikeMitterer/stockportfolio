@@ -74,6 +74,7 @@ export const en: MessageSchema = {
     investmentConfirm: 'I have read the notice.',
     logout: 'Sign out',
     accountMenu: 'Account {username}: open menu',
+    signedInAs: 'Signed in as {username}',
     changeTitle: 'Change password',
     changeHint: 'This account needs a new password before you can continue.',
     changePassword: 'Save password',

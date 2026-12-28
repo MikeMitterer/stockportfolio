@@ -4,6 +4,7 @@
  */
 
 import { mount } from '@vue/test-utils'
+import { NDropdown, type DropdownGroupOption } from 'naive-ui'
 import { createPinia } from 'pinia'
 import { ref } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
@@ -86,13 +87,22 @@ describe('Kopfzeile — Aktualisieren', () => {
 })
 
 describe('Kopfzeile — Konto', () => {
-  it('zeigt den Namen und den direkten Verwaltungszugang nur für Admins', async () => {
+  it('zeigt nur das Symbol und nennt das Konto im Tooltip und über dem Menü', async () => {
+    const wrapper = await topbar(false)
+    const button = wrapper.get('button[aria-label*="mike"]')
+    expect(button.text()).toBe('')
+    expect(button.attributes('title')).toContain('mike')
+
+    const [account] = wrapper.getComponent(NDropdown).props('options') as DropdownGroupOption[]
+    expect(account!.label).toBe(i18n.global.t('auth.signedInAs', { username: 'mike' }))
+    expect(account!.children!.map((entry) => entry.key)).toEqual(['logout'])
+  })
+
+  it('zeigt den direkten Verwaltungszugang nur für Admins', async () => {
     const userTopbar = await topbar(false)
-    expect(userTopbar.get('button[aria-label*="mike"]').text()).toContain('mike')
     expect(userTopbar.find('a[href="/admin/users"]').exists()).toBe(false)
 
     const adminTopbar = await topbar(false, 'admin')
-    expect(adminTopbar.get('button[aria-label*="mike"]').text()).toContain('mike')
     expect(adminTopbar.get('a[href="/admin/users"]').text()).toBeTruthy()
   })
 })

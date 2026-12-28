@@ -30,7 +30,18 @@ const router = useRouter()
 const logout = inject(AUTH_LOGOUT)
 const authenticatedUser = inject(AUTH_USER)
 const isAdmin = computed(() => authenticatedUser?.value?.role === 'admin')
-const accountOptions = computed(() => [{ label: t('auth.logout'), key: 'logout' }])
+const username = computed(() => authenticatedUser?.value?.username ?? '')
+const accountTitle = computed(() => t('auth.accountMenu', { username: username.value }))
+
+/** Der Knopf zeigt nur ein Symbol; wer angemeldet ist, steht über dem Menü. */
+const accountOptions = computed(() => [
+  {
+    type: 'group',
+    label: t('auth.signedInAs', { username: username.value }),
+    key: 'account',
+    children: [{ label: t('auth.logout'), key: 'logout' }],
+  },
+])
 
 /*
  * Der Konto-Knopf steht auf der Leiste und braucht deren Farben. Mit denen des
@@ -39,6 +50,9 @@ const accountOptions = computed(() => [{ label: t('auth.logout'), key: 'logout' 
  */
 const themeStore = useThemeStore()
 const barOverrides = useNaiveThemeOverrides(buildBarNaiveOverrides, () => themeStore.current)
+
+/** Naive zeigt Gruppenzeilen in der blassesten Textfarbe, in mehreren Themes unter 4,5:1. */
+const accountMenuTheme = { groupHeaderTextColor: 'rgb(var(--text-secondary))' }
 
 function selectAccountOption(key: string): void {
   if (key === 'logout') void logout?.()
@@ -165,23 +179,22 @@ const isActive = (name: string): boolean => route.name === name
 
       <!--
         Der Fortschritt steht am Seitenrand; der Knopf verhindert Doppelabrufe.
-        Beschriftet erst ab `lg`: Bei Tablet-Breite schob der Text den Knopf
-        über den rechten Rand.
+        Name und Tooltip trägt er selbst; sichtbar ist nur das Symbol (T-196).
       -->
       <UxRefreshButton
         :label="t('actions.refresh')"
         :busy="refreshing"
-        compact-below="lg"
         @refresh="emit('refresh')"
       />
-      <NDropdown trigger="click" :options="accountOptions" @select="selectAccountOption">
+      <NDropdown
+        trigger="click"
+        :options="accountOptions"
+        :theme-overrides="accountMenuTheme"
+        @select="selectAccountOption"
+      >
         <!-- Nur um den Knopf: Das Menü darunter behält die Farben des Inhalts. -->
         <NConfigProvider :theme-overrides="barOverrides" inline-theme-disabled>
-          <NButton
-            size="small"
-            quaternary
-            :aria-label="t('auth.accountMenu', { username: authenticatedUser?.username ?? '' })"
-          >
+          <NButton size="small" quaternary :title="accountTitle" :aria-label="accountTitle">
             <template #icon>
               <NIcon class="topbar__account-icon">
                 <svg
@@ -198,7 +211,6 @@ const isActive = (name: string): boolean => route.name === name
                 </svg>
               </NIcon>
             </template>
-            <span class="topbar__account-name">{{ authenticatedUser?.username ?? '' }}</span>
           </NButton>
         </NConfigProvider>
       </NDropdown>
@@ -222,6 +234,14 @@ const isActive = (name: string): boolean => route.name === name
  * ausgeschriebene Rebalancing. Die Wortmarke kehrt ab md zurück.
  */
 .portfolio-topbar {
+  /*
+   * Nur das Symbol, in jeder Breite (T-196). Bietet `UxRefreshButton` das
+   * selbst an, entfällt die Regel.
+   */
+  :deep(.ux-refresh__label) {
+    display: none;
+  }
+
   @include below(sm) {
     :deep(.ux-topbar__inner) {
       gap: var(--space-2);
@@ -277,45 +297,17 @@ const isActive = (name: string): boolean => route.name === name
   }
 }
 
-// Auf schmalen Schirmen bleibt das Konto über Symbol und zugänglichen Namen erreichbar.
-.topbar__account-name {
-  display: inline-block;
-  max-width: 8rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: middle;
-  white-space: nowrap;
-
-  @include below(xl) {
-    display: none;
-  }
-}
-
 /*
- * Admins haben einen Menüpunkt mehr. Damit er nichts überdeckt, bleibt vom
- * Kontonamen weniger stehen, Rebalancing zeigt bis 28rem sein Symbol, und
- * zwischen `xl` und 90rem entfällt das Alter der Kurse (es steht auch in der
- * Statuszeile).
+ * Admins haben einen Menüpunkt mehr. Damit er nichts überdeckt, zeigt
+ * Rebalancing bis 28rem sein Symbol.
  */
 .portfolio-topbar--admin {
-  .topbar__account-name {
-    max-width: 5rem;
-  }
-
   .topbar__rebalancing {
     @media (max-width: 27.99rem) {
       :deep(svg) {
         display: inline;
       }
       :deep(.ux-navitem__label) {
-        display: none;
-      }
-    }
-  }
-
-  .topbar__age {
-    @include up(xl) {
-      @media (max-width: 89.99rem) {
         display: none;
       }
     }
