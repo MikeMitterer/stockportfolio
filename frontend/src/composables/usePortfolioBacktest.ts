@@ -5,11 +5,14 @@
  * (T-131, T-188). Was der Rückblick aussagt und was nicht, steht in
  * `domain/portfolioHistory.ts`.
  */
-import { computed, type ComputedRef } from 'vue'
+import { computed, ref, toRaw, watch, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
-import { majorCurrency } from '@/domain/fx'
+import { fxKey, majorCurrency } from '@/domain/fx'
+import { convertHoldings, type RateCut } from '@/domain/fxHistory'
 import type { BacktestInput } from '@/domain/portfolioHistory'
-import type { RebalancingResult } from '@/domain/rebalancing'
+import type { PositionResult, RebalancingResult } from '@/domain/rebalancing'
+import type { HistoryPoint } from '@/domain/sparkline'
+import { useFxHistoryStore } from '@/stores/fxHistory'
 import { useHistoryStore } from '@/stores/history'
 import { usePortfolioStore } from '@/stores/portfolio'
 
@@ -27,33 +30,88 @@ export function usePortfolioBacktest(
 ) {
   const portfolioStore = usePortfolioStore()
   const historyStore = useHistoryStore()
+  const fxHistoryStore = useFxHistoryStore()
 
   const activeRows = computed(() => (result.value?.rows ?? []).filter((row) => row.isActive))
 
-  /** Ohne historische Wechselkurse lässt sich ein Depot mit Fremdwährung nicht zurückrechnen. */
-  const needsHistoricalFx = computed(() =>
-    (result.value?.rows ?? []).some(
-      (row) =>
-        row.position.enabled && row.quote && majorCurrency(row.quote.currency) !== row.baseCurrency,
-    ),
+  /** Kurswährungen, die der Rückblick in die Depotwährung umrechnet. */
+  const foreignPairs = computed(() => {
+    const pairs = new Map<string, { base: string; quote: string }>()
+    for (const { position, quote, baseCurrency } of result.value?.rows ?? []) {
+      const currency = quote ? majorCurrency(quote.currency) : baseCurrency
+      if (position.enabled && currency !== baseCurrency)
+        pairs.set(fxKey(currency, baseCurrency), { base: currency, quote: baseCurrency })
+    }
+    return [...pairs.values()]
+  })
+  const fxStates = computed(() =>
+    foreignPairs.value.map(({ base, quote }) => ({
+      pair: fxKey(base, quote),
+      state: fxHistoryStore.get(base, quote, 'day'),
+    })),
+  )
+  const fxReady = computed(() => fxStates.value.every(({ state }) => state?.status === 'ready'))
+  /** Laufen die Abrufe früherer Wechselkurse noch? */
+  const fxLoading = computed(
+    () =>
+      !!client && fxStates.value.some(({ state }) => state === null || state.status === 'loading'),
   )
   const completeValuation = computed(
     () => !!result.value && result.value.rows.every((row) => !row.position.enabled || row.isActive),
   )
 
-  /** Bestände mit ihrem Kursverlauf — Grundlage des Rückblicks. */
-  const inputs = computed<BacktestInput[]>(() =>
-    needsHistoricalFx.value || !completeValuation.value
-      ? []
-      : activeRows.value.map((row) => ({
-          units: row.position.units,
-          points: historyStore.get(row.position, BACKTEST_PERIOD).points.map((point) => ({
-            ...point,
-            close: row.quote?.currency === 'GBp' ? point.close / 100 : point.close,
-          })),
-          constantValue: row.marketValue,
-        })),
+  /**
+   * Kurse einer Position, Pence in Pfund.
+   *
+   * Ohne Vues Hülle um jeden Punkt: Bei 25 Papieren sind es über 100 000. Einen
+   * neuen Verlauf ersetzt der Store als Ganzes, `get` bemerkt ihn weiterhin.
+   */
+  function pricesOf(row: PositionResult): HistoryPoint[] {
+    const points = toRaw(historyStore.get(row.position, BACKTEST_PERIOD).points)
+    return row.quote?.currency === 'GBp'
+      ? points.map(({ date, close }) => ({ date, close: close / 100 }))
+      : points
+  }
+
+  const converted = computed(() =>
+    fxReady.value && completeValuation.value
+      ? convertHoldings(
+          activeRows.value.map((row) => {
+            const currency = row.quote ? majorCurrency(row.quote.currency) : row.baseCurrency
+            const state =
+              currency === row.baseCurrency
+                ? null
+                : fxHistoryStore.get(currency, row.baseCurrency, 'day')
+            return {
+              fx: state?.status === 'ready' ? state.history : null,
+              input: {
+                units: row.position.units,
+                points: pricesOf(row),
+                constantValue: row.marketValue,
+              },
+            }
+          }),
+        )
+      : null,
   )
+
+  /** Bestände mit ihrem Kursverlauf in Depotwährung — Grundlage des Rückblicks. */
+  const inputs = computed<BacktestInput[]>(() => converted.value?.inputs ?? [])
+
+  /** Zeitraum, auf den fehlende Wechselkurse den Rückblick kürzen. */
+  const cut = computed<RateCut | null>(() => converted.value?.cut ?? null)
+
+  /** Warum es wegen fehlender Wechselkurse keinen Rückblick gibt; sonst `null`. */
+  const fxProblem = computed<{ pairs: string; reason: string | null } | null>(() => {
+    const failed = fxStates.value.flatMap(({ pair, state }) =>
+      state?.status === 'failed' ? [{ pair, reason: state.reason }] : [],
+    )
+    if (failed.length > 0)
+      return { pairs: failed.map(({ pair }) => pair).join(', '), reason: failed[0]!.reason }
+    if (converted.value && inputs.value.length === 0 && foreignPairs.value.length > 0)
+      return { pairs: fxStates.value.map(({ pair }) => pair).join(', '), reason: null }
+    return null
+  })
 
   /**
    * Hat jede Position außer Cash einen Verlauf? Ohne ihn geht sie mit ihrem
@@ -67,14 +125,44 @@ export function usePortfolioBacktest(
     ),
   )
 
-  /** Holt den langen Verlauf aller Positionen; ein heutiger Stand bleibt liegen. */
-  async function loadHistories(): Promise<void> {
+  /** Erst nach dem ersten `loadHistories` werden Wechselkurse geholt. */
+  const requested = ref(false)
+
+  async function loadRates(): Promise<void> {
+    if (!client) return
     await Promise.all(
-      portfolioStore.positions
-        .filter((position) => position.enabled)
-        .map((position) => historyStore.ensure(client, position, BACKTEST_PERIOD)),
+      foreignPairs.value.map(({ base, quote }) =>
+        fxHistoryStore.ensure(client, base, quote, 'day'),
+      ),
     )
   }
 
-  return { inputs, needsHistoricalFx, completeValuation, historiesComplete, loadHistories }
+  // Die Währungen stehen erst mit den Kursen fest, oft nach dem Ladeaufruf.
+  watch(
+    () => foreignPairs.value.map(({ base, quote }) => fxKey(base, quote)).join(),
+    () => {
+      if (requested.value) void loadRates()
+    },
+  )
+
+  /** Holt den langen Verlauf aller Positionen und die Wechselkurse; ein heutiger Stand bleibt liegen. */
+  async function loadHistories(): Promise<void> {
+    requested.value = true
+    await Promise.all([
+      loadRates(),
+      ...portfolioStore.positions
+        .filter((position) => position.enabled)
+        .map((position) => historyStore.ensure(client, position, BACKTEST_PERIOD)),
+    ])
+  }
+
+  return {
+    inputs,
+    cut,
+    fxProblem,
+    fxLoading,
+    completeValuation,
+    historiesComplete,
+    loadHistories,
+  }
 }

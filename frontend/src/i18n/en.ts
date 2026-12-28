@@ -28,7 +28,7 @@ export const en: MessageSchema = {
       '{pair}: No valid exchange rate. Affected positions are excluded from totals and trade amounts.',
     converted: 'Valued at {price} per unit · {pair}',
     historyUnavailable:
-      'Historical exchange rates are unavailable for foreign currency holdings. The look back remains empty; recorded daily values are shown in the portfolio currency.',
+      'No look back: there are no matching past exchange rates for {pairs}. Recorded daily values still appear.',
     amountCurrency: 'Amount in {currency}',
   },
   detailFields: {
@@ -201,6 +201,8 @@ export const en: MessageSchema = {
   },
 
   valueHistory: {
+    partialRates:
+      'The look back covers only {from} to {to}: exchange rates are missing for the other days.',
     heading: 'Value history',
     chartLabel: 'Value history {change}',
     empty: 'No history yet — it appears once prices are loaded.',
@@ -233,8 +235,10 @@ export const en: MessageSchema = {
     legendSnapshots: 'Portfolio (recorded)',
     legendBacktest: 'Portfolio (look back)',
     legendReference: '{name} (normalised)',
-    currencyMismatch:
-      '{name} is quoted in {currency}, the portfolio in {base}. Without historical exchange rates the comparison would be wrong — so there is no comparison line.',
+    noRates:
+      '{name} is quoted in {currency}, the portfolio in {base}. Matching past exchange rates are missing — so there is no comparison line.',
+    partialRates:
+      'Exchange rates for {name} are available only from {from} to {to}. The comparison line is missing for the other days.',
     noHistory: 'StockInfo returns no price history for {name} — so there is no comparison line.',
     noOverlap: 'There is no price history for {name} in the period shown.',
   },

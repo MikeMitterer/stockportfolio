@@ -10,7 +10,7 @@ export interface FxRate {
   source: string | null
 }
 
-/** Frühere Monatskurse eines Paars, nach Datum geordnet; Lücken bleiben leer. */
+/** Frühere Tages- oder Monatskurse eines Paars, nach Datum geordnet; Lücken bleiben leer. */
 export interface FxHistory {
   base: string
   quote: string

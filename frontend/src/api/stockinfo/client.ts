@@ -21,6 +21,7 @@ import type {
   DailyPoint,
   FieldsResponse,
   FxHistoryResponse,
+  FxInterval,
   FxResponse,
   HealthResponse,
   InstrumentSummary,
@@ -109,12 +110,16 @@ export class StockInfoClient {
     return normalizeFx(await this.request<unknown>(path), base, quote, `${this.baseUrl}${path}`)
   }
 
-  /** Letzter Wechselkurs jedes Monats, so weit StockInfo zurückreicht. */
-  async getFxHistory(base: string, quote: string): Promise<FxHistoryResponse> {
+  /** Frühere Wechselkurse, so weit StockInfo zurückreicht: alle Tage oder der letzte je Monat. */
+  async getFxHistory(
+    base: string,
+    quote: string,
+    interval: FxInterval = 'month',
+  ): Promise<FxHistoryResponse> {
     const pair = `base=${encodeURIComponent(base)}&quote=${encodeURIComponent(quote)}`
-    const path = `/fx/history?${pair}&interval=month`
+    const path = `/fx/history?${pair}&interval=${interval}`
     const body = await this.request<unknown>(path)
-    return normalizeFxHistory(body, base, quote, `${this.baseUrl}${path}`)
+    return normalizeFxHistory(body, base, quote, interval, `${this.baseUrl}${path}`)
   }
 
   /** Kurs zu einer ISIN (bevorzugt Xetra/EUR). */
