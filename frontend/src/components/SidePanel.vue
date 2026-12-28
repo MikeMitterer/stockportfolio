@@ -41,7 +41,7 @@ const titleId = useId()
               stroke-linecap="round"
               aria-hidden="true"
             >
-              <path d="M6 6l12 12M18 6 6 18" />
+              <path d="M6 6 18 18M18 6 6 18" />
             </svg>
           </NIcon>
         </template>
