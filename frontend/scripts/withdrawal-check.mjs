@@ -613,7 +613,12 @@ try {
     await page.waitForTimeout(300)
     if ((await panel.boundingBox()).y > 100) fail(courseLabel, 'Fenster scrollt mit der Seite weg')
     await page.evaluate(() => window.scrollTo(0, 0))
-    await panel.getByRole('button', { name: 'Schließen' }).click()
+    const close = panel.getByRole('button', { name: 'Schließen' })
+    if ((await close.innerText()).trim() || (await close.getAttribute('title')) !== 'Schließen')
+      fail(courseLabel, 'Schließen ist kein Symbol mit Tooltip')
+    await close.focus()
+    await page.keyboard.press('Enter')
+    await panel.waitFor({ state: 'detached', timeout: 5000 })
     if (await panel.count()) fail(courseLabel, 'Fenster schließt nicht')
     if ((await result.boundingBox()).width <= before.width)
       fail(courseLabel, 'Ergebnis nutzt den frei gewordenen Platz nicht')
@@ -1323,7 +1328,10 @@ try {
           path: resolve(imageDir, `withdrawal-heads-${content.slice(1)}.png`),
         })
       if (locator === groupHeads)
-        await english.page.locator('.withdrawal__parameters').getByText('Close').tap()
+        await english.page
+          .locator('.withdrawal__parameters')
+          .getByRole('button', { name: 'Close' })
+          .tap()
     }
     await english.context.close()
     if (passed(mobileLabel))

@@ -10,7 +10,7 @@
  */
 import { useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton } from 'naive-ui'
+import { NButton, NIcon } from 'naive-ui'
 
 defineProps<{ title: string }>()
 const emit = defineEmits<{ (event: 'close'): void }>()
@@ -23,7 +23,29 @@ const titleId = useId()
   <aside class="side-panel" :aria-labelledby="titleId">
     <div class="side-panel__head">
       <h2 :id="titleId" class="side-panel__title">{{ title }}</h2>
-      <NButton size="small" quaternary @click="emit('close')">{{ t('actions.close') }}</NButton>
+      <NButton
+        size="small"
+        quaternary
+        circle
+        :aria-label="t('actions.close')"
+        :title="t('actions.close')"
+        @click="emit('close')"
+      >
+        <template #icon>
+          <NIcon>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </NIcon>
+        </template>
+      </NButton>
     </div>
     <div class="side-panel__body">
       <slot />
