@@ -18,10 +18,18 @@
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BandTone } from '@/components/WithdrawalBandChart.vue'
+import WithdrawalCourseLegend from '@/components/WithdrawalCourseLegend.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
-import { alignedTicks, edgeAnchor, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
+import {
+  alignedTicks,
+  edgeAnchor,
+  indexAtRatio,
+  limitMark,
+  niceTicks,
+  tickIndices,
+} from '@/domain/chart'
 import { integer, money, percent, percentInt, percentSigned } from '@/domain/formatters'
-import { withdrawalShare, type SpendingLimit, type TracedYear } from '@/domain/withdrawal'
+import { withdrawalShare, type TracedYear } from '@/domain/withdrawal'
 
 /** Verlauf einer Strategie. */
 export interface CourseSeries {
@@ -46,8 +54,6 @@ const NARROW_MARGIN = { left: 60, right: 48 }
 const LABEL_GAP = 10
 /** Abstand der Überschrift einer Fläche von deren Oberkante. */
 const CAPTION_GAP = 10
-/** Halbe Breite der Dreiecke auf der Linie. */
-const MARK_SIZE = 4
 /** Darunter gilt das Diagramm als schmal, etwa am Telefon. */
 const NARROW_WIDTH = 520
 
@@ -117,12 +123,6 @@ const curves = computed(() =>
 )
 const hatchId = useId()
 
-/** Dreieck mit der Spitze zur Grenze: nach oben Obergrenze, nach unten Untergrenze. */
-function limitMark(limit: SpendingLimit, centerX: number, centerY: number): string {
-  const tip = limit === 'ceiling' ? -MARK_SIZE : MARK_SIZE
-  return `M${centerX} ${centerY + tip}l${MARK_SIZE} ${-1.75 * tip}h${-2 * MARK_SIZE}z`
-}
-
 const marks = computed(() =>
   props.series.flatMap((entry) =>
     entry.years.flatMap(({ age, limit, withdrawal }, index) =>
@@ -144,10 +144,6 @@ const shownLimits = computed(() =>
     marks.value.some((mark) => mark.limit === limit),
   ),
 )
-const legendLabels = {
-  ceiling: 'withdrawal.legendCeiling',
-  floor: 'withdrawal.legendFloor',
-} as const
 const limitTags = {
   ceiling: 'withdrawal.tagCeiling',
   floor: 'withdrawal.tagFloor',
@@ -404,31 +400,7 @@ const tooltipStyle = computed(() => {
       </div>
     </div>
 
-    <ul class="course-chart__legend">
-      <li class="course-chart__legend-item">
-        <span class="course-chart__patch" />
-        {{ t('withdrawal.legendReturn') }}
-      </li>
-      <template v-for="entry in series" :key="entry.label">
-        <li class="course-chart__legend-item">
-          <span :class="['course-chart__sample', `course-chart__sample--${entry.tone}`]" />
-          {{ t('withdrawal.legendValue', { strategy: entry.label }) }}
-        </li>
-        <li class="course-chart__legend-item">
-          <span :class="['course-chart__swatch', `course-chart__swatch--${entry.tone}`]" />
-          {{ t('withdrawal.legendWithdrawal', { strategy: entry.label }) }}
-        </li>
-      </template>
-      <li v-for="limit in shownLimits" :key="limit" class="course-chart__legend-item">
-        <svg width="10" height="10" aria-hidden="true">
-          <path
-            :d="limitMark(limit, 5, limit === 'ceiling' ? 5.5 : 4.5)"
-            :class="['course-chart__mark', `course-chart__mark--${limit}`]"
-          />
-        </svg>
-        {{ t(legendLabels[limit]) }}
-      </li>
-    </ul>
+    <WithdrawalCourseLegend :series="series" :limits="shownLimits" />
   </figure>
 </template>
 
@@ -508,37 +480,6 @@ const tooltipStyle = computed(() => {
     &--floor {
       fill: token(--status-out);
     }
-  }
-
-  &__swatch {
-    width: 1.25rem;
-    border-top: 2px solid token(--accent);
-
-    &--secondary {
-      border-top: 2px dashed token(--text-secondary);
-    }
-  }
-
-  &__sample {
-    width: 1.25rem;
-    height: 0.625rem;
-    border-top: 1px solid token(--accent, 0.45);
-    background-color: token(--accent, 0.18);
-
-    &--secondary {
-      border-top-color: token(--text-secondary, 0.45);
-      background: repeating-linear-gradient(
-        -45deg,
-        token(--text-secondary, 0.35) 0 1.5px,
-        token(--text-secondary, 0.1) 1.5px 6px
-      );
-    }
-  }
-
-  &__patch {
-    width: 0.625rem;
-    height: 0.625rem;
-    background: linear-gradient(token(--status-ok) 50%, token(--status-out) 50%);
   }
 
   &__tip {

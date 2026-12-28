@@ -167,3 +167,12 @@ export function edgeAnchor(index: number, count: number): 'start' | 'middle' | '
   if (index === count - 1) return 'end'
   return 'middle'
 }
+
+/** Halbe Breite der Dreiecke auf der Linie. */
+const MARK_SIZE = 4
+
+/** Dreieck mit der Spitze zur Grenze: nach oben Obergrenze, nach unten Untergrenze. */
+export function limitMark(limit: 'ceiling' | 'floor', centerX: number, centerY: number): string {
+  const tip = limit === 'ceiling' ? -MARK_SIZE : MARK_SIZE
+  return `M${centerX} ${centerY + tip}l${MARK_SIZE} ${-1.75 * tip}h${-2 * MARK_SIZE}z`
+}
