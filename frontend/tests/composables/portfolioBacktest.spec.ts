@@ -18,12 +18,25 @@ function row(symbol: string, currency: string, units: number) {
   return { position, isActive: true, baseCurrency: 'EUR', marketValue: 1, quote: { currency } }
 }
 
-/** Drei Kurse zu 100 je Papier; `rates` je Paar, sonst 404. */
-function mountBacktest(rows: ReturnType<typeof row>[], rates: Record<string, number[]>) {
+/** Werktage von `from` bis Ende 2025. */
+function weekdays(from: string): string[] {
+  const days: string[] = []
+  for (let time = Date.parse(from); time < Date.UTC(2026, 0, 1); time += 86_400_000)
+    if (new Date(time).getUTCDay() % 6 !== 0) days.push(new Date(time).toISOString().slice(0, 10))
+  return days
+}
+
+/** Je Papier und Tag ein Kurs zu 100; `rates` je Paar ab `rateDates`, sonst 404. */
+function mountBacktest(
+  rows: ReturnType<typeof row>[],
+  rates: Record<string, number[]>,
+  priceDates = dates,
+  rateDates = dates,
+) {
   const history = useHistoryStore()
   for (const { position } of rows)
     history.series.set(historyKey(position as never, 'max'), {
-      points: dates.map((date) => ({ date, close: 100 })),
+      points: priceDates.map((date) => ({ date, close: 100 })),
       loading: false,
       error: null,
       fetchedAt: new Date().toISOString(),
@@ -33,7 +46,7 @@ function mountBacktest(rows: ReturnType<typeof row>[], rates: Record<string, num
     const [base, quote] = [query.get('base'), query.get('quote')]
     const values = rates[`${base}/${quote}`]
     if (!values) return Response.json({ code: 'fx_pair_not_found', params: {} }, { status: 404 })
-    const points = values.map((rate, index) => ({ date: dates[index], rate }))
+    const points = values.map((rate, index) => ({ date: rateDates[index], rate }))
     return Response.json({ base, quote, interval: 'day', segments: [], points })
   })
   // Die Bewertung kommt wie auf der Entnahmeseite erst nach dem Ladeaufruf.
@@ -66,6 +79,27 @@ describe('Rückblick mit Fremdwährung', () => {
       expect.closeTo(100 + 200 + 120, 9),
     ])
     expect(backtest.fxProblem.value).toBeNull()
+  })
+
+  it('rechnet 25 USD-Papiere mit 20 Jahren Verlauf ohne spürbare Wartezeit (T-92)', async () => {
+    // So lang ist die echte Tagesreihe: rund 20 000 Kurse seit 1948.
+    const rateDates = weekdays('1948-06-21')
+    const { backtest, show } = mountBacktest(
+      Array.from({ length: 25 }, (_, index) => row(`USD${index}`, 'USD', 1)),
+      { 'USD/EUR': rateDates.map(() => 0.8) },
+      weekdays('2006-01-02'),
+      rateDates,
+    )
+    await backtest.loadHistories()
+    show()
+    await flushPromises()
+
+    const started = performance.now()
+    const inputs = backtest.inputs.value
+    const elapsed = performance.now() - started
+
+    expect(inputs[24]!.points.length).toBeGreaterThan(5000)
+    expect(elapsed).toBeLessThan(250)
   })
 
   it('rechnet nichts und nennt das Paar, wenn seine Wechselkurse fehlen', async () => {

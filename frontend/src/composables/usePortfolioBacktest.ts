@@ -5,12 +5,13 @@
  * (T-131, T-188). Was der Rückblick aussagt und was nicht, steht in
  * `domain/portfolioHistory.ts`.
  */
-import { computed, ref, watch, type ComputedRef } from 'vue'
+import { computed, ref, toRaw, watch, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 import { fxKey, majorCurrency } from '@/domain/fx'
 import { convertHoldings, type RateCut } from '@/domain/fxHistory'
 import type { BacktestInput } from '@/domain/portfolioHistory'
-import type { RebalancingResult } from '@/domain/rebalancing'
+import type { PositionResult, RebalancingResult } from '@/domain/rebalancing'
+import type { HistoryPoint } from '@/domain/sparkline'
 import { useFxHistoryStore } from '@/stores/fxHistory'
 import { useHistoryStore } from '@/stores/history'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -59,6 +60,19 @@ export function usePortfolioBacktest(
     () => !!result.value && result.value.rows.every((row) => !row.position.enabled || row.isActive),
   )
 
+  /**
+   * Kurse einer Position, Pence in Pfund.
+   *
+   * Ohne Vues Hülle um jeden Punkt: Bei 25 Papieren sind es über 100 000. Einen
+   * neuen Verlauf ersetzt der Store als Ganzes, `get` bemerkt ihn weiterhin.
+   */
+  function pricesOf(row: PositionResult): HistoryPoint[] {
+    const points = toRaw(historyStore.get(row.position, BACKTEST_PERIOD).points)
+    return row.quote?.currency === 'GBp'
+      ? points.map(({ date, close }) => ({ date, close: close / 100 }))
+      : points
+  }
+
   const converted = computed(() =>
     fxReady.value && completeValuation.value
       ? convertHoldings(
@@ -72,10 +86,7 @@ export function usePortfolioBacktest(
               fx: state?.status === 'ready' ? state.history : null,
               input: {
                 units: row.position.units,
-                points: historyStore.get(row.position, BACKTEST_PERIOD).points.map((point) => ({
-                  ...point,
-                  close: row.quote?.currency === 'GBp' ? point.close / 100 : point.close,
-                })),
+                points: pricesOf(row),
                 constantValue: row.marketValue,
               },
             }

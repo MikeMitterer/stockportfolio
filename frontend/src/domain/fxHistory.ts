@@ -54,7 +54,9 @@ export function convertDaily(
   const converted = points.map(({ date, close }) => {
     while (cursor + 1 < fx.points.length && fx.points[cursor + 1]!.date <= date) cursor += 1
     const rate = fx.points[cursor]
-    if (!rate || daysBetween(rate.date, date) > MAX_DISTANCE_DAYS) return null
+    if (!rate) return null
+    // Meist stimmt der Tag; das Datum zu zerlegen wäre dann der größte Aufwand.
+    if (rate.date !== date && daysBetween(rate.date, date) > MAX_DISTANCE_DAYS) return null
     return { date, close: close * rate.rate }
   })
   let last = converted.length - 1

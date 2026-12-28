@@ -5,7 +5,7 @@
  * Nur für die Sitzung: StockInfo speichert die Reihen dauerhaft.
  */
 import { acceptHMRUpdate, defineStore } from 'pinia'
-import { ref } from 'vue'
+import { markRaw, ref } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 import { describeFailure } from '@/api/stockinfo/errors'
 import type { FxInterval } from '@/api/stockinfo/types'
@@ -42,7 +42,8 @@ export const useFxHistoryStore = defineStore('fxHistory', () => {
     if (current && current.status !== 'failed') return
     states.value.set(key, { status: 'loading' })
     try {
-      const history = toFxHistory(await client.getFxHistory(base, quote, interval))
+      // Eine Tagesreihe hat rund 20 000 Kurse; tief reaktiv bremst sie jede Umrechnung.
+      const history = markRaw(toFxHistory(await client.getFxHistory(base, quote, interval)))
       states.value.set(key, { status: 'ready', history })
     } catch (cause) {
       states.value.set(key, { status: 'failed', reason: describeFailure(cause) })
