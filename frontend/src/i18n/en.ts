@@ -82,7 +82,6 @@ export const en: MessageSchema = {
     retry: 'Try again',
     adminHint: 'Manage user accounts and access to this instance.',
     manageUsers: 'Open user management',
-    usersTitle: 'User management',
     usersHint: 'Create accounts, reset passwords and deactivate access to this instance.',
     createUserTitle: 'Create account',
     createUserHint: 'Set a username, a temporary password and a role.',
@@ -323,12 +322,6 @@ export const en: MessageSchema = {
     minutesShort: '{n} min',
     hoursShort: '{n} h',
     never: 'never',
-  },
-  views: {
-    instrumentsTitle: 'Assets',
-    instrumentsComingSoon:
-      'The catalogue of all instruments from the StockInfo API will appear here — including the allow-list toggle for portfolio selection.',
-    settingsTitle: 'Settings',
   },
 
   /**
@@ -828,7 +821,6 @@ export const en: MessageSchema = {
   },
   /** Withdrawal page (T-177). */
   withdrawal: {
-    title: 'Withdrawal',
     tabCurrent: 'This year',
     tabSimulate: 'Try it out',
     currentHeading: 'Possible withdrawal {year}',

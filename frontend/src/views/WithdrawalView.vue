@@ -169,8 +169,6 @@ const courseSeries = computed<CourseSeries[]>(() =>
 
 <template>
   <div :class="['withdrawal', { 'withdrawal--beside': area === 'simulate' && panelOpen }]">
-    <h1 class="withdrawal__title">{{ t('withdrawal.title') }}</h1>
-
     <NTabs v-model:value="area" type="line">
       <NTab name="current">{{ t('withdrawal.tabCurrent') }}</NTab>
       <NTab name="simulate">{{ t('withdrawal.tabSimulate') }}</NTab>
@@ -362,17 +360,11 @@ const courseSeries = computed<CourseSeries[]>(() =>
 @include settings-form;
 
 .withdrawal {
-  @include content-frame(var(--space-8));
+  @include content-frame;
   @include stack(var(--space-4));
 
   &--beside {
     @include side-panel-space;
-  }
-
-  &__title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 1.5rem;
   }
 
   &__intro {

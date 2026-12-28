@@ -140,7 +140,7 @@ try {
     // Gespeichert wird bei jeder Eingabe; auf die letzte Antwort warten. Nach
     // dem Verlassen zeigt jedes Feld, was gespeichert ist — ein abgewiesenes
     // Wort weicht dem zuvor gespeicherten.
-    await page.locator('h1').first().click()
+    await page.locator('.settings__card-title').first().click()
     await page.waitForLoadState('networkidle')
     const saved = []
     for (const [index, entry] of fields.entries()) {

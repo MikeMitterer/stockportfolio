@@ -184,17 +184,6 @@ notify(
 
 <template>
   <div class="instruments">
-    <div class="instruments__head">
-      <h1 class="instruments__title">{{ t('views.instrumentsTitle') }}</h1>
-      <span class="instruments__count tabular-nums">
-        {{
-          t('instruments.countLabel', {
-            shown: filtered.length,
-            total: instrumentsStore.instruments.length,
-          })
-        }}
-      </span>
-    </div>
     <p class="instruments__intro">
       <!-- Ohne bekannte Adresse bleibt der Name als Text stehen (T-187). -->
       <I18nT keypath="instruments.origin" scope="global">
@@ -225,6 +214,14 @@ notify(
         class="instruments__select"
         :placeholder="t('instruments.type')"
       />
+      <span class="instruments__count tabular-nums">
+        {{
+          t('instruments.countLabel', {
+            shown: filtered.length,
+            total: instrumentsStore.instruments.length,
+          })
+        }}
+      </span>
     </div>
 
     <div v-if="instrumentsStore.loading" class="instruments__loading">
@@ -244,18 +241,7 @@ notify(
 
 <style scoped lang="scss">
 .instruments {
-  @include content-frame(var(--space-8));
-
-  &__head {
-    @include row(var(--space-3), baseline);
-    margin-bottom: var(--space-1);
-  }
-
-  &__title {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 600;
-  }
+  @include content-frame;
 
   &__count {
     @include muted(var(--font-xs));
@@ -274,6 +260,7 @@ notify(
   &__filters {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-3);
     margin-bottom: var(--space-4);
   }
