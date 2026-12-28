@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -32,6 +32,9 @@
 //      (Tastatur, Tooltip und Text), die Schwankung der Basis steht dabei, und
 //      das nicht modale Fenster der Annahmen steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
+//      Karten und Fenstergruppen klappen mit der Tastatur zu, bleiben nach dem
+//      Neuladen zu, lassen die Datenbasis stehen und zeichnen ihre Diagramme
+//      nach dem Aufklappen in der aktuellen Breite.
 //   9. Dieses Jahr: ohne Plan der Betrag, als begänne die Entnahme heute. Mit
 //      Plan stimmen die Beträge an beiden Grenzen, bei fast leerem Depot und
 //      nach einer abweichenden Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
@@ -604,6 +607,84 @@ try {
     fail(courseLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
+  // Karten und Fenstergruppen klappen (T-203).
+  const foldLabel = 'Ein- und Ausklappen'
+  try {
+    const cards = [
+      'Ergebnis',
+      'Ein einzelner Verlauf',
+      'Schwankung der Renditebasis',
+      'Depotwert zu Jahresbeginn',
+      'Entnahme pro Jahr',
+    ]
+    const groups = [
+      'Betrag und Zeitraum',
+      'Renditen',
+      'Strategie und Inflation',
+      'x%-Strategie',
+      'Vanguard Dynamic Spending',
+    ]
+    const names = [...cards, ...groups]
+    const toggle = (name) => page.getByRole('button', { name, exact: true })
+    const contents = [
+      '.withdrawal-kpis',
+      '.course-chart__svg',
+      '.withdrawal__spread',
+      '.withdrawal__chart--value',
+      '.withdrawal__chart--withdrawal',
+      '.withdrawal__base',
+      '.withdrawal__basis',
+      '.strategy__choice',
+      '.strategy__rate',
+      '.strategy__floor',
+    ]
+    const expectAll = async (open, when) => {
+      for (const [index, name] of names.entries()) {
+        if ((await toggle(name).getAttribute('aria-expanded')) !== String(open))
+          fail(foldLabel, `${when}: „${name}“ meldet nicht aria-expanded=${open}`)
+        if (!(await toggle(name).isVisible())) fail(foldLabel, `${when}: Kopf „${name}“ fehlt`)
+        if ((await page.locator(contents[index]).first().isVisible()) !== open)
+          fail(foldLabel, `${when}: Inhalt von „${name}“ ist ${open ? 'versteckt' : 'sichtbar'}`)
+      }
+      for (const note of ['.withdrawal__basis-line', '.withdrawal__gaps'])
+        if (!(await page.locator(note).isVisible())) fail(foldLabel, `${when}: ${note} fehlt`)
+    }
+    await page.locator('.withdrawal-kpis').first().waitFor({ timeout: 10000 })
+    await expectAll(true, 'anfangs')
+    for (const name of names) {
+      await toggle(name).focus()
+      await page.keyboard.press('Enter')
+    }
+    await expectAll(false, 'nach Enter')
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-folded.png') })
+    await page.reload()
+    await page.locator('.withdrawal__basis-line').waitFor({ timeout: 30000 })
+    await expectAll(false, 'nach dem Neuladen')
+
+    // Schmaler werden, solange die Diagramme versteckt sind.
+    await page.setViewportSize({ width: 1100, height: viewport.height })
+    for (const name of names) await toggle(name).click()
+    await page.waitForTimeout(300)
+    await expectAll(true, 'wieder offen')
+    for (const chart of ['.course-chart', '.withdrawal__chart--value']) {
+      const drawn = (await page.locator(`${chart} svg`).first().boundingBox()).width
+      const space = (
+        await page.locator(`${chart}__canvas, ${chart} .band-chart__canvas`).first().boundingBox()
+      ).width
+      if (Math.abs(drawn - space) > 2) fail(foldLabel, `${chart}: ${drawn} statt ${space} px breit`)
+    }
+    await page.setViewportSize(viewport)
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-cards.png') })
+    if (passed(foldLabel))
+      console.log(`OK  ${foldLabel}: ${cards.length} Karten, ${groups.length} Gruppen`)
+  } catch (error) {
+    fail(foldLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+    await page.setViewportSize(viewport)
+  }
+
   // 9 · Betrag des laufenden Jahres und Entnahmeplan.
   const planLabel = 'Dieses Jahr'
   try {
@@ -1126,8 +1207,47 @@ try {
           .screenshot({ path: resolve(imageDir, 'withdrawal-course-mobile.png') })
       }
     }
+    // Klappköpfe sind mit dem Finger auch am Rand zu treffen (T-203).
+    const heads = english.page.locator('.withdrawal__outcome .section__toggle')
+    await english.page.locator('[aria-controls="withdrawal-assumptions"]').tap()
+    const groupHeads = english.page.locator('.withdrawal__assumptions .section__toggle')
+    for (const [locator, content] of [
+      [groupHeads, '.withdrawal__base'],
+      [heads, '.withdrawal-kpis'],
+    ]) {
+      await locator.first().waitFor({ timeout: 10000 })
+      for (const head of await locator.all()) {
+        const { height } = await head.boundingBox()
+        if (height < 44)
+          fail(mobileLabel, `Klappkopf „${await head.innerText()}“: ${height} px hoch`)
+      }
+      const first = locator.first()
+      const body = english.page.locator(content).first()
+      for (const [y, open] of [
+        [2, false],
+        [42, true],
+      ]) {
+        await first.tap({ position: { x: 60, y } })
+        await english.page.waitForTimeout(200)
+        if ((await body.isVisible()) !== open)
+          fail(mobileLabel, `Tippen bei ${y} px klappt „${await first.innerText()}“ nicht`)
+      }
+      // Zugeklappte Köpfe liegen am engsten; ihre Trefferflächen überlappen nicht.
+      for (const head of await locator.all()) await head.tap()
+      const boxes = await Promise.all((await locator.all()).map((head) => head.boundingBox()))
+      for (const [index, box] of boxes.slice(1).entries())
+        if (box.y < boxes[index].y + boxes[index].height - 0.5)
+          fail(mobileLabel, `Klappköpfe ${index + 1} und ${index + 2} überlappen`)
+      if (imageDir)
+        await english.page.screenshot({
+          path: resolve(imageDir, `withdrawal-heads-${content.slice(1)}.png`),
+        })
+      if (locator === groupHeads)
+        await english.page.locator('.withdrawal__assumptions').getByText('Close').tap()
+    }
     await english.context.close()
-    if (passed(mobileLabel)) console.log(`OK  ${mobileLabel}: kein waagrechtes Scrollen`)
+    if (passed(mobileLabel))
+      console.log(`OK  ${mobileLabel}: kein waagrechtes Scrollen, Klappköpfe mit dem Finger`)
   } catch (error) {
     fail(mobileLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }

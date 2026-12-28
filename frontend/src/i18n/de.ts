@@ -978,6 +978,9 @@ export const de = {
     lifeReached:
       'Laut deinen Lebensdaten bist du {age} Jahre alt und hast die Lebenserwartung von {expectancy} Jahren erreicht. Passe sie in den Einstellungen an.',
     assumptionsHeading: 'Annahmen',
+    groupBase: 'Betrag und Zeitraum',
+    groupReturns: 'Renditen',
+    groupStrategy: 'Strategie und Inflation',
     showAssumptions: 'Annahmen anzeigen',
     hideAssumptions: 'Annahmen ausblenden',
     baseAmount: 'Basisbetrag',

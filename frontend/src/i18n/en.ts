@@ -951,6 +951,9 @@ export const en: MessageSchema = {
     lifeReached:
       'According to your personal data you are {age} and have reached the life expectancy of {expectancy}. Adjust it in the settings.',
     assumptionsHeading: 'Assumptions',
+    groupBase: 'Amount and period',
+    groupReturns: 'Returns',
+    groupStrategy: 'Strategy and inflation',
     showAssumptions: 'Show assumptions',
     hideAssumptions: 'Hide assumptions',
     baseAmount: 'Starting amount',
