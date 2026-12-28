@@ -943,11 +943,12 @@ export const de = {
       '{count} Jahr. Lebenserwartung laut Einstellungen: {expectancy}. | {count} Jahre. Lebenserwartung laut Einstellungen: {expectancy}.',
     useLifeExpectancy: 'Lebenserwartung übernehmen',
     courseHeading: 'Ein einzelner Verlauf',
-    courseIntro:
-      'So könnte es Jahr für Jahr laufen: oben die Börse, darunter, was jede Strategie daraus macht.',
     coursePoor: 'Schlecht',
     courseMiddle: 'Mittel',
     courseGood: 'Gut',
+    coursePoorMeans: 'Nur einer von zehn Durchläufen trägt weniger Entnahme als dieser.',
+    courseMiddleMeans: 'Die Hälfte der Durchläufe trägt weniger, die andere Hälfte mehr.',
+    courseGoodMeans: 'Nur einer von zehn Durchläufen trägt mehr Entnahme als dieser.',
     courseRedraw: 'Neu auslosen',
     courseChart: 'Börsenrendite, Depotwert und Entnahme je Jahr',
     courseNote: '{strategy}: Entnahme zwischen {low} und {high} im Jahr.',
@@ -961,7 +962,9 @@ export const de = {
     legendCeiling: 'Obergrenze greift',
     legendFloor: 'Untergrenze greift',
     legendReturn: 'Börsenrendite: Gewinn / Verlust',
-    legendWithdrawal: '{strategy}: Depotwert und Entnahme',
+    legendValue: '{strategy}: Depotwert (Fläche, linke Achse)',
+    legendWithdrawal: '{strategy}: Entnahme (Linie, rechte Achse)',
+    axisValue: 'Depotwert',
     chartReturn: 'Börsenrendite',
     tipReturn: 'Börse {value}',
     tipShare: '{share} von {value}',
@@ -1077,7 +1080,7 @@ export const de = {
     kpiEnd: 'Depotwert mit {age}',
     kpiEndHint: 'Median; in 10 % der Durchläufe unter {amount}',
     kpiEndHintDepleted: 'Median; in mindestens 10 % der Durchläufe aufgebraucht',
-    chartValue: 'Depotwert zu Jahresbeginn',
+    chartValue: 'Depotwert im Lauf der Jahre',
     chartWithdrawal: 'Entnahme pro Jahr',
     legendMedian: 'Median',
     legendBand: '80 % der Durchläufe (10. bis 90. Perzentil)',
@@ -1086,9 +1089,14 @@ export const de = {
     tipMedian: 'Median {amount}',
     tipBand: '10–90 %: {low} bis {high}',
     caption:
-      'Nominale Beträge, also in Geld des jeweiligen Jahres. Die Fläche zeigt, wo 80 % der Durchläufe liegen, die Linie den mittleren Verlauf.',
+      'Alle Beträge sind in Geld des jeweiligen Jahres gerechnet, die Inflation ist also nicht herausgerechnet.',
+    explainValue:
+      'Gezeigt ist, was dein Depot am Anfang jedes Jahres wert ist, bevor die Entnahme abgeht; der letzte Punkt ist der Rest am Ende.',
+    explainWithdrawal: 'Gezeigt ist, wie viel du am Anfang jedes Jahres entnimmst.',
+    explainBand:
+      'Die Linie ist die Mitte: In der Hälfte der Durchläufe ist es mindestens so viel, in der anderen höchstens. In der Fläche liegen acht von zehn Durchläufen; je einer von zehn läuft besser oder schlechter.',
     method:
-      'So rechnet die Simulation: Für jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der Kurshistorie, höchstens {block} Jahre am Stück, dann ab einem neuen zufälligen Monat. Entnommen wird zu Jahresbeginn, danach wirkt die Rendite auf den Rest.',
+      'So rechnet die Simulation: Für jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der Kurshistorie, höchstens {block} Jahre am Stück, dann ab einem neuen zufälligen Monat. Entnommen wird am Jahresanfang, danach wirkt die Rendite auf den Rest. So entstehen {runs} Durchläufe; hier siehst du einen davon.',
   },
   common: {
     edit: 'Klicken zum Ändern',

@@ -915,11 +915,12 @@ export const en: MessageSchema = {
       '{count} year. Life expectancy in the settings: {expectancy}. | {count} years. Life expectancy in the settings: {expectancy}.',
     useLifeExpectancy: 'Use life expectancy',
     courseHeading: 'A single course',
-    courseIntro:
-      'How it could go year by year: the market at the top, below it what each strategy makes of it.',
     coursePoor: 'Poor',
     courseMiddle: 'Middle',
     courseGood: 'Good',
+    coursePoorMeans: 'Only one in ten runs supports lower withdrawals than this one.',
+    courseMiddleMeans: 'Half of the runs support lower withdrawals, the other half higher ones.',
+    courseGoodMeans: 'Only one in ten runs supports higher withdrawals than this one.',
     courseRedraw: 'Draw again',
     courseChart: 'Market return, portfolio value and withdrawal per year',
     courseNote: '{strategy}: withdrawal between {low} and {high} per year.',
@@ -933,7 +934,9 @@ export const en: MessageSchema = {
     legendCeiling: 'Ceiling applies',
     legendFloor: 'Floor applies',
     legendReturn: 'Market return: gain / loss',
-    legendWithdrawal: '{strategy}: portfolio value and withdrawal',
+    legendValue: '{strategy}: portfolio value (area, left axis)',
+    legendWithdrawal: '{strategy}: withdrawal (line, right axis)',
+    axisValue: 'Portfolio value',
     chartReturn: 'Market return',
     tipReturn: 'Market {value}',
     tipShare: '{share} of {value}',
@@ -1047,7 +1050,7 @@ export const en: MessageSchema = {
     kpiEnd: 'Portfolio value at {age}',
     kpiEndHint: 'median; below {amount} in 10 % of runs',
     kpiEndHintDepleted: 'median; used up in at least 10 % of runs',
-    chartValue: 'Portfolio value at the start of the year',
+    chartValue: 'Portfolio value over the years',
     chartWithdrawal: 'Withdrawal per year',
     legendMedian: 'Median',
     legendBand: '80 % of runs (10th to 90th percentile)',
@@ -1056,9 +1059,14 @@ export const en: MessageSchema = {
     tipMedian: 'Median {amount}',
     tipBand: '10–90 %: {low} to {high}',
     caption:
-      'Nominal amounts, i.e. in money of the respective year. The area shows where 80 % of runs lie, the line the middle course.',
+      'All amounts are in money of the respective year, so inflation has not been taken out.',
+    explainValue:
+      'This is what your portfolio is worth at the start of each year, before the withdrawal; the last point is what remains at the end.',
+    explainWithdrawal: 'This is how much you withdraw at the start of each year.',
+    explainBand:
+      'The line is the middle: in half of the runs it is at least this much, in the other half at most. Eight out of ten runs lie within the area; one in ten does better and one in ten worse.',
     method:
-      'How the simulation works: for every year it draws a real twelve-month period from the price history, at most {block} years in a row, then from a new random month. The withdrawal happens at the start of the year, then the return applies to the rest.',
+      'How the simulation works: for every year it draws a real twelve-month period from the price history, at most {block} years in a row, then from a new random month. The withdrawal happens at the start of the year, then the return applies to the rest. This produces {runs} runs; here you see one of them.',
   },
   common: {
     edit: 'Click to edit',

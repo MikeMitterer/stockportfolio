@@ -66,6 +66,19 @@ export function niceTicks(min: number, max: number, targetCount = 4): number[] {
 }
 
 /**
+ * Teilt eine zweite Achse ab null in genau so viele Schritte wie die erste.
+ *
+ * Nur so liegen die Striche beider Achsen auf denselben Rasterlinien.
+ *
+ * @param max   Größter vorkommender Wert.
+ * @param steps Anzahl der Schritte der ersten Achse.
+ */
+export function alignedTicks(max: number, steps: number): number[] {
+  const step = niceStep(max / steps)
+  return Array.from({ length: steps + 1 }, (_, index) => Number((index * step).toPrecision(12)))
+}
+
+/**
  * Wählt Positionen für die Zeitachse aus.
  *
  * Gibt Indizes zurück, keine Daten: Welches Format lesbar ist, hängt vom

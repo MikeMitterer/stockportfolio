@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-210).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -556,10 +556,10 @@ try {
         bars: await area.locator('.course-chart__bar').count(),
         losses: await area.locator('.course-chart__bar--loss').count(),
         fixed: await area
-          .locator('.course-chart__line--primary.course-chart__line--withdrawal')
+          .locator('.course-chart__line--primary')
           .getAttribute('d'),
         dynamic: await area
-          .locator('.course-chart__line--secondary.course-chart__line--withdrawal')
+          .locator('.course-chart__line--secondary')
           .getAttribute('d'),
       }
     }
@@ -578,8 +578,42 @@ try {
       if (!courseText.includes(part)) fail(courseLabel, `Untergrenze ohne „${part}“ erklärt`)
 
     // Depotwert je Strategie, und die Quote im Tooltip ergibt sich aus beiden Beträgen.
-    const values = await area.locator('.course-chart__line--value').count()
+    const values = await area.locator('.course-chart__area').count()
     if (values !== 2) fail(courseLabel, `Depotwert für ${values} statt 2 Strategien`)
+    // Flächen liegen im Dokument vor den Linien, verdecken also keine Entnahme (T-210).
+    const layers = await area
+      .locator('.course-chart__area, .course-chart__line')
+      .evaluateAll((all) => all.map((path) => path.classList[0].split('__')[1]).join())
+    if (layers !== 'area,area,line,line') fail(courseLabel, `Reihenfolge „${layers}“`)
+    if ((await area.locator('.course-chart__area--secondary + path[fill^="url"]').count()) !== 1)
+      fail(courseLabel, 'zweite Fläche ist nur an der Farbe zu erkennen')
+    const axes = await area.locator('.course-chart__axis').allTextContents()
+    for (const name of ['Depotwert', 'Entnahme pro Jahr'])
+      if (!axes.some((text) => text.trim() === name)) fail(courseLabel, `Achse „${name}“ fehlt`)
+    for (const part of [
+      'So rechnet die Simulation',
+      'Schlecht: Nur einer von zehn',
+      'Mittel: Die Hälfte',
+      'Gut: Nur einer von zehn',
+      'x%-Strategie: Depotwert (Fläche, linke Achse)',
+      'x%-Strategie: Entnahme (Linie, rechte Achse)',
+    ])
+      if (!courseText.includes(part)) fail(courseLabel, `Erklärung „${part}“ fehlt`)
+    const whole = await page.locator('.withdrawal').innerText()
+    if (whole.split('So rechnet die Simulation').length !== 2)
+      fail(courseLabel, 'Erklärung der Simulation steht nicht genau einmal da')
+    for (const part of ['So könnte es Jahr für Jahr laufen', 'zu Jahresbeginn'])
+      if (whole.includes(part)) fail(courseLabel, `„${part}“ steht noch da`)
+    for (const [chart, start] of [
+      ['value', 'Gezeigt ist, was dein Depot'],
+      ['withdrawal', 'Gezeigt ist, wie viel du'],
+    ]) {
+      const text = await page
+        .locator(`.withdrawal__chart--${chart} .band-chart__explanation`)
+        .innerText()
+      if (!text.startsWith(start) || !text.includes('acht von zehn Durchläufen'))
+        fail(courseLabel, `Erklärung unter der Legende (${chart}): „${text}“`)
+    }
     const years = area.getByRole('slider', { name: 'Börsenrendite, Depotwert und Entnahme' })
     await years.focus()
     for (let step = 0; step < 5; step += 1) await years.press('ArrowRight')
@@ -647,7 +681,7 @@ try {
       const bars = page.locator('.course-chart__bar')
       return {
         bars: await bars.evaluateAll((all) => all.map((bar) => bar.outerHTML).join()),
-        course: await paths('.course-chart__line--withdrawal'),
+        course: await paths('.course-chart__line'),
         value: await paths('.withdrawal__chart--value svg path'),
         withdrawal: await paths('.withdrawal__chart--withdrawal svg path'),
         figures: (await page.locator('.withdrawal-kpis').allInnerTexts()).join(),
@@ -702,7 +736,7 @@ try {
       'Ergebnis',
       'Ein einzelner Verlauf',
       'Schwankung der Renditebasis',
-      'Depotwert zu Jahresbeginn',
+      'Depotwert im Lauf der Jahre',
       'Entnahme pro Jahr',
     ]
     const groups = [
