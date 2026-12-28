@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton } from 'naive-ui'
 import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { consola } from 'consola'
+import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
+import { isIndex, splitIndexPositions } from '@/domain/indexInstrument'
 import { backupFileName, buildBackup, parseBackup, type Backup } from '@/domain/backup'
 import { money, formatterLocale, integer } from '@/domain/formatters'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -28,6 +30,7 @@ import { useBackupStore } from '@/stores/backup'
  */
 
 const { t } = useI18n()
+const client = inject<StockInfoClient | null>(STOCK_INFO_CLIENT, null)
 
 const portfolioStore = usePortfolioStore()
 const settingsStore = useSettingsStore()
@@ -48,7 +51,18 @@ const historyDayCount = computed(
   () => new Set(pending.value?.valueHistory.map((entry) => entry.date)).size,
 )
 
-const positionCount = computed(() => pending.value?.portfolio.positions.length ?? 0)
+/** Positionen der Datei; ein Index wird nicht eingespielt (T-191). */
+const positions = computed(() =>
+  splitIndexPositions(
+    pending.value?.portfolio.positions ?? [],
+    new Set(instrumentsStore.instruments.filter(isIndex).map((entry) => entry.symbol)),
+  ),
+)
+const droppedNames = computed(() =>
+  positions.value.dropped.map((position) => position.displayName).join(', '),
+)
+
+const positionCount = computed(() => positions.value.kept.length)
 
 /**
  * Ein anderes vorhandenes Depot, das dieses Backup ebenfalls überschreibt.
@@ -167,6 +181,9 @@ async function onFileChosen(event: Event): Promise<void> {
   pending.value = result.backup
   error.value = null
   done.value = null
+  // Aktueller Katalog, weil StockInfo sagt, was ein Index ist. Ohne ihn bleibt
+  // das Einspielen möglich; ein Index bekäme dann später keinen Kurs.
+  if (client) await instrumentsStore.load(client)
 }
 
 /**
@@ -182,7 +199,8 @@ async function applyPending(): Promise<void> {
   // Nach Erfolg bleibt der Dialog gesperrt stehen, bis die Seite neu lädt.
   restoring.value = true
   try {
-    await backupStore.restore(backup)
+    const portfolio = { ...backup.portfolio, positions: positions.value.kept }
+    await backupStore.restore({ ...backup, portfolio })
     window.location.reload()
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : String(cause)
@@ -309,6 +327,9 @@ const pendingCashTotal = computed(() =>
         <dd class="tabular-nums">{{ pending.appVersion }}</dd>
       </dl>
 
+      <p v-if="droppedNames" class="backup__warning">
+        {{ t('backup.indexDropped', { names: droppedNames }) }}
+      </p>
       <p class="backup__warning">
         {{
           t('backup.replaceWarning', {
@@ -319,9 +340,13 @@ const pendingCashTotal = computed(() =>
       </p>
 
       <div class="backup__confirm">
-        <NButton type="error" size="small" @click="replaceDialog = true">{{
-          t('backup.replaceNow')
-        }}</NButton>
+        <NButton
+          type="error"
+          size="small"
+          :disabled="instrumentsStore.loading"
+          @click="replaceDialog = true"
+          >{{ t('backup.replaceNow') }}</NButton
+        >
         <NButton size="small" quaternary @click="discardPending">{{ t('actions.cancel') }}</NButton>
       </div>
     </div>

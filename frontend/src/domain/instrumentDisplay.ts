@@ -9,6 +9,7 @@ const TYPE_LABEL_KEYS: Record<string, string> = {
   fund: 'dashboard.kindFund',
   bond: 'dashboard.kindBond',
   crypto: 'dashboard.kindCrypto',
+  index: 'dashboard.kindIndex',
 }
 
 /**

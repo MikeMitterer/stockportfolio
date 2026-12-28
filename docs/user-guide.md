@@ -100,6 +100,10 @@ Zur Auswahl stehen die Assets, die in StockInfo aufgenommen sind. Die Seite
 wenn dessen Adresse bekannt ist. Mit _In Auswahl_ blendest du ein Asset beim
 Hinzufügen ein oder aus.
 
+Führt StockInfo einen **Index** wie den MSCI World, steht er in der Liste, aber
+nicht zur Auswahl: Ein Index ist ein Vergleichswert und kein handelbares
+Papier. Er kommt auch nicht über ein Backup in den Bestand.
+
 Beim Hinzufügen ruft die App zuerst den Kurs ab und prüft ihn. Ist das Symbol
 mehrdeutig oder fehlt ein gültiger Preis oder eine Kurswährung, nennt der
 Dialog den Grund, und das Wertpapier kommt nicht ins Depot. Ein Preis, der
@@ -456,6 +460,10 @@ weiteres Depot, wird auch dieses überschrieben; Vorschau und Rückfrage nennen
 dann beide. Der Server übernimmt die
 bestätigte Wiederherstellung in einem Schritt. Ältere Backups mit der
 früheren Gruppe `Aktien / ETFs` ordnen ETFs dabei einmalig nach `ETFs` um.
+Eine Position, die StockInfo als Index führt, wird nicht übernommen; die
+Vorschau nennt sie. Ist StockInfo dabei nicht erreichbar, erkennt die App den
+Index an der Gattung in der Datei, sonst beim nächsten Kursabruf: Die Position
+bekommt keinen Kurs und zählt nirgends mit.
 
 ## Links zu externen Seiten
 

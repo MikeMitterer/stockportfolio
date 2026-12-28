@@ -60,27 +60,47 @@ afterEach(async () => {
   await closeDb()
 })
 
+async function render(instrument: InstrumentSummary): Promise<void> {
+  const client = {
+    url: '/api/stockinfo',
+    getInstruments: async () => [instrument],
+    getFields: async () => Promise.reject(new Error('kein Feldkatalog im Test')),
+  } as unknown as StockInfoClient
+  wrapper = mount(NNotificationProvider, {
+    slots: { default: () => h(InstrumentsView) },
+    global: { provide: { [STOCK_INFO_CLIENT as symbol]: client } },
+  })
+
+  await vi.waitFor(async () => {
+    await flushPromises()
+    expect(wrapper?.find('td[data-col-key="latest_price"]').exists()).toBe(true)
+  })
+}
+
 describe('Asset ohne Kurs', () => {
   it.each<[AppLocale, string]>([
     ['de', 'noch keiner'],
     ['en', 'none yet'],
   ])('nennt den fehlenden Kurs auf %s als „%s“', async (locale, expected) => {
     i18n.global.locale.value = locale
-    const client = {
-      url: '/api/stockinfo',
-      getInstruments: async () => [unpriced],
-      getFields: async () => Promise.reject(new Error('kein Feldkatalog im Test')),
-    } as unknown as StockInfoClient
-    wrapper = mount(NNotificationProvider, {
-      slots: { default: () => h(InstrumentsView) },
-      global: { provide: { [STOCK_INFO_CLIENT as symbol]: client } },
+    await render(unpriced)
+
+    expect(wrapper!.get('td[data-col-key="latest_price"]').text()).toBe(expected)
+  })
+})
+
+describe('Index in der Assets-Übersicht', () => {
+  it('steht mit seiner Gattung da, aber ohne Schalter „In Auswahl“ (T-191)', async () => {
+    i18n.global.locale.value = 'de'
+    await render({
+      ...unpriced,
+      identity: { kind: 'index', index_symbol: '^990100-USD-STRD' },
+      isin: null,
+      symbol: '^990100-USD-STRD',
+      type: 'index',
     })
 
-    await vi.waitFor(async () => {
-      await flushPromises()
-      expect(wrapper?.find('td[data-col-key="latest_price"]').exists()).toBe(true)
-    })
-
-    expect(wrapper.get('td[data-col-key="latest_price"]').text()).toBe(expected)
+    expect(wrapper!.get('td[data-col-key="type"]').text()).toBe('Index')
+    expect(wrapper!.get('td[data-col-key="allowed"]').find('[role="switch"]').exists()).toBe(false)
   })
 })

@@ -380,6 +380,7 @@ export const de = {
     staleQuote: 'Ein veralteter Kurs wird verwendet.',
     invalidResponse:
       'Ungültige StockInfo-Antwort: Feld „{field}“ fehlt oder ist ungültig. Der Kurs wird nicht übernommen.',
+    indexNotHoldable: '„{name}“ ist ein Index und gehört nicht in den Bestand.',
     unsupportedIdentity:
       'StockInfo liefert eine nicht unterstützte Identität: „{kind}“. Der Kurs wird nicht übernommen.',
     stockinfo: {
@@ -661,6 +662,8 @@ export const de = {
     unknown: 'unbekannt',
     replaceWarning:
       'Das aktuelle Depot mit {positions} und alle Einstellungen werden dabei ersetzt. Das lässt sich nicht rückgängig machen — bei Zweifeln vorher ein eigenes Backup herunterladen.',
+    indexDropped:
+      'Nicht übernommen: {names}. Ein Index ist ein Vergleichswert und gehört nicht in den Bestand.',
     replaceNow: 'Jetzt ersetzen',
     replaceTitle: 'Aktuelles Depot ersetzen?',
     replaceText:
@@ -764,6 +767,7 @@ export const de = {
     kindFund: 'Fonds',
     kindBond: 'Anleihe',
     kindCrypto: 'Krypto',
+    kindIndex: 'Index',
     isin: 'ISIN',
     quoteAge: 'Kurs-Stand',
     details: 'Details',

@@ -6,7 +6,10 @@
  * den Ergebnissen geschieht (T-133).
  */
 
+import { isIndex } from '@/domain/indexInstrument'
+import { translate } from '@/i18n'
 import type { StockInfoClient } from './client'
+import { ApiError } from './errors'
 import type { QuoteResponse } from './types'
 import type { Position } from '@/types/portfolio'
 
@@ -19,8 +22,23 @@ export const MAX_CONCURRENT_REQUESTS = 6
  * Zwei Achsen: ISIN oder Symbol — und ob die TTL des Dienstes gilt. Ohne
  * `force` liefert er innerhalb von sechs Stunden den Kurs aus seinem eigenen
  * Speicher; mit `force` beschafft er ihn live.
+ *
+ * Ein Index wird abgewiesen: Jede Aufnahme und jede Aktualisierung einer
+ * Position geht hier durch, deshalb kann er weder neu in den Bestand kommen
+ * noch dort mitgerechnet werden (T-191).
  */
-export function requestQuote(
+export async function requestQuote(
+  client: StockInfoClient,
+  position: Pick<Position, 'isin' | 'symbol'>,
+  force: boolean,
+): Promise<QuoteResponse> {
+  const quote = await fetchQuote(client, position, force)
+  if (isIndex(quote))
+    throw new ApiError(200, translate('errors.indexNotHoldable', { name: quote.name }), client.url)
+  return quote
+}
+
+function fetchQuote(
   client: StockInfoClient,
   position: Pick<Position, 'isin' | 'symbol'>,
   force: boolean,

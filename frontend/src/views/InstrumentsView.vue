@@ -6,6 +6,7 @@ import { money, integer, percent } from '@/domain/formatters'
 import { instrumentTypeLabelKey, terApplies } from '@/domain/instrumentDisplay'
 import { useFieldsStore } from '@/stores/fields'
 import { useApiStatusStore } from '@/stores/apiStatus'
+import { isIndex } from '@/domain/indexInstrument'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { useAppNotification } from '@/composables/useAppNotification'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -148,12 +149,15 @@ const columns = computed<DataTableColumns<InstrumentSummary>>(() => [
     key: 'allowed',
     align: 'center',
     width: 110,
+    // Ein Index steht nie zur Auswahl; ein Schalter verspräche das Gegenteil.
     render: (row) =>
-      h(NSwitch, {
-        value: instrumentsStore.isAllowed(row),
-        size: 'small',
-        'onUpdate:value': () => void instrumentsStore.toggleAllowed(row),
-      }),
+      isIndex(row)
+        ? h('span', { class: 'cell-empty' }, '—')
+        : h(NSwitch, {
+            value: instrumentsStore.isAllowed(row),
+            size: 'small',
+            'onUpdate:value': () => void instrumentsStore.toggleAllowed(row),
+          }),
   },
 ])
 

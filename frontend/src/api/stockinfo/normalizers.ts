@@ -1,4 +1,5 @@
 /** Gemeinsame Laufzeitprüfung für Quote, Refresh und Instrumentkatalog. */
+import { consola } from 'consola'
 import { ApiError } from './errors'
 import { translate } from '@/i18n'
 import type {
@@ -95,6 +96,11 @@ function identityOf(value: unknown, url: string): InstrumentIdentity {
       }
     case 'isin_only':
       return { kind: 'isin_only', isin: text(data.isin, 'identity.isin', url) }
+    case 'index':
+      return {
+        kind: 'index',
+        index_symbol: text(data.index_symbol, 'identity.index_symbol', url),
+      }
     default:
       throw new ApiError(
         200,
@@ -118,7 +124,7 @@ function metadata(data: Record<string, unknown>, url: string) {
   return {
     identity,
     details: normalizeDetails(data.details),
-    isin: identity.kind === 'pair' ? null : (identity.isin ?? null),
+    isin: 'isin' in identity ? (identity.isin ?? null) : null,
     symbol: text(data.symbol, 'symbol', url),
     name: text(data.name, 'name', url),
     type: text(data.type, 'type', url),
@@ -187,9 +193,26 @@ function normalizeInstrument(input: unknown, url: string): InstrumentSummary {
   }
 }
 
+const KNOWN_KINDS = new Set<unknown>(['listed', 'pair', 'isin_only', 'index'])
+
+/** Trägt der Eintrag eine Identitätsform, die es bei Redaktionsschluss nicht gab? */
+function hasUnknownKind(entry: unknown): boolean {
+  const kind = (entry as { identity?: { kind?: unknown } } | null)?.identity?.kind
+  return typeof kind === 'string' && !KNOWN_KINDS.has(kind)
+}
+
+/**
+ * Prüft den Katalog. Eine neue Identitätsform betrifft nur ihren Eintrag; ein
+ * fehlerhafter Eintrag bekannter Form weist die Antwort weiterhin ab.
+ */
 export function normalizeInstruments(input: unknown, url: string): InstrumentSummary[] {
   if (!Array.isArray(input)) invalid('instruments', url)
-  return input.map((entry) => normalizeInstrument(entry, url))
+  const known = input.filter((entry) => !hasUnknownKind(entry))
+  if (known.length < input.length)
+    consola.warn('stockinfo: Einträge mit unbekannter Identitätsform übergangen', {
+      count: input.length - known.length,
+    })
+  return known.map((entry) => normalizeInstrument(entry, url))
 }
 
 function isScalar(value: unknown): value is DetailScalar | null {

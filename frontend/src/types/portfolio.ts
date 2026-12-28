@@ -300,6 +300,8 @@ export type InstrumentIdentity =
   | { kind: 'listed'; ticker: string; mic: string; isin?: string | null }
   | { kind: 'pair'; base: string; quote_currency: string }
   | { kind: 'isin_only'; isin: string }
+  /** Vergleichswert wie der MSCI World, kein handelbares Papier (`isIndex`). */
+  | { kind: 'index'; index_symbol: string }
 
 export interface QuoteCacheEntry {
   /** null/fehlend: noch nicht geladen; leere Map: geladen, keine Zusatzwerte. */
