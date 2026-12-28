@@ -851,7 +851,7 @@ export const de = {
   /** Seite „Entnahme“ (T-177). */
   withdrawal: {
     tabCurrent: 'Dieses Jahr',
-    tabSimulate: 'Durchspielen',
+    tabSimulate: 'Simulation',
     currentHeading: 'Mögliche Entnahme {year}',
     needsValue: 'Für den möglichen Betrag braucht es einen Depotwert über null.',
     valueBefore: 'Depotwert vor der Entnahme',
@@ -861,7 +861,8 @@ export const de = {
     limitCeiling:
       'Bei Dynamic Spending greift die Obergrenze: Ohne sie wären es {target}. Der Betrag steigt nur so weit, wie die Regel es zulässt.',
     valueRecorded: 'Stand vom Januar, heute {today}',
-    valueComputed: 'aus Januarkursen und heutigem Bestand, heute {today}',
+    valueEstimated: 'geschätzt aus Januarkursen und heutigem Bestand, heute {today}',
+    valueCreated: 'Stand beim Anlegen des Plans, heute {today}',
     limitValue:
       'Dynamic Spending sähe mehr vor, im Depot sind aber nur noch {value}. Mehr lässt sich nicht entnehmen.',
     limitNone: 'Bei Dynamic Spending greift keine Grenze: Der Betrag ist {rate} des Depotwerts.',
@@ -880,9 +881,24 @@ export const de = {
     planCreate: 'Plan mit heutigem Depotwert beginnen',
     startYear: 'Startjahr',
     startAmount: 'Startbetrag',
-    startAmountHint: 'Depotwert vor der ersten Entnahme.',
-    rulesDiffer: 'Der Plan rechnet mit eigenen Regeln. Unter „Durchspielen“ stehen gerade andere.',
-    rulesAdopt: 'Regeln aus „Durchspielen“ übernehmen',
+    startAmountHint: 'Depotwert {year}, vor der ersten Entnahme.',
+    startMissing:
+      'Für das Startjahr {year} fehlt der Depotwert. Trage ihn unten als Startbetrag ein; die Entnahmen aller Jahre bauen darauf auf.',
+    valuesMissing:
+      'Depotwerte fehlen für: {years}. Trage sie ein; sie stehen im Depotauszug zum Jahreswechsel.',
+    estimateNote:
+      'Eine Schätzung geht vom heutigen Bestand aus und zählt erst, wenn du sie übernimmst.',
+    estimateAdopt: 'Schätzung {amount}',
+    estimateAdoptIn: 'Schätzung {amount} für {year} übernehmen',
+    inflationColumn: 'Inflation',
+    inflationIn: 'Inflation von {from} auf {to} in Prozent',
+    inflationAssumed: 'Annahme {rate}',
+    inflationEntered: 'laut Tabelle',
+    inflationMixed: 'laut Tabelle, sonst {assumed}',
+    inflationHint:
+      'Die Inflation erhöht den Betrag vom Vorjahr auf das Jahr der Zeile. Dafür passt die amtliche Jahresrate des Vorjahres. Ohne Eintrag gilt die Annahme des Plans.',
+    rulesDiffer: 'Der Plan rechnet mit eigenen Regeln. Unter „Simulation“ stehen gerade andere.',
+    rulesAdopt: 'Regeln aus „Simulation“ übernehmen',
     year: 'Jahr',
     withdrawn: 'Tatsächlich entnommen',
     withdrawnIn: 'Tatsächlich entnommen {year}',
@@ -894,7 +910,8 @@ export const de = {
     tagCeiling: 'Obergrenze',
     tagValue: 'ganzer Depotwert',
     tagRecorded: 'aufgezeichnet',
-    tagComputed: 'zurückgerechnet',
+    tagEstimated: 'geschätzt',
+    tagCreated: 'beim Anlegen',
     januaryMissing:
       'Den Depotwert vom Januar {year} kennt die App nicht. Trage ihn unten in der Tabelle ein; erst dann steht der Betrag nach Dynamic Spending fest.',
     januaryMissingFixed:
@@ -909,7 +926,7 @@ export const de = {
     withdrawnHintFixed:
       'Du kannst eintragen, was du wirklich entnommen hast. Den Betrag der folgenden Jahre ändert das bei der x%-Strategie nicht.',
     planHint:
-      'Fehlende Depotwerte ergänzt die App mit dem Stand vom Januar und hält ihn fest; ohne Aufzeichnung rechnet sie ihn aus den damaligen Kursen und dem heutigen Bestand.',
+      'Fehlende Depotwerte ergänzt die App nur, wenn sie im Januar einen Tageswert aufgezeichnet hat.',
     planRemove: 'Plan löschen',
     planRemoveTitle: 'Entnahmeplan löschen?',
     planRemoveText: 'Startjahr, Startbetrag und alle eingetragenen Jahre gehen verloren.',
@@ -925,6 +942,13 @@ export const de = {
     courseGood: 'Gut',
     courseChart: 'Börsenrendite und Entnahme je Jahr',
     courseNote: '{strategy}: Entnahme zwischen {low} und {high} im Jahr.',
+    courseCeiling: 'Obergrenze mit {ages}.',
+    courseFloor: 'Untergrenze mit {ages}.',
+    courseShort: 'Ganzer Depotwert mit {ages}: Mehr war nicht da.',
+    courseFloorWhy:
+      'An der Untergrenze verliert die Entnahme jedes Jahr {floor} Kaufkraft, bei {inflation} Inflation ändert sie sich in Geld um {nominal} im Jahr. Das gilt auch in guten Börsenjahren, solange {rate} des Depotwerts unter der Untergrenze liegen.',
+    legendCeiling: 'Obergrenze greift',
+    legendFloor: 'Untergrenze greift',
     legendReturn: 'Börsenrendite: Gewinn / Verlust',
     legendWithdrawal: '{strategy}: Entnahme',
     tipReturn: 'Börse {value}',
@@ -968,7 +992,7 @@ export const de = {
     preferred: 'Bevorzugte Strategie',
     preferredNone: 'Keine festgelegt',
     preferredHint:
-      'Auf der Seite „Entnahme“ zeigt „Dieses Jahr“ dann nur diese Strategie; die andere lässt sich einblenden. „Durchspielen“ kann weiterhin beide zeigen.',
+      'Auf der Seite „Entnahme“ zeigt „Dieses Jahr“ dann nur diese Strategie; die andere lässt sich einblenden. „Simulation“ kann weiterhin beide zeigen.',
     preferredName: '{strategy} · bevorzugt',
     infoLink: 'Info-Link: {strategy}',
     infoLinkPlaceholder: 'https://…',

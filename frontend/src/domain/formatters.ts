@@ -207,6 +207,17 @@ export function percent(value: number, maximumFractionDigits = 1): string {
   return `${percentNumber(maximumFractionDigits).format(value)} %`
 }
 
+/** Zahl mit einer Nachkommastelle für Eingabefelder, etwa `5,9`. */
+export function decimalInput(value: number | null): string {
+  return value === null ? '' : percentNumber(1).format(value)
+}
+
+/** Liest eine eingetippte Zahl; Komma und Punkt gelten beide als Dezimalzeichen. */
+export function parseDecimalInput(text: string): number | null {
+  const trimmed = text.trim().replace('−', '-').replace(',', '.')
+  return trimmed === '' ? null : Number(trimmed)
+}
+
 /** Formatiert eine Prozentzahl ohne Nachkommastelle. */
 export function percentInt(value: number): string {
   return `${PERCENT_0().format(value)} %`

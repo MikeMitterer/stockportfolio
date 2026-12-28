@@ -320,7 +320,6 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         plan: {
           portfolioId: 'p1',
           startYear: 2025,
-          startAmount: 500_000,
           rules: {
             ratePercent: 3.5,
             inflationAdjusted: false,
@@ -330,8 +329,20 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
             floorPercent: 0,
           },
           years: [
-            { year: 2025, value: 500_000, source: null, withdrawn: 18_000 },
-            { year: 2026, value: 470_000, source: 'computed' as const, withdrawn: null },
+            {
+              year: 2025,
+              value: 500_000,
+              source: null,
+              withdrawn: 18_000,
+              inflationPercent: null,
+            },
+            {
+              year: 2026,
+              value: 470_000,
+              source: 'estimated' as const,
+              withdrawn: null,
+              inflationPercent: 2.2,
+            },
           ],
         },
       },
@@ -339,6 +350,30 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
     const merged = withDefaults(stored)
     expect(merged.life).toEqual(stored.life)
     expect(merged.withdrawal).toEqual(stored.withdrawal)
+  })
+
+  it('übernimmt aus einem älteren Plan den Startbetrag, aber keine ungefragte Schätzung (T-200)', () => {
+    const older = withDefaults({
+      activePortfolioId: 'p1',
+      withdrawal: {
+        plan: {
+          startYear: 2023,
+          startAmount: 99_000,
+          years: [
+            { year: 2023, value: 1, source: 'recorded', withdrawn: 4000 },
+            { year: 2024, value: 3_459_249, source: 'computed', withdrawn: null },
+            { year: 2025, value: 110_000, source: null, withdrawn: null },
+          ],
+        },
+      },
+    } as unknown as Partial<Settings>)
+    const years = older.withdrawal.plan!.years
+    expect(years.map(({ year, value }) => [year, value])).toEqual([
+      [2023, 99_000],
+      [2024, null],
+      [2025, 110_000],
+    ])
+    expect(years[0]).toMatchObject({ source: null, withdrawn: 4000 })
   })
 
   it('liest Älteres und Ungültiges als „nicht erfasst“ bzw. als Vorgabe', () => {
@@ -357,7 +392,7 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         ceilingPercent: 101,
         floorPercent: -2.5,
         endAge: 0,
-        plan: { startYear: 2025.5, startAmount: 500_000 },
+        plan: { startYear: 2025.5 },
       },
     } as unknown as Partial<Settings>)
     expect(broken.life).toEqual({ birthDate: null, lifeExpectancy: null })

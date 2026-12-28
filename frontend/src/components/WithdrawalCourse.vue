@@ -11,10 +11,15 @@ import WithdrawalCourseChart, { type CourseSeries } from '@/components/Withdrawa
 import type { CourseKey } from '@/composables/useWithdrawalSimulation'
 import { percent, percentInt, percentSigned } from '@/domain/formatters'
 import type { ReturnSpread } from '@/domain/montecarlo'
+import type { AmountLimit } from '@/domain/withdrawal'
+import { numberRanges } from '@/domain/withdrawalPlan'
+import type { WithdrawalRules } from '@/types/portfolio'
 
 const props = defineProps<{
   series: CourseSeries[]
   spread: ReturnSpread | null
+  /** Regeln, mit denen der Verlauf gerechnet ist. */
+  rules: WithdrawalRules
   currency: string
   formatMoney: (value: number) => string
 }>()
@@ -23,15 +28,42 @@ const course = defineModel<CourseKey>('course', { required: true })
 
 const { t } = useI18n()
 
+const limitNotes = {
+  ceiling: 'withdrawal.courseCeiling',
+  floor: 'withdrawal.courseFloor',
+  value: 'withdrawal.courseShort',
+} as const
+
+/** Wann welche Grenze griff; dasselbe wie die Dreiecke im Diagramm, zum Lesen. */
+const limitSentences = (years: CourseSeries['years']): string[] =>
+  (Object.keys(limitNotes) as AmountLimit[]).flatMap((limit) => {
+    const ages = years.filter((year) => year.limit === limit).map((year) => year.age)
+    return ages.length > 0 ? [t(limitNotes[limit], { ages: numberRanges(ages) })] : []
+  })
+
+/** Weshalb die Entnahme an der Untergrenze auch in guten Börsenjahren weiter sinken kann. */
+const floorReason = computed(() => {
+  if (!props.series.some(({ years }) => years.some((year) => year.limit === 'floor'))) return ''
+  const { floorPercent, inflationPercent, dynamicRatePercent } = props.rules
+  const nominal = (1 + inflationPercent / 100) * (1 - floorPercent / 100) - 1
+  return t('withdrawal.courseFloorWhy', {
+    floor: percent(floorPercent),
+    inflation: percent(inflationPercent),
+    nominal: percentSigned(nominal * 100, 2),
+    rate: percent(dynamicRatePercent),
+  })
+})
+
 /** Was der gezeigte Verlauf für jede Strategie bedeutet, als Satz. */
 const courseNotes = computed(() =>
   props.series.map(({ label, years }) => {
     const amounts = years.map((year) => year.withdrawal)
-    return t('withdrawal.courseNote', {
+    const range = t('withdrawal.courseNote', {
       strategy: label,
       low: props.formatMoney(Math.min(...amounts)),
       high: props.formatMoney(Math.max(...amounts)),
     })
+    return [range, ...limitSentences(years)].join(' ')
   }),
 )
 </script>
@@ -57,6 +89,7 @@ const courseNotes = computed(() =>
     <ul class="withdrawal__course-notes">
       <li v-for="note in courseNotes" :key="note">{{ note }}</li>
     </ul>
+    <p v-if="floorReason" class="course__note withdrawal__floor-reason">{{ floorReason }}</p>
   </section>
 
   <section v-if="spread" class="withdrawal__spread">

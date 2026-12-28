@@ -3,7 +3,7 @@
  * Bevorzugte Entnahmestrategie (T-193) und eigene Info-Links je Strategie
  * (T-195) in den Einstellungen.
  *
- * Unabhängig davon, was „Durchspielen“ gerade zeigt: Dort wird probiert, hier
+ * Unabhängig davon, was „Simulation“ gerade zeigt: Dort wird probiert, hier
  * steht, wonach jemand wirklich entnimmt.
  *
  * Eine Adresse wird erst beim Verlassen des Felds gespeichert, sonst landete

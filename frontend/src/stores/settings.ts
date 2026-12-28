@@ -9,14 +9,16 @@ import { consola } from 'consola'
 import { createSettingsRepository } from '@/data/repository'
 import { emptyStatusLabels, readStatusLabels } from '@/domain/statusLabels'
 import { readWebAddress } from '@/domain/links'
+import { INFLATION_RANGE, withPlanEntry } from '@/domain/withdrawalPlan'
 import type {
   Bands,
   ExternalLink,
   InstrumentRef,
   LifeData,
+  PlanValueSource,
   Settings,
-  JanuarySource,
   WithdrawalPlan,
+  WithdrawalPlanEntry,
   WithdrawalRules,
   WithdrawalSelection,
   WithdrawalSettings,
@@ -209,6 +211,10 @@ function readRecord(value: unknown): Record<string, unknown> {
   return (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
 }
 
+/** Inflation in Prozent; negativ bei fallenden Preisen. */
+const readInflation = (value: unknown) =>
+  numberWithin(value, INFLATION_RANGE.min, INFLATION_RANGE.max)
+
 /** Liest die Rechenregeln beider Strategien; Ungültiges fällt auf die Vorgabe. */
 function readRules(entry: Record<string, unknown>): WithdrawalRules {
   const base = defaultWithdrawal()
@@ -218,7 +224,7 @@ function readRules(entry: Record<string, unknown>): WithdrawalRules {
       typeof entry.inflationAdjusted === 'boolean'
         ? entry.inflationAdjusted
         : base.inflationAdjusted,
-    inflationPercent: numberWithin(entry.inflationPercent, -10, 50) ?? base.inflationPercent,
+    inflationPercent: readInflation(entry.inflationPercent) ?? base.inflationPercent,
     dynamicRatePercent: numberWithin(entry.dynamicRatePercent, 0, 100) ?? base.dynamicRatePercent,
     ceilingPercent: numberWithin(entry.ceilingPercent, 0, 100) ?? base.ceilingPercent,
     floorPercent: numberWithin(entry.floorPercent, 0, 100) ?? base.floorPercent,
@@ -228,11 +234,15 @@ function readRules(entry: Record<string, unknown>): WithdrawalRules {
 /** Früheste und späteste Jahreszahl eines Entnahmeplans. */
 const PLAN_YEARS = { min: 1950, max: 2200 }
 
-const JANUARY_SOURCES: JanuarySource[] = ['recorded', 'computed']
+const PLAN_VALUE_SOURCES: PlanValueSource[] = ['recorded', 'estimated', 'created']
 
 /**
- * Liest den Entnahmeplan; ohne gültiges Startjahr oder Startbetrag gibt es
- * keinen. Einzelne unlesbare Jahre fallen weg, der Rest des Plans bleibt.
+ * Liest den Entnahmeplan; ohne gültiges Startjahr gibt es keinen. Einzelne
+ * unlesbare Jahre fallen weg, der Rest des Plans bleibt.
+ *
+ * Pläne vor T-200 führten den Startbetrag eigens und hielten Schätzungen
+ * (`computed`) ungefragt fest: Der Betrag wird zum Depotwert des Startjahrs,
+ * solche Schätzungen fallen weg und werden neu angeboten.
  */
 function readPlan(value: unknown): WithdrawalPlan | null {
   const entry = readRecord(value)
@@ -242,28 +252,31 @@ function readPlan(value: unknown): WithdrawalPlan | null {
   }
   const readAmount = (amount: unknown) => numberWithin(amount, 0, Number.MAX_SAFE_INTEGER)
   const startYear = readYear(entry.startYear)
+  if (startYear === null) return null
+  const years: WithdrawalPlanEntry[] = (Array.isArray(entry.years) ? entry.years : []).flatMap(
+    (item) => {
+      const record = readRecord(item)
+      const year = readYear(record.year)
+      if (year === null) return []
+      return [
+        {
+          year,
+          value: record.source === 'computed' ? null : readAmount(record.value),
+          source: PLAN_VALUE_SOURCES.find((known) => known === record.source) ?? null,
+          withdrawn: readAmount(record.withdrawn),
+          inflationPercent: readInflation(record.inflationPercent),
+        },
+      ]
+    },
+  )
   const startAmount = readAmount(entry.startAmount)
-  if (startYear === null || !startAmount) return null
-  const years = (Array.isArray(entry.years) ? entry.years : []).flatMap((item) => {
-    const record = readRecord(item)
-    const year = readYear(record.year)
-    if (year === null) return []
-    const source = JANUARY_SOURCES.find((known) => known === record.source) ?? null
-    return [
-      {
-        year,
-        value: readAmount(record.value),
-        source,
-        withdrawn: readAmount(record.withdrawn),
-      },
-    ]
-  })
   return {
     portfolioId: typeof entry.portfolioId === 'string' ? entry.portfolioId : null,
     startYear,
-    startAmount,
     rules: readRules(readRecord(entry.rules)),
-    years,
+    years: startAmount
+      ? withPlanEntry(years, startYear, { value: startAmount, source: null })
+      : years,
   }
 }
 

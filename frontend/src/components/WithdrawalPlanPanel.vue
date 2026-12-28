@@ -4,6 +4,9 @@
  * Strategie, darunter der Entnahmeplan Jahr für Jahr. Ist eine Strategie
  * bevorzugt, steht nur sie da; die andere lässt sich einblenden (T-193).
  *
+ * Fehlende Depotwerte nennt die Karte beim Jahr; aus Kursen geschätzte bietet
+ * sie an, statt still damit zu rechnen (T-200).
+ *
  * Braucht weder Lebensdaten noch eine Renditebasis: Gerechnet wird mit den
  * tatsächlichen Depotwerten, nicht mit einer Simulation.
  */
@@ -16,8 +19,9 @@ import KpiCard from '@/components/KpiCard.vue'
 import StrategyInfoLink from '@/components/StrategyInfoLink.vue'
 import { STRATEGIES, useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
-import { percent, percentSigned } from '@/domain/formatters'
+import { decimalInput, parseDecimalInput, percent, percentSigned } from '@/domain/formatters'
 import type { RebalancingResult } from '@/domain/rebalancing'
+import { INFLATION_RANGE, numberRanges } from '@/domain/withdrawalPlan'
 import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 const props = defineProps<{
@@ -42,9 +46,12 @@ const {
   rulesDiffer,
   foreign,
   ownerName,
-  openReason,
+  start,
+  estimates,
+  searching,
   createPlan,
-  changePlan,
+  setStartYear,
+  adoptEstimate,
   adoptRules,
   removePlan,
   setYear,
@@ -93,7 +100,7 @@ const perMonth = (amount: number) =>
 /** Was den Betrag von Dynamic Spending bestimmt hat, mit dem Betrag ohne Grenze. */
 const limitNote = computed(() => {
   const year = current.value
-  if (!year || year.value === null || !showsDynamic.value) return ''
+  if (!year || year.value === null || year.dynamic === null || !showsDynamic.value) return ''
   const target = props.formatMoney((year.value * rules.value.dynamicRatePercent) / 100)
   if (year.limit === 'value')
     return t('withdrawal.limitValue', { value: props.formatMoney(year.value) })
@@ -109,19 +116,21 @@ const limitTags = {
   value: 'withdrawal.tagValue',
 } as const
 
-/** Kennzeichen in der Tabelle, woher ein festgehaltener Januarwert stammt. */
-const januaryTags = {
+/** Kennzeichen in der Tabelle, woher ein nicht eingetippter Depotwert stammt. */
+const sourceTags = {
   recorded: 'withdrawal.tagRecorded',
-  computed: 'withdrawal.tagComputed',
+  estimated: 'withdrawal.tagEstimated',
+  created: 'withdrawal.tagCreated',
 } as const
 
-const januaryNotes = {
+const sourceNotes = {
   recorded: 'withdrawal.valueRecorded',
-  computed: 'withdrawal.valueComputed',
+  estimated: 'withdrawal.valueEstimated',
+  created: 'withdrawal.valueCreated',
 } as const
 
 /**
- * Veränderung zum Vorjahr und, bei einem Januarwert, dessen Herkunft: Er weicht
+ * Veränderung zum Vorjahr und, wenn nicht eingetippt, die Herkunft: Er weicht
  * sonst ohne Erklärung vom Dashboard ab.
  */
 const valueHint = computed(() => {
@@ -131,24 +140,48 @@ const valueHint = computed(() => {
   if (before && now)
     parts.push(t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) }))
   // Der heutige Wert eines anderen Depots sagt über den Plan nichts.
-  if (current.value?.january && !foreign.value)
-    parts.push(t(januaryNotes[current.value.january], { today: props.formatMoney(total.value) }))
+  if (current.value?.source && !foreign.value)
+    parts.push(t(sourceNotes[current.value.source], { today: props.formatMoney(total.value) }))
   return parts.join(' · ') || undefined
 })
 
-/** Hinweis, warum Januarwerte fehlen oder nicht ergänzt werden. */
-const januaryNote = computed(() => {
+/** Hinweis, warum der Betrag dieses Jahres offen ist oder Januarwerte ausbleiben. */
+const missingNote = computed(() => {
   if (foreign.value)
     return ownerName.value
       ? t('withdrawal.planOther', { name: ownerName.value })
       : t('withdrawal.planOrphan')
-  if (openReason.value === 'loading') return t('withdrawal.januaryLoading', { year: currentYear })
-  if (openReason.value === 'missing')
+  const startOpen = start.value?.value === null
+  const currentOpen = current.value?.value === null
+  if (searching.value && (startOpen || currentOpen))
+    return t('withdrawal.januaryLoading', {
+      year: startOpen ? start.value!.year : currentYear,
+    })
+  if (startOpen) return t('withdrawal.startMissing', { year: start.value!.year })
+  if (currentOpen)
     return t(showsDynamic.value ? 'withdrawal.januaryMissing' : 'withdrawal.januaryMissingFixed', {
       year: currentYear,
     })
   return ''
 })
+
+/** Jahre, deren Depotwert für die gezeigten Beträge fehlt; für die x%-Strategie nur das erste. */
+const openYears = computed(() =>
+  searching.value
+    ? ''
+    : numberRanges(
+        years.value
+          .filter((row, index) => row.value === null && (index === 0 || showsDynamic.value))
+          .map((row) => row.year),
+      ),
+)
+
+const offersEstimate = computed(() =>
+  years.value.some((row) => row.value === null && estimates.value.has(row.year)),
+)
+
+/** Ohne Inflationsanpassung und ohne Dynamic Spending wirkt die Inflation nicht. */
+const showsInflation = computed(() => showsDynamic.value || rules.value.inflationAdjusted)
 
 /** Prozentangabe im Fließtext: Zahl und Zeichen brechen nicht auseinander. */
 const inlinePercent = (value: number) => percent(value).replace(' ', '\u00a0')
@@ -162,22 +195,29 @@ const rulesKey = computed(() => {
   return adjusted ? 'withdrawal.rulesFixedAdjusted' : 'withdrawal.rulesFixedFlat'
 })
 
+/** Die Inflation, mit der gerechnet wurde: Annahme, eingetragene Raten oder beides. */
+const inflationText = computed(() => {
+  const assumed = inlinePercent(rules.value.inflationPercent)
+  const steps = years.value.slice(1)
+  const entered = steps.filter((row) => row.inflationPercent !== null).length
+  if (entered === 0) return assumed
+  return entered === steps.length
+    ? t('withdrawal.inflationEntered')
+    : t('withdrawal.inflationMixed', { assumed })
+})
+
 const rulesLine = computed(() =>
   t(rulesKey.value, {
     rate: inlinePercent(rules.value.ratePercent),
     dynamicRate: inlinePercent(rules.value.dynamicRatePercent),
     ceiling: inlinePercent(rules.value.ceilingPercent),
     floor: inlinePercent(rules.value.floorPercent),
-    inflation: inlinePercent(rules.value.inflationPercent),
+    inflation: inflationText.value,
   }),
 )
 
-function setStartYear(value: number | null): void {
-  if (value !== null) changePlan({ startYear: value })
-}
-
-function setStartAmount(value: number | null): void {
-  if (value) changePlan({ startAmount: value })
+function changeStartYear(value: number | null): void {
+  if (value !== null) setStartYear(value)
 }
 </script>
 
@@ -210,7 +250,7 @@ function setStartAmount(value: number | null): void {
             :hint="valueHint"
           />
         </div>
-        <p v-if="januaryNote" class="plan__note plan__missing">{{ januaryNote }}</p>
+        <p v-if="missingNote" class="plan__note plan__missing">{{ missingNote }}</p>
         <p v-if="limitNote" class="plan__note plan__limit">{{ limitNote }}</p>
         <p class="plan__note plan__rules">{{ rulesLine }}</p>
         <div class="plan__links">
@@ -257,22 +297,25 @@ function setStartAmount(value: number | null): void {
               :precision="0"
               :format="(value) => (value === null ? '' : String(value))"
               :update-value-on-input="false"
-              @update:value="setStartYear"
+              @update:value="changeStartYear"
             />
           </label>
           <label class="settings__field plan__start-amount">
             <span class="settings__label">{{ t('withdrawal.startAmount') }}</span>
             <NInputNumber
-              :value="plan.startAmount"
+              :value="start?.value ?? null"
               :min="1"
               :step="1000"
               :precision="0"
               :update-value-on-input="false"
-              @update:value="setStartAmount"
+              :placeholder="t('withdrawal.valueUnknown')"
+              @update:value="setYear(plan.startYear, { value: $event })"
             >
               <template #suffix>{{ currency }}</template>
             </NInputNumber>
-            <span class="settings__hint">{{ t('withdrawal.startAmountHint') }}</span>
+            <span class="settings__hint">{{
+              t('withdrawal.startAmountHint', { year: plan.startYear })
+            }}</span>
           </label>
         </div>
 
@@ -287,11 +330,17 @@ function setStartAmount(value: number | null): void {
           </NAlert>
         </div>
 
+        <p v-if="openYears" class="plan__note plan__open-years">
+          {{ t('withdrawal.valuesMissing', { years: openYears }) }}
+          <template v-if="offersEstimate">{{ t('withdrawal.estimateNote') }}</template>
+        </p>
+
         <table class="plan__table">
           <thead>
             <tr>
               <th scope="col">{{ t('withdrawal.year') }}</th>
               <th scope="col">{{ t('withdrawal.valueBefore') }}</th>
+              <th v-if="showsInflation" scope="col">{{ t('withdrawal.inflationColumn') }}</th>
               <th v-for="strategy in strategies" :key="strategy" scope="col">
                 {{ columnName(strategy) }}
               </th>
@@ -302,11 +351,12 @@ function setStartAmount(value: number | null): void {
             <tr v-for="row in rows" :key="row.year" class="plan__row">
               <th scope="row">{{ row.year }}</th>
               <td class="plan__cell-value" :data-label="t('withdrawal.valueBefore')">
-                <span v-if="row.year === plan.startYear" class="tabular-nums">
-                  {{ formatMoney(plan.startAmount) }}
-                </span>
-                <div v-else class="plan__input">
+                <div class="plan__input">
+                  <span v-if="row.year === plan.startYear" class="tabular-nums">
+                    {{ amountText(row.value) }}
+                  </span>
                   <NInputNumber
+                    v-else
                     size="small"
                     :value="row.value === null ? null : Math.round(row.value)"
                     :min="0"
@@ -317,12 +367,65 @@ function setStartAmount(value: number | null): void {
                     :input-props="{
                       'aria-label': t('withdrawal.valueBeforeIn', { year: row.year }),
                     }"
-                    @update:value="setYear(row, { value: $event })"
+                    @update:value="setYear(row.year, { value: $event })"
                   />
-                  <span v-if="row.january" class="plan__limit-tag">
-                    {{ t(januaryTags[row.january]) }}
+                  <span v-if="row.source" class="plan__limit-tag">
+                    {{ t(sourceTags[row.source]) }}
                   </span>
+                  <NButton
+                    v-if="row.value === null && estimates.has(row.year)"
+                    class="plan__estimate"
+                    size="tiny"
+                    secondary
+                    :aria-label="
+                      t('withdrawal.estimateAdoptIn', {
+                        year: row.year,
+                        amount: formatMoney(estimates.get(row.year)!),
+                      })
+                    "
+                    @click="adoptEstimate(row.year)"
+                  >
+                    {{
+                      t('withdrawal.estimateAdopt', {
+                        amount: formatMoney(estimates.get(row.year)!),
+                      })
+                    }}
+                  </NButton>
                 </div>
+              </td>
+              <td
+                v-if="showsInflation"
+                class="plan__cell-inflation"
+                :data-label="t('withdrawal.inflationColumn')"
+              >
+                <div v-if="row.year !== plan.startYear" class="plan__input plan__input--rate">
+                  <NInputNumber
+                    size="small"
+                    :value="row.inflationPercent"
+                    :min="INFLATION_RANGE.min"
+                    :max="INFLATION_RANGE.max"
+                    :precision="1"
+                    :parse="parseDecimalInput"
+                    :format="decimalInput"
+                    :show-button="false"
+                    :update-value-on-input="false"
+                    :placeholder="
+                      t('withdrawal.inflationAssumed', {
+                        rate: inlinePercent(rules.inflationPercent),
+                      })
+                    "
+                    :input-props="{
+                      'aria-label': t('withdrawal.inflationIn', {
+                        from: row.year - 1,
+                        to: row.year,
+                      }),
+                    }"
+                    @update:value="setYear(row.year, { inflationPercent: $event })"
+                  >
+                    <template v-if="row.inflationPercent !== null" #suffix>%</template>
+                  </NInputNumber>
+                </div>
+                <span v-else aria-hidden="true">–</span>
               </td>
               <td
                 v-for="strategy in strategies"
@@ -350,7 +453,7 @@ function setStartAmount(value: number | null): void {
                     :input-props="{
                       'aria-label': t('withdrawal.withdrawnIn', { year: row.year }),
                     }"
-                    @update:value="setYear(row, { withdrawn: $event })"
+                    @update:value="setYear(row.year, { withdrawn: $event })"
                   />
                 </div>
               </td>
@@ -360,6 +463,9 @@ function setStartAmount(value: number | null): void {
         <p class="plan__note plan__hint">
           {{ t(showsDynamic ? 'withdrawal.withdrawnHint' : 'withdrawal.withdrawnHintFixed') }}
           {{ t('withdrawal.planHint') }}
+        </p>
+        <p v-if="showsInflation" class="plan__note plan__inflation-hint">
+          {{ t('withdrawal.inflationHint') }}
         </p>
         <NButton size="small" secondary @click="removing = true">
           {{ t('withdrawal.planRemove') }}
@@ -431,6 +537,18 @@ function setStartAmount(value: number | null): void {
 
   &__input {
     max-width: 10rem;
+
+    &--rate {
+      max-width: 9rem;
+    }
+  }
+
+  &__estimate {
+    margin-top: var(--space-1);
+  }
+
+  &__open-years {
+    color: token(--text-primary);
   }
 
   &__table {
@@ -458,7 +576,7 @@ function setStartAmount(value: number | null): void {
     @include muted;
   }
 
-  // Am Telefon wird jedes Jahr ein Block; fünf Spalten passen nicht nebeneinander.
+  // Am Telefon wird jedes Jahr ein Block; sechs Spalten passen nicht nebeneinander.
   @media (max-width: 767px) {
     &__table thead {
       display: none;

@@ -28,8 +28,21 @@ export interface WithdrawalContext {
   inflation: number
 }
 
+/** Welche Grenze von Dynamic Spending den Betrag bestimmt hat. */
+export type SpendingLimit = 'ceiling' | 'floor'
+
 /** Geplanter Betrag eines Jahres. */
-export type WithdrawalStrategy = (context: WithdrawalContext) => number
+export interface SpendingStep {
+  amount: number
+  /** `null`, wenn keine Grenze den Betrag bestimmt hat. */
+  limit: SpendingLimit | null
+}
+
+/** Was den ausgezahlten Betrag bestimmt hat: eine Grenze oder ein zu kleines Depot (`value`). */
+export type AmountLimit = SpendingLimit | 'value'
+
+/** Rechenregel für ein Jahr. */
+export type WithdrawalStrategy = (context: WithdrawalContext) => SpendingStep
 
 /**
  * x%-Strategie: im ersten Jahr x % des Basisbetrags.
@@ -47,19 +60,9 @@ export function fixedPercentStrategy(
   inflationAdjusted: boolean,
 ): WithdrawalStrategy {
   return ({ previous, base, inflation }) => {
-    if (previous === null) return (base * ratePercent) / 100
-    return inflationAdjusted ? previous * (1 + inflation) : previous
+    if (previous === null) return { amount: (base * ratePercent) / 100, limit: null }
+    return { amount: inflationAdjusted ? previous * (1 + inflation) : previous, limit: null }
   }
-}
-
-/** Welche Grenze von Dynamic Spending den Betrag bestimmt hat. */
-export type SpendingLimit = 'ceiling' | 'floor'
-
-/** Ein Jahr nach Dynamic Spending. */
-export interface SpendingStep {
-  amount: number
-  /** `null`, wenn der Betrag frei der Quote folgt. */
-  limit: SpendingLimit | null
 }
 
 /** Die Regeln, die Dynamic Spending braucht. */
@@ -109,8 +112,7 @@ export function dynamicSpendingStrategy(
   floorPercent: number,
 ): WithdrawalStrategy {
   const rules = { dynamicRatePercent: ratePercent, ceilingPercent, floorPercent }
-  return ({ value, previous, inflation }) =>
-    dynamicSpendingStep(rules, value, previous, inflation).amount
+  return ({ value, previous, inflation }) => dynamicSpendingStep(rules, value, previous, inflation)
 }
 
 /** Verlauf eines Pfades: Depotwert zu Jahresbeginn und tatsächlich Entnommenes. */
@@ -118,6 +120,8 @@ interface PathOutcome {
   /** Ein Wert mehr als Jahre: der letzte ist der Stand am Ende. */
   values: number[]
   withdrawals: number[]
+  /** Je Jahr, was den Betrag bestimmt hat. */
+  limits: (AmountLimit | null)[]
   /** Wurde jeder geplante Betrag voll ausgezahlt? */
   covered: boolean
 }
@@ -136,21 +140,25 @@ function runPath(
 ): PathOutcome {
   const values = [base]
   const withdrawals: number[] = []
+  const limits: (AmountLimit | null)[] = []
   let value = base
   let previous: number | null = null
   let covered = true
   path.forEach((annualReturn, year) => {
-    const planned = Math.max(0, strategy({ year, value, previous, base, inflation }))
+    const step = strategy({ year, value, previous, base, inflation })
+    const planned = Math.max(0, step.amount)
     const paid = Math.min(planned, value)
     // Ein Cent Spielraum: Fließkomma lässt sonst ein exakt aufgehendes Depot
     // als knapp gescheitert erscheinen.
-    if (planned - paid > 0.005) covered = false
+    const short = planned - paid > 0.005
+    if (short) covered = false
+    limits.push(short ? 'value' : step.limit)
     withdrawals.push(paid)
     value = Math.max(0, (value - paid) * (1 + annualReturn))
     values.push(value)
     previous = planned
   })
-  return { values, withdrawals, covered }
+  return { values, withdrawals, limits, covered }
 }
 
 /** Ein Jahr der Auswertung. */
@@ -207,7 +215,7 @@ export function evaluateStrategy(
     successRate: outcomes.length ? covered / outcomes.length : 0,
     firstWithdrawal: Math.max(
       0,
-      strategy({ year: 0, value: base, previous: null, base, inflation }),
+      strategy({ year: 0, value: base, previous: null, base, inflation }).amount,
     ),
     runs: outcomes.length,
   }
@@ -253,6 +261,8 @@ export interface TracedYear {
   /** Depotwert zu Jahresbeginn, vor der Entnahme. */
   value: number
   withdrawal: number
+  /** Was die Entnahme bestimmt hat; `null`, wenn nichts griff. */
+  limit: AmountLimit | null
 }
 
 /** Rechnet eine Strategie über einen einzelnen Pfad und behält jedes Jahr. */
@@ -263,12 +273,13 @@ export function tracePath(
   inflation: number,
   startAge: number,
 ): TracedYear[] {
-  const { values, withdrawals } = runPath(path, strategy, base, inflation)
+  const { values, withdrawals, limits } = runPath(path, strategy, base, inflation)
   return path.map((annualReturn, year) => ({
     age: startAge + year,
     annualReturn,
     value: values[year]!,
     withdrawal: withdrawals[year]!,
+    limit: limits[year]!,
   }))
 }
 
