@@ -249,7 +249,7 @@ zwischengespeichert und höchstens einmal täglich je Wertpapier abgerufen.
 ## Entnahme
 
 Die Seite **Entnahme** hat zwei Bereiche: _Dieses Jahr_ nennt den Betrag, den
-du im laufenden Jahr entnehmen kannst, _Durchspielen_ zeigt, wie lange das
+du im laufenden Jahr entnehmen kannst, _Simulation_ zeigt, wie lange das
 Depot trägt.
 
 ### Dieses Jahr
@@ -261,7 +261,7 @@ der Betrag, als begänne die Entnahme heute.
 Hast du dich für eine Strategie entschieden, lege sie unter _Einstellungen →
 Entnahme_ als bevorzugte fest. Dann zeigen Betrag und Tabelle nur noch sie;
 _Andere Strategie anzeigen_ blendet die zweite ein, bis du die Seite
-verlässt. _Durchspielen_ kann weiterhin beide zeigen und kennzeichnet die
+verlässt. _Simulation_ kann weiterhin beide zeigen und kennzeichnet die
 bevorzugte.
 
 Dort kannst du zu jeder Strategie auch einen **Info-Link** hinterlegen, etwa
@@ -271,27 +271,36 @@ mit `https://` oder `http://` beginnen.
 
 Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 
-- **Startjahr und Startbetrag:** Der Startbetrag ist der Depotwert vor der
-  ersten Entnahme.
-- **Depotwert je Jahr:** Ab dem zweiten Jahr gilt der Stand vom Januar, auch
-  wenn du die App erst später öffnest. Hat sie damals keinen Tageswert
-  aufgezeichnet, rechnet sie ihn aus den Januarkursen und deinem heutigen
-  Bestand. Hast du seither gekauft, verkauft oder entnommen, überschreibe ihn.
-- **Festgehalten:** Die App ergänzt beim Öffnen alle fehlenden Jahre auf
-  einmal und speichert die Werte im Plan. Spätere Käufe und Verkäufe ändern
-  sie nicht mehr. Die Tabelle nennt, ob ein Wert aufgezeichnet oder
-  zurückgerechnet ist. Leerst du das Feld, ermittelt die App ihn neu.
-- **Ohne Januarwert:** Reichen die Kurse eines Papiers nicht bis in das Jahr
-  zurück oder liegen Papiere in fremder Währung im Depot, bleibt das Jahr
-  offen. Der heutige Wert springt nicht ein: Fehlt der Januarwert des
-  laufenden Jahres, weist dich die Seite darauf hin. Dynamic Spending braucht
-  ihn; bis du ihn einträgst, steht nur der Betrag der x%-Strategie da.
+- **Startjahr und Startbetrag:** Der Startbetrag ist der Depotwert des
+  Startjahrs vor der ersten Entnahme. Wählst du ein anderes Startjahr, gilt
+  dessen Depotwert; kennt der Plan ihn nicht, fragt die Seite danach. Deine
+  Einträge bleiben bei ihrem Jahr erhalten.
+- **Depotwert je Jahr:** Es gilt der Stand vom Januar. Hat die App damals
+  einen Tageswert aufgezeichnet, trägt sie ihn ein und hält ihn fest; spätere
+  Käufe und Verkäufe ändern ihn nicht mehr. Du kannst ihn überschreiben;
+  leerst du das Feld, kommt der aufgezeichnete Wert zurück.
+- **Jahre ohne Daten:** Dein Depot darf älter sein als deine Daten in
+  StockPortfolio. Die Seite nennt die Jahre, deren Depotwert fehlt; du
+  findest ihn im Depotauszug zum Jahreswechsel. Die x%-Strategie braucht nur
+  den Startbetrag, Dynamic Spending den Depotwert jedes Jahres. Der heutige
+  Wert springt nicht ein.
+- **Schätzung:** Reichen die Kurse aller Papiere bis in den Januar eines
+  fehlenden Jahres zurück und notieren sie in der Depotwährung, bietet die
+  Tabelle eine Schätzung an. Sie rechnet mit deinem heutigen Bestand. Hast du
+  seither gekauft, verkauft oder entnommen, stimmt sie nicht. Gerechnet wird
+  damit erst, wenn du sie anklickst; danach ist der Wert als geschätzt
+  gekennzeichnet.
+- **Inflation je Jahr:** Trage ab dem zweiten Jahr die Inflation vom Vorjahr
+  auf dieses Jahr ein, am besten die amtliche Jahresrate des Vorjahres. Sie
+  wirkt auf dieses Jahr und alle folgenden: auf Dynamic Spending immer, auf
+  die x%-Strategie nur mit Inflationsanpassung. Ohne Eintrag gilt die Annahme
+  des Plans, die grau im Feld steht.
 - **Obergrenze:** Mehr als der Depotwert eines Jahres ist nie möglich.
 - **Tatsächlich entnommen:** Daran misst Dynamic Spending im Folgejahr die
   Grenzen. Ohne Eintrag gilt der mögliche Betrag. Die x%-Strategie rechnet
   unabhängig davon weiter.
 - **Regeln:** Der Plan merkt sich Quoten, Grenzen und Inflation vom Anlegen.
-  Was du unter _Durchspielen_ änderst, wirkt erst auf den Plan, wenn du dort
+  Was du unter _Simulation_ änderst, wirkt erst auf den Plan, wenn du dort
   die Regeln übernimmst.
 
 Der Plan gehört zu deinem Konto und ist im Backup enthalten. Es gibt einen
@@ -299,7 +308,7 @@ Plan je Konto, und er gehört fest zu dem Depot, mit dem du ihn begonnen hast.
 Ist ein anderes gewählt, sagt die Seite das und ergänzt keine Januarwerte;
 deine eigenen Einträge kannst du trotzdem ändern.
 
-### Durchspielen
+### Simulation
 
 Die Annahmen stehen rechts in einem eigenen Fenster, das für sich scrollt.
 Jede Änderung wirkt sofort auf das Ergebnis daneben. _Annahmen ausblenden_
@@ -367,6 +376,11 @@ nominal, also in Geld des jeweiligen Jahres.
   stehen für das 10., 50. und 90. Perzentil aller Durchläufe, geordnet nach
   der Entnahme, die ein Verlauf bis zum Ende trägt. Hier siehst du, wie
   Schwankungen auf Dynamic Spending wirken; die Bänder darunter glätten sie.
+  Dreiecke auf der Linie zeigen Jahre, in denen die Ober- oder Untergrenze
+  den Betrag bestimmt hat; darunter stehen dieselben Jahre als Text. An der
+  Untergrenze kann die Entnahme auch in guten Börsenjahren sinken: Mit 2 %
+  Inflation und 2,5 % Untergrenze sind es 0,55 % im Jahr, solange die Quote
+  vom Depotwert weniger ergibt.
 - _Schwankung der Renditebasis_: Volatilität, beste und schlechteste zwölf
   Monate und der Anteil der Zeiträume mit Verlust.
 - Zwei Diagramme für Depotwert und Entnahme je Alter. Die Fläche zeigt, wo

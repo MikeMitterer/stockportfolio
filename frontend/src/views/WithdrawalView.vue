@@ -4,7 +4,7 @@
  * Entnahme?
  *
  * Zwei Bereiche (T-188): „Dieses Jahr“ nennt den möglichen Betrag und führt
- * den Entnahmeplan, „Durchspielen“ simuliert. Dort stehen die Annahmen in
+ * den Entnahmeplan, „Simulation“ simuliert. Dort stehen die Annahmen in
  * einem nicht modalen Fenster rechts, damit jede Änderung sofort am Ergebnis
  * zu sehen ist. Gerechnet wird in den View-Models; hier wird nur angezeigt und
  * eingegeben.
@@ -248,6 +248,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
             v-model:course="course"
             :series="courseSeries"
             :spread="spread"
+            :rules="withdrawal"
             :currency="baseCurrency"
             :format-money="formatMoney"
           />

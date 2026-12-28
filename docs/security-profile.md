@@ -13,7 +13,7 @@ Leere Abschnitte heißen „noch nicht entschieden“; „keine“ ist eine Ents
   Konto in der SQLite-Datenbank der Konto-API, erreicht über den Live-Abgleich
   nur Browser desselben Kontos und steht in jedem JSON-Backup. An StockInfo
   oder einen anderen Dienst geht es nicht; die Simulation rechnet im Browser.
-- **Entnahmeplan** (Seite „Entnahme“): Startbetrag, Depotwerte und
+- **Entnahmeplan** (Seite „Entnahme“): Depotwerte, Inflation und
   tatsächliche Entnahmen je Jahr. Er liegt in denselben Einstellungen und
   folgt denselben Regeln wie das Geburtsdatum.
 

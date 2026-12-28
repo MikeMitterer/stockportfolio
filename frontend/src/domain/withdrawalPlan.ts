@@ -6,38 +6,34 @@
  * heute, für beide Strategien. Reine Funktionen, kein DOM.
  */
 
-import type { JanuarySource, WithdrawalPlan, WithdrawalRules } from '@/types/portfolio'
+import type { PlanValueSource, WithdrawalPlan, WithdrawalPlanEntry } from '@/types/portfolio'
 import {
   dynamicSpendingStep,
   fixedPercentStrategy,
-  type SpendingLimit,
+  type AmountLimit,
   type SpendingStep,
-  type WithdrawalStrategy,
 } from './withdrawal'
+
+/** Zulässige Inflationsrate in Prozent; negativ bei fallenden Preisen. */
+export const INFLATION_RANGE = { min: -10, max: 50 }
 
 /** Ein Jahr des Plans. */
 export interface PlanYear {
   year: number
-  /** Depotwert vor der Entnahme; `null`, wenn ihn niemand kennt. */
+  /** Depotwert vor der Entnahme, im Startjahr der Startbetrag; `null`, wenn ihn niemand kennt. */
   value: number | null
-  /** Herkunft eines Januarwerts; `null` bei eigener Angabe und im Startjahr. */
-  january: JanuarySource | null
-  /** Möglicher Betrag der x%-Strategie. */
-  fixed: number
-  /** Möglicher Betrag nach Dynamic Spending; `null` ohne Depotwert. */
+  /** Herkunft des Depotwerts; `null` bei eigener Angabe. */
+  source: PlanValueSource | null
+  /** Eingetragene Inflation vom Vorjahr auf dieses Jahr; `null`, wenn die Annahme des Plans gilt. */
+  inflationPercent: number | null
+  /** Möglicher Betrag der x%-Strategie; `null` ohne Startbetrag. */
+  fixed: number | null
+  /** Möglicher Betrag nach Dynamic Spending; `null` ohne Depotwert oder ohne Vorjahr. */
   dynamic: number | null
-  /**
-   * Was den Betrag nach Dynamic Spending bestimmt hat: eine Grenze der Regel
-   * oder `value`, wenn der Depotwert nicht reicht; `null`, wenn nichts griff.
-   */
-  limit: SpendingLimit | 'value' | null
+  /** Was den Betrag nach Dynamic Spending bestimmt hat; `null`, wenn nichts griff. */
+  limit: AmountLimit | null
   /** Tatsächlich entnommen; `null`, wenn nichts eingetragen ist. */
   withdrawn: number | null
-}
-
-/** Die x%-Strategie als Folge fester Jahresbeträge. */
-function fixedRule(rules: WithdrawalRules): WithdrawalStrategy {
-  return fixedPercentStrategy(rules.ratePercent, rules.inflationAdjusted)
 }
 
 /**
@@ -47,7 +43,12 @@ function fixedRule(rules: WithdrawalRules): WithdrawalStrategy {
  * wirklich entnommen wurde; ohne Eintrag gilt der damals geplante Betrag. Eine
  * eingetragene Null zählt dafür nicht als Entnahme, sonst bliebe jeder spätere
  * Betrag null. Fehlt der Depotwert eines Jahres, gilt für das Folgejahr der
- * inflationsangepasste Betrag davor.
+ * inflationsangepasste Betrag davor. Ohne Startbetrag und ohne eingetragene
+ * Entnahme fehlt dieser Maßstab; dann bleibt der Betrag offen, statt ohne
+ * Grenzen zu gelten.
+ *
+ * Eine eingetragene Inflation wirkt auf den Schritt vom Vorjahr in dieses
+ * Jahr; ohne Eintrag gilt die Annahme aus den Regeln des Plans.
  *
  * Möglich ist höchstens der Depotwert. Das Folgejahr misst sich wie in der
  * Simulation am geplanten Betrag, nicht am gekürzten.
@@ -59,39 +60,42 @@ function fixedRule(rules: WithdrawalRules): WithdrawalStrategy {
  * @param currentYear Laufendes Kalenderjahr.
  */
 export function planYears(plan: WithdrawalPlan, currentYear: number): PlanYear[] {
-  const { rules, startYear, startAmount: base } = plan
-  const inflation = rules.inflationPercent / 100
-  const fixedStrategy = fixedRule(rules)
+  const { rules, startYear } = plan
+  const fixedStrategy = fixedPercentStrategy(rules.ratePercent, rules.inflationAdjusted)
   const entries = new Map(plan.years.map((entry) => [entry.year, entry]))
-
-  const valueOf = (year: number): Pick<PlanYear, 'value' | 'january'> => {
-    if (year === startYear) return { value: base, january: null }
-    const entry = entries.get(year)
-    if (entry && entry.value !== null) return { value: entry.value, january: entry.source }
-    return { value: null, january: null }
-  }
+  const base = entries.get(startYear)?.value ?? null
 
   const rows: PlanYear[] = []
   let fixedPrevious: number | null = null
   let dynamicPrevious: number | null = null
   for (let year = startYear; year <= currentYear; year += 1) {
-    const { value, january } = valueOf(year)
-    const withdrawn = entries.get(year)?.withdrawn ?? null
-    const fixed: number = fixedStrategy({
-      year: year - startYear,
-      value: value ?? 0,
-      previous: fixedPrevious,
-      base,
-      inflation,
-    })
+    const entry = entries.get(year)
+    const value = entry?.value ?? null
+    const withdrawn = entry?.withdrawn ?? null
+    const isStart = year === startYear
+    const inflationPercent = isStart ? null : (entry?.inflationPercent ?? null)
+    const inflation = (inflationPercent ?? rules.inflationPercent) / 100
+    const fixed: number | null =
+      base === null
+        ? null
+        : fixedStrategy({
+            year: year - startYear,
+            value: value ?? 0,
+            previous: fixedPrevious,
+            base,
+            inflation,
+          }).amount
     const step: SpendingStep | null =
-      value === null ? null : dynamicSpendingStep(rules, value, dynamicPrevious, inflation)
+      value === null || (!isStart && dynamicPrevious === null)
+        ? null
+        : dynamicSpendingStep(rules, value, dynamicPrevious, inflation)
     const available = value ?? Infinity
     rows.push({
       year,
       value,
-      january,
-      fixed: Math.min(fixed, available),
+      source: entry?.source ?? null,
+      inflationPercent,
+      fixed: fixed === null ? null : Math.min(fixed, available),
       dynamic: step && Math.min(step.amount, available),
       limit: step && (step.amount > available ? 'value' : step.limit),
       withdrawn,
@@ -105,40 +109,86 @@ export function planYears(plan: WithdrawalPlan, currentYear: number): PlanYear[]
 }
 
 /**
- * Hält fehlende Januarwerte im Plan fest, für alle Jahre auf einmal.
+ * Trägt Angaben zu einem Jahr ein und lässt die übrigen stehen.
  *
- * Danach stehen sie fest: Verkauft jemand später für die Entnahme, fiele eine
- * neue Rückrechnung kleiner aus. Jahre mit Wert bleiben unberührt, gleich ob
- * eingetragen oder schon festgehalten. Ein aufgezeichneter Wert geht vor.
+ * Ein Depotwert ohne genannte Herkunft gilt als eigene Angabe. Ein Jahr, zu
+ * dem nichts mehr eingetragen ist, fällt weg.
+ */
+export function withPlanEntry(
+  years: WithdrawalPlanEntry[],
+  year: number,
+  changes: Partial<Omit<WithdrawalPlanEntry, 'year'>>,
+): WithdrawalPlanEntry[] {
+  const stored = years.find((entry) => entry.year === year)
+  const entry: WithdrawalPlanEntry = {
+    year,
+    value: stored?.value ?? null,
+    source: 'value' in changes ? null : (stored?.source ?? null),
+    withdrawn: stored?.withdrawn ?? null,
+    inflationPercent: stored?.inflationPercent ?? null,
+    ...changes,
+  }
+  const empty = entry.value === null && entry.withdrawn === null && entry.inflationPercent === null
+  return [...years.filter((item) => item.year !== year), ...(empty ? [] : [entry])].sort(
+    (a, b) => a.year - b.year,
+  )
+}
+
+/**
+ * Setzt ein anderes Startjahr. Jeder Depotwert bleibt bei seinem Jahr; der
+ * Startbetrag ist danach der des neuen Startjahrs.
+ *
+ * Der Depotwert vom Anlegen des Plans taugt nur, solange die Entnahme damit
+ * beginnt: Als späteres Jahr bräuchte es den Stand vom Januar, deshalb fällt
+ * er weg.
+ */
+export function withStartYear(
+  plan: WithdrawalPlan,
+  startYear: number,
+): Pick<WithdrawalPlan, 'startYear' | 'years'> {
+  const created = plan.years.find((entry) => entry.source === 'created')
+  const years =
+    created && created.year !== startYear
+      ? withPlanEntry(plan.years, created.year, { value: null })
+      : plan.years
+  return { startYear, years }
+}
+
+/**
+ * Hält fehlende Januarwerte aus der Aufzeichnung im Plan fest, für alle Jahre
+ * auf einmal. Jahre mit Wert bleiben unberührt, gleich woher er stammt.
+ *
+ * Schätzungen gehören nicht hierher: Sie nehmen den heutigen Bestand für
+ * damals an, und ob das stimmt, weiß nur der Nutzer (T-200).
  *
  * @param recorded Aufgezeichnete Januarwerte je Jahr.
- * @param computed Zurückgerechnete Januarwerte je Jahr.
  * @returns Jahre des Plans mit den ergänzten Werten; `null`, wenn nichts zu ergänzen ist.
  */
-export function fillJanuaryValues(
+export function fillRecordedValues(
   plan: WithdrawalPlan,
   currentYear: number,
   recorded: ReadonlyMap<number, number>,
-  computed: ReadonlyMap<number, number>,
-): WithdrawalPlan['years'] | null {
-  const entries = new Map(plan.years.map((entry) => [entry.year, entry]))
-  let filled = false
-  // Das Startjahr hat den Startbetrag.
-  for (let year = plan.startYear + 1; year <= currentYear; year += 1) {
-    const entry = entries.get(year)
-    if (entry && entry.value !== null) continue
-    const source: JanuarySource = recorded.has(year) ? 'recorded' : 'computed'
-    const value = recorded.get(year) ?? computed.get(year)
-    if (value === undefined) continue
-    entries.set(year, {
-      year,
-      value: Math.round(value),
-      source,
-      withdrawn: entry?.withdrawn ?? null,
-    })
-    filled = true
+): WithdrawalPlanEntry[] | null {
+  const known = new Set(
+    plan.years.filter((entry) => entry.value !== null).map((entry) => entry.year),
+  )
+  let years = plan.years
+  for (const [year, value] of recorded) {
+    if (year < plan.startYear || year > currentYear || known.has(year)) continue
+    years = withPlanEntry(years, year, { value: Math.round(value), source: 'recorded' })
   }
-  return filled ? [...entries.values()].sort((a, b) => a.year - b.year) : null
+  return years === plan.years ? null : years
+}
+
+/** Fasst aufsteigende ganze Zahlen zu Bereichen zusammen, etwa `2018–2020, 2023`. */
+export function numberRanges(values: number[]): string {
+  const ranges: { from: number; to: number }[] = []
+  for (const value of values) {
+    const last = ranges[ranges.length - 1]
+    if (last && value === last.to + 1) last.to = value
+    else ranges.push({ from: value, to: value })
+  }
+  return ranges.map(({ from, to }) => (from === to ? `${from}` : `${from}–${to}`)).join(', ')
 }
 
 /**

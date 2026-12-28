@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -25,20 +25,23 @@
 //      Inflationsanpassung; gleiche Kennzahlen belegen dieselben Durchläufe.
 //      Die Vorgaben lassen sich wiederherstellen, einzeln gewählt zeigt die
 //      Seite nur diese Strategie, und die Wahl übersteht das Neuladen.
-//   8. Durchspielen: Das Endalter wirkt, ohne die Lebensdaten zu ändern; der
+//   8. Simulation: Das Endalter wirkt, ohne die Lebensdaten zu ändern; der
 //      Schieberegler ändert die Quote. Der einzelne Verlauf zeigt Verlustjahre
-//      und verschiedene Entnahmen, die Schwankung der Basis steht dabei, und
+//      und verschiedene Entnahmen, kennzeichnet die Jahre an der Untergrenze
+//      und erklärt sie als Text, die Schwankung der Basis steht dabei, und
 //      das nicht modale Fenster der Annahmen steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
 //   9. Dieses Jahr: ohne Plan der Betrag, als begänne die Entnahme heute. Mit
 //      Plan stimmen die Beträge an beiden Grenzen, bei fast leerem Depot und
 //      nach einer abweichenden Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
-//      übernommen werden. Ohne Aufzeichnung rechnet er den Januarwert aus den
-//      Kursen zurück, nennt die Herkunft und hält ihn fest; ohne Kurse bleibt
-//      er offen, und ein anderes Depot ändert ihn nicht. Eine in den
+//      übernommen werden. Ohne Aufzeichnung bietet er den Januarwert als
+//      Schätzung an und rechnet erst nach der Übernahme damit; ohne Kurse
+//      bleibt er offen, und ein anderes Depot ändert ihn nicht. Ein früheres
+//      Startjahr fragt nach seinem Startbetrag und nennt die Jahre ohne
+//      Depotwert, und eine eingetragene Inflation wirkt. Eine in den
 //      Einstellungen bevorzugte Strategie steht nach dem Neuladen allein da,
 //      in Karte und Tabelle; die andere lässt sich ein- und ausblenden, und
-//      „Durchspielen“ kennzeichnet die bevorzugte. Ein Info-Link je
+//      „Simulation“ kennzeichnet die bevorzugte. Ein Info-Link je
 //      Strategie wird nur als Webadresse angenommen, steht nach dem
 //      Neuladen in beiden Bereichen und verschwindet mit der Adresse.
 //      Zuletzt wird der Plan gelöscht.
@@ -491,7 +494,7 @@ try {
   }
 
   // 8 · Zeitraum, Schieberegler, einzelner Verlauf und Schwankung.
-  const courseLabel = 'Durchspielen'
+  const courseLabel = 'Simulation'
   try {
     const age = page.locator('.withdrawal__end-age')
     const ageInput = age.locator('input')
@@ -534,6 +537,11 @@ try {
     if ((await area.locator('.withdrawal__course-notes li').count()) !== 2)
       fail(courseLabel, 'Spanne je Strategie fehlt')
     await pickCourse('Schlecht')
+    const floorMarks = await area.locator('.course-chart__svg .course-chart__mark--floor').count()
+    const courseText = await area.innerText()
+    if (floorMarks === 0) fail(courseLabel, 'Jahre an der Untergrenze sind nicht gekennzeichnet')
+    for (const part of ['Untergrenze mit', 'Untergrenze greift', 'Kaufkraft', '−0,55'])
+      if (!courseText.includes(part)) fail(courseLabel, `Untergrenze ohne „${part}“ erklärt`)
 
     const spread = (await page.locator('.withdrawal__spread').textContent()) ?? ''
     for (const name of ['Volatilität', 'Schlechteste zwölf Monate', 'Verlustjahre'])
@@ -587,7 +595,13 @@ try {
       fail(planLabel, 'ohne Plan sind die ersten Beträge verschieden')
     await plan.getByRole('button', { name: 'Plan mit heutigem Depotwert beginnen' }).click()
     await fillNumber(plan.locator('.plan__start-year input'), String(year - 1))
-    await fillNumber(plan.locator('.plan__start-amount input'), '500000')
+    // Der heutige Depotwert vom Anlegen darf nicht als Betrag des früheren
+    // Jahres stehen bleiben.
+    const startAmount = plan.locator('.plan__start-amount input')
+    await page.getByText(`Für das Startjahr ${year - 1} fehlt`).waitFor({ timeout: 20000 })
+    if ((await startAmount.inputValue()) !== '' || (await amount('fixed')) !== 'offen')
+      fail(planLabel, 'Startbetrag eines anderen Jahres übernommen')
+    await fillNumber(startAmount, '500000')
     if ((await page.locator('.plan__row').count()) !== 2) fail(planLabel, 'nicht zwei Planjahre')
 
     // Ohne Januarkurse bittet die Seite um den Eintrag. Im Januar selbst hat der
@@ -617,12 +631,21 @@ try {
     const planSaved = summer.page.waitForResponse(
       (response) =>
         response.request().method() === 'PUT' &&
-        (response.request().postData() ?? '').includes('"computed"'),
+        (response.request().postData() ?? '').includes('"estimated"'),
       { timeout: 20000 },
     )
     planSaved.catch(() => undefined)
     await summer.page.goto(`${origin}/#/withdrawal`)
     const valueCard = summer.page.locator('.plan__value')
+    const estimate = summer.page.locator('.plan__estimate').first()
+    await estimate.waitFor({ timeout: 20000 })
+    if ((await valueCard.locator('.kpi__value').innerText()).trim() !== 'offen')
+      fail(planLabel, 'Schätzung zählt schon vor der Übernahme')
+    if (imageDir)
+      await summer.page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-plan-estimate.png') })
+    await estimate.click()
     await valueCard.getByText('Januar').waitFor({ timeout: 20000 })
     const shownValue = await valueCard.locator('.kpi__value').innerText()
     const valueOrigin = await valueCard.locator('.kpi__hint').innerText()
@@ -639,7 +662,7 @@ try {
     // trotzdem denselben Wert.
     await page.reload()
     const currentRow = page.locator('.plan__row', { hasText: String(year) }).first()
-    await currentRow.getByText('zurückgerechnet').waitFor({ timeout: 20000 })
+    await currentRow.getByText('geschätzt', { exact: true }).waitFor({ timeout: 20000 })
     const kept = await page.locator('.plan__value .kpi__value').innerText()
     if (kept !== shownValue)
       fail(planLabel, `festgehaltener Januarwert „${kept}“ statt „${shownValue}“`)
@@ -687,6 +710,41 @@ try {
         .locator('.withdrawal')
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan.png') })
 
+    // Inflation eines Jahres: 8 % statt der angenommenen 2 %.
+    const rate = cell(year, 'inflation')
+    const assumed = (await rate.getAttribute('placeholder')) ?? ''
+    if (!assumed.includes('Annahme 2,0')) fail(planLabel, `geltende Inflation „${assumed}“`)
+    await fillNumber(rate, '8,0')
+    await expectAmounts('Inflation 8 %', '21.600', '11.340')
+    if (!(await page.locator('.plan__rules').innerText()).includes('laut Tabelle'))
+      fail(planLabel, '„Gerechnet mit“ nennt die eingetragene Inflation nicht')
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-plan-inflation.png') })
+    await fillNumber(rate, '')
+    await expectAmounts('Inflation geleert', '20.400', '10.710')
+
+    // Entnahme begann vor den eigenen Daten: Startbetrag und Jahre erfragen.
+    const startYear = plan.locator('.plan__start-year input')
+    await fillNumber(startYear, String(year - 4))
+    await page
+      .locator('.plan__open-years', { hasText: `${year - 4}–${year - 2}` })
+      .waitFor({ timeout: 20000 })
+    if (!(await page.locator('.plan__open-years').innerText()).includes('Depotauszug'))
+      fail(planLabel, 'Fundstelle der fehlenden Depotwerte wird nicht genannt')
+    if ((await startAmount.inputValue()) !== '') fail(planLabel, 'alter Startbetrag blieb stehen')
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-plan-early.png') })
+    // 4 % von 250.000, viermal 2 % Inflation.
+    await fillNumber(startAmount, '250000')
+    const early = await amount('fixed')
+    if (!early.includes('10.824')) fail(planLabel, `früher Beginn: x% „${early}“ statt 10.824`)
+    await fillNumber(startYear, String(year - 1))
+    await expectAmounts('Startjahr zurück', '20.400', '10.710')
+
     // Bevorzugte Strategie: allein sichtbar, die andere auf Wunsch.
     const prefer = async (name) => {
       await page.goto(`${origin}/#/settings?tab=life`)
@@ -705,25 +763,25 @@ try {
     await page.reload()
     await page.locator('.plan__row').first().waitFor({ timeout: 20000 })
     if (
-      (await shownStrategies()).join() !== '1,4' ||
+      (await shownStrategies()).join() !== '1,5' ||
       !(await page.locator('.plan__dynamic').count())
     )
       fail(planLabel, `bevorzugte Strategie nicht allein: ${await shownStrategies()}`)
     if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred.png') })
     await page.getByRole('button', { name: 'Andere Strategie anzeigen' }).click()
-    if ((await shownStrategies()).join() !== '2,5')
+    if ((await shownStrategies()).join() !== '2,6')
       fail(planLabel, `andere Strategie nicht eingeblendet: ${await shownStrategies()}`)
     if (!(await page.locator('.plan__dynamic').textContent()).includes('bevorzugt'))
       fail(planLabel, 'Vermerk „bevorzugt“ fehlt in der Karte')
     if (imageDir)
       await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred-both.png') })
     await page.getByRole('button', { name: 'Andere Strategie ausblenden' }).click()
-    if ((await shownStrategies()).join() !== '1,4') fail(planLabel, 'Ausblenden wirkt nicht')
+    if ((await shownStrategies()).join() !== '1,5') fail(planLabel, 'Ausblenden wirkt nicht')
     await openWithdrawal()
     const marked = page.locator('.withdrawal__kpis--dynamic', { hasText: 'bevorzugt' })
     await marked.waitFor({ timeout: 30000 })
     if (!(await page.locator('.withdrawal__kpis--fixed').count()))
-      fail(planLabel, '„Durchspielen“ zeigt nicht mehr beide Strategien')
+      fail(planLabel, '„Simulation“ zeigt nicht mehr beide Strategien')
     if (imageDir)
       await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred-simulate.png') })
     await prefer('Keine festgelegt')
@@ -752,7 +810,7 @@ try {
       fail(planLabel, `Info-Link nach Neuladen „${await infoField.inputValue()}“`)
     for (const [area, open] of [
       ['Dieses Jahr', openCurrent],
-      ['Durchspielen', openWithdrawal],
+      ['Simulation', openWithdrawal],
     ]) {
       await open()
       await infoLinks.first().waitFor({ timeout: 20000 })
@@ -760,7 +818,7 @@ try {
       if (targets.join() !== infoUrl) fail(planLabel, `${area}: Info-Links „${targets}“`)
       if (imageDir)
         await page.screenshot({
-          path: resolve(imageDir, `withdrawal-info-link-${area === 'Durchspielen' ? 2 : 1}.png`),
+          path: resolve(imageDir, `withdrawal-info-link-${area === 'Simulation' ? 2 : 1}.png`),
         })
     }
     await page.goto(`${origin}/#/settings?tab=life`)
@@ -768,7 +826,7 @@ try {
     await openCurrent()
     if (await infoLinks.count()) fail(planLabel, 'Info-Link steht nach dem Leeren noch da')
 
-    // „Durchspielen“ verändert den Plan nicht.
+    // „Simulation“ verändert den Plan nicht.
     await openWithdrawal()
     await fillNumber(page.locator('.strategy__rate input'), '6')
     await page.waitForTimeout(400)
@@ -777,7 +835,7 @@ try {
     await page.locator('.plan__row').first().waitFor({ timeout: 20000 })
     await page.waitForLoadState('networkidle')
     await expectAmounts('nach Neuladen', '20.400', '10.710')
-    await plan.getByRole('button', { name: 'Regeln aus „Durchspielen“ übernehmen' }).click()
+    await plan.getByRole('button', { name: 'Regeln aus „Simulation“ übernehmen' }).click()
     await page.waitForTimeout(400)
     await expectAmounts('Regeln übernommen', '30.600', '10.710')
     await openWithdrawal()
@@ -966,6 +1024,7 @@ try {
     for (const [query, heading, ready] of [
       ['', 'Possible withdrawal', '.plan__history'],
       ['?view=simulate', 'A single course', '.withdrawal__course'],
+      ['?view=simulate', 'Simulation', '.withdrawal__floor-reason'],
     ]) {
       await english.page.goto(`${origin}/#/withdrawal${query}`)
       await english.page.locator(ready).waitFor({ timeout: 30000 })

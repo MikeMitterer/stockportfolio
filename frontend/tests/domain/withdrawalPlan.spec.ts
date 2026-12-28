@@ -9,9 +9,21 @@
 
 import { describe, expect, it } from 'vitest'
 import { returnSpread } from '@/domain/montecarlo'
-import { fixedPercentStrategy, pickPath, tracePath } from '@/domain/withdrawal'
-import { fillJanuaryValues, januaryValues, planYears } from '@/domain/withdrawalPlan'
-import type { WithdrawalPlan } from '@/types/portfolio'
+import {
+  dynamicSpendingStrategy,
+  fixedPercentStrategy,
+  pickPath,
+  tracePath,
+} from '@/domain/withdrawal'
+import {
+  fillRecordedValues,
+  januaryValues,
+  numberRanges,
+  planYears,
+  withPlanEntry,
+  withStartYear,
+} from '@/domain/withdrawalPlan'
+import type { WithdrawalPlan, WithdrawalPlanEntry } from '@/types/portfolio'
 
 const RULES = {
   ratePercent: 4,
@@ -22,15 +34,15 @@ const RULES = {
   floorPercent: 2.5,
 }
 
-function plan(changes: Partial<WithdrawalPlan> = {}): WithdrawalPlan {
-  return {
-    portfolioId: null,
-    startYear: 2025,
-    startAmount: 500_000,
-    rules: RULES,
-    years: [],
-    ...changes,
-  }
+/** Ein Jahr des Plans; nicht Genanntes ist nicht eingetragen. */
+function entry(year: number, changes: Partial<WithdrawalPlanEntry> = {}): WithdrawalPlanEntry {
+  return { year, value: null, source: null, withdrawn: null, inflationPercent: null, ...changes }
+}
+
+/** Plan ab 2025 mit 500.000 als Startbetrag, dazu die genannten Jahre. */
+function plan(...later: WithdrawalPlanEntry[]): WithdrawalPlan {
+  const start = later.some(({ year }) => year === 2025) ? [] : [entry(2025, { value: 500_000 })]
+  return { portfolioId: null, startYear: 2025, rules: RULES, years: [...start, ...later] }
 }
 
 describe('Entnahmeplan', () => {
@@ -42,10 +54,7 @@ describe('Entnahmeplan', () => {
 
   it('kürzt nach einem Einbruch höchstens bis zur Untergrenze', () => {
     // Ziel 4 % von 400.000 = 16.000; Untergrenze 20.000 × 1,02 × 0,975 = 19.890.
-    const current = planYears(
-      plan({ years: [{ year: 2026, value: 400_000, source: null, withdrawn: null }] }),
-      2026,
-    ).at(-1)!
+    const current = planYears(plan(entry(2026, { value: 400_000 })), 2026).at(-1)!
     expect(current.fixed).toBeCloseTo(20_400, 6)
     expect(current.dynamic).toBeCloseTo(19_890, 6)
     expect(current.limit).toBe('floor')
@@ -53,50 +62,38 @@ describe('Entnahmeplan', () => {
 
   it('erhöht nach einem Anstieg höchstens bis zur Obergrenze', () => {
     // Ziel 4 % von 700.000 = 28.000; Obergrenze 20.000 × 1,02 × 1,05 = 21.420.
-    const current = planYears(
-      plan({ years: [{ year: 2026, value: 700_000, source: null, withdrawn: null }] }),
-      2026,
-    ).at(-1)!
+    const current = planYears(plan(entry(2026, { value: 700_000 })), 2026).at(-1)!
     expect(current.dynamic).toBeCloseTo(21_420, 6)
     expect(current.limit).toBe('ceiling')
   })
 
   it('folgt zwischen den Grenzen dem Depotwert', () => {
-    const current = planYears(
-      plan({ years: [{ year: 2026, value: 510_000, source: null, withdrawn: null }] }),
-      2026,
-    ).at(-1)!
+    const current = planYears(plan(entry(2026, { value: 510_000 })), 2026).at(-1)!
     expect(current.dynamic).toBeCloseTo(20_400, 6)
     expect(current.limit).toBeNull()
   })
 
   it('misst die Grenzen an der tatsächlichen Entnahme des Vorjahres', () => {
-    const risen = { year: 2026, value: 700_000, source: null, withdrawn: null }
-    const years = [{ year: 2025, value: 500_000, source: null, withdrawn: 10_000 }]
+    const risen = entry(2026, { value: 700_000 })
+    const years = [entry(2025, { value: 500_000, withdrawn: 10_000 })]
     // Obergrenze 10.000 × 1,02 × 1,05 = 10.710.
-    expect(planYears(plan({ years: [...years, risen] }), 2026).at(-1)!.dynamic).toBeCloseTo(
-      10_710,
-      6,
-    )
+    expect(planYears(plan(...years, risen), 2026).at(-1)!.dynamic).toBeCloseTo(10_710, 6)
     // Ohne Entnahme bliebe der Betrag sonst für immer null.
-    const none = [{ year: 2025, value: 500_000, source: null, withdrawn: 0 }]
-    expect(planYears(plan({ years: [...none, risen] }), 2026).at(-1)!.dynamic).toBeCloseTo(
-      21_420,
-      6,
-    )
+    const none = [entry(2025, { value: 500_000, withdrawn: 0 })]
+    expect(planYears(plan(...none, risen), 2026).at(-1)!.dynamic).toBeCloseTo(21_420, 6)
   })
 
   it('lässt auch das laufende Jahr offen, solange kein Depotwert im Plan steht', () => {
-    const years = [{ year: 2026, value: 490_000, source: 'recorded' as const, withdrawn: 21_000 }]
-    const rows = planYears(plan({ years }), 2027)
+    const years = [entry(2026, { value: 490_000, source: 'recorded', withdrawn: 21_000 })]
+    const rows = planYears(plan(...years), 2027)
     expect(rows.map((row) => row.value)).toEqual([500_000, 490_000, null])
-    expect(rows.map((row) => row.january)).toEqual([null, 'recorded', null])
+    expect(rows.map((row) => row.source)).toEqual([null, 'recorded', null])
     expect(rows[1]!.withdrawn).toBe(21_000)
   })
 
   it('lässt ein Jahr ohne Depotwert offen und rechnet danach weiter', () => {
-    const years = [{ year: 2027, value: 400_000, source: null, withdrawn: null }]
-    const rows = planYears(plan({ years }), 2027)
+    const years = [entry(2027, { value: 400_000 })]
+    const rows = planYears(plan(...years), 2027)
     expect(rows[1]).toMatchObject({ year: 2026, value: null, dynamic: null, limit: null })
     // Unbekanntes Jahr gilt als inflationsangepasst: 20.000 × 1,02² × 0,975.
     expect(rows[2]!.dynamic).toBeCloseTo(20_000 * 1.02 ** 2 * 0.975, 6)
@@ -104,19 +101,11 @@ describe('Entnahmeplan', () => {
 
   it('zahlt höchstens den Depotwert aus und rechnet wie die Simulation weiter', () => {
     // Geplant wären 20.400 und 19.890; im Depot liegen nur noch 10.000.
-    const current = planYears(
-      plan({ years: [{ year: 2026, value: 10_000, source: null, withdrawn: null }] }),
-      2026,
-    ).at(-1)!
+    const current = planYears(plan(entry(2026, { value: 10_000 })), 2026).at(-1)!
     expect(current).toMatchObject({ fixed: 10_000, dynamic: 10_000, limit: 'value' })
     // Maßstab für das Folgejahr bleibt der geplante Betrag, wie in `runPath`.
     const next = planYears(
-      plan({
-        years: [
-          { year: 2026, value: 10_000, source: null, withdrawn: null },
-          { year: 2027, value: 400_000, source: null, withdrawn: null },
-        ],
-      }),
+      plan(entry(2026, { value: 10_000 }), entry(2027, { value: 400_000 })),
       2027,
     ).at(-1)!
     expect(next.fixed).toBeCloseTo(20_000 * 1.02 ** 2, 6)
@@ -124,8 +113,46 @@ describe('Entnahmeplan', () => {
     expect(next.limit).toBe('floor')
   })
 
+  it('rechnet jeden Schritt mit der Inflation seines Jahres, sonst mit der Annahme', () => {
+    const rows = planYears(
+      plan(
+        entry(2026, { value: 700_000, inflationPercent: 8 }),
+        entry(2027, { value: 700_000 }),
+        entry(2028, { value: 700_000, inflationPercent: -1 }),
+      ),
+      2028,
+    )
+    expect(rows.map((row) => row.inflationPercent)).toEqual([null, 8, null, -1])
+    expect(rows[1]!.fixed).toBeCloseTo(20_000 * 1.08, 6)
+    expect(rows[2]!.fixed).toBeCloseTo(20_000 * 1.08 * 1.02, 6)
+    expect(rows[3]!.fixed).toBeCloseTo(20_000 * 1.08 * 1.02 * 0.99, 6)
+    // Obergrenze: 5 % über dem Vorjahr, angepasst mit derselben Rate.
+    expect(rows[1]!.dynamic).toBeCloseTo(20_000 * 1.08 * 1.05, 6)
+    expect(rows[2]!.dynamic).toBeCloseTo(20_000 * 1.08 * 1.05 * 1.02 * 1.05, 6)
+  })
+
+  it('lässt die x%-Strategie ohne Anpassung von der Inflation unberührt', () => {
+    const flat = plan(entry(2026, { value: 700_000, inflationPercent: 8 }))
+    flat.rules = { ...RULES, inflationAdjusted: false }
+    const current = planYears(flat, 2026).at(-1)!
+    expect(current.fixed).toBe(20_000)
+    expect(current.dynamic).toBeCloseTo(20_000 * 1.08 * 1.05, 6)
+  })
+
+  it('nennt ohne Startbetrag keinen Betrag, statt ohne Grenzen zu rechnen', () => {
+    const later = entry(2026, { value: 700_000 })
+    const open = planYears(plan(entry(2025), later), 2026)
+    expect(open.map((row) => [row.fixed, row.dynamic])).toEqual([
+      [null, null],
+      [null, null],
+    ])
+    // Eine eingetragene Entnahme reicht Dynamic Spending als Maßstab.
+    const known = planYears(plan(entry(2025, { withdrawn: 20_000 }), later), 2026).at(-1)!
+    expect(known.dynamic).toBeCloseTo(21_420, 6)
+  })
+
   it('hat vor dem Startjahr keine Jahre', () => {
-    expect(planYears(plan({ startYear: 2030 }), 2026)).toEqual([])
+    expect(planYears({ ...plan(), startYear: 2030 }, 2026)).toEqual([])
   })
 })
 
@@ -150,37 +177,53 @@ describe('Aufgezeichnete Januarwerte', () => {
 })
 
 describe('Januarwerte festhalten', () => {
-  const span = (from: number, to: number, value: number) =>
-    new Map(Array.from({ length: to - from + 1 }, (_, index) => [from + index, value + index]))
-
-  it('ergänzt nach zehn Jahren alle Lücken auf einmal und lässt Vorhandenes stehen', () => {
-    const years = [
-      { year: 2018, value: 480_000, source: null, withdrawn: 20_000 },
-      { year: 2020, value: null, source: null, withdrawn: 21_000 },
-    ]
-    const old = plan({ startYear: 2016, years })
-    const filled = fillJanuaryValues(old, 2026, new Map([[2019, 455_000.4]]), span(2016, 2026, 1))!
-
-    expect(filled.map((entry) => entry.year)).toEqual(
-      Array.from({ length: 10 }, (_, index) => 2017 + index),
+  it('ergänzt nur Aufgezeichnetes, auch im Startjahr, und lässt Vorhandenes stehen', () => {
+    const old = plan(
+      entry(2025, { withdrawn: 20_000 }),
+      entry(2026, { value: 480_000 }),
+      entry(2027, { value: 470_000, source: 'estimated' }),
     )
-    expect(filled.every((entry) => entry.value !== null)).toBe(true)
-    // Eigene Angabe bleibt, Aufgezeichnetes geht vor, eine Entnahme bleibt erhalten.
-    expect(filled[1]).toEqual(years[0])
-    expect(filled[2]).toMatchObject({ value: 455_000, source: 'recorded' })
-    expect(filled[3]).toMatchObject({ year: 2020, value: 5, source: 'computed', withdrawn: 21_000 })
+    const recorded = new Map([2024, 2025, 2026, 2027, 2029, 2031].map((year) => [year, 455_000.4]))
+    expect(fillRecordedValues(old, 2030, recorded)).toEqual([
+      entry(2025, { value: 455_000, source: 'recorded', withdrawn: 20_000 }),
+      ...old.years.slice(1),
+      entry(2029, { value: 455_000, source: 'recorded' }),
+    ])
   })
 
-  it('rechnet Festgehaltenes nach geändertem Bestand nicht neu', () => {
-    const years = fillJanuaryValues(plan(), 2026, new Map(), new Map([[2026, 400_000]]))!
-    expect(fillJanuaryValues(plan({ years }), 2026, new Map(), new Map([[2026, 1]]))).toBeNull()
+  it('meldet, wenn nichts zu ergänzen ist', () => {
+    expect(fillRecordedValues(plan(), 2026, new Map([[2025, 1]]))).toBeNull()
+  })
+})
+
+describe('Startjahr wechseln (T-200)', () => {
+  it('lässt jeden Depotwert bei seinem Jahr und holt ihn beim Zurückwechseln wieder', () => {
+    const earlier = { ...plan(), ...withStartYear(plan(), 2023) }
+    expect(planYears(earlier, 2025).map((row) => row.value)).toEqual([null, null, 500_000])
+    const back = { ...earlier, ...withStartYear(earlier, 2025) }
+    expect(planYears(back, 2025)[0]).toMatchObject({ value: 500_000, fixed: 20_000 })
   })
 
-  it('lässt Jahre ohne Januarwert offen', () => {
-    const years = fillJanuaryValues(plan(), 2027, new Map(), new Map([[2027, 400_000]]))!
-    expect(years.map((entry) => entry.year)).toEqual([2027])
-    expect(fillJanuaryValues(plan(), 2027, new Map(), new Map())).toBeNull()
+  it('nimmt den Depotwert vom Anlegen nicht als Januarwert eines späteren Jahres', () => {
+    const fresh = plan(entry(2025, { value: 700_000, source: 'created' }))
+    expect(withStartYear(fresh, 2025).years).toEqual(fresh.years)
+    expect(withStartYear(fresh, 2023).years).toEqual([])
   })
+})
+
+describe('Einträge eines Jahres', () => {
+  it('ändert nur das Genannte und entfernt ein leeres Jahr', () => {
+    const years = [entry(2026, { value: 1, source: 'recorded', inflationPercent: 3 })]
+    expect(withPlanEntry(years, 2026, { withdrawn: 5 })[0]).toEqual({ ...years[0], withdrawn: 5 })
+    const cleared = withPlanEntry(years, 2026, { value: null })
+    expect(cleared).toEqual([entry(2026, { inflationPercent: 3 })])
+    expect(withPlanEntry(cleared, 2026, { inflationPercent: null })).toEqual([])
+  })
+})
+
+it('fasst Jahre zu Bereichen zusammen', () => {
+  expect(numberRanges([2018, 2019, 2020, 2023, 2025, 2026])).toBe('2018–2020, 2023, 2025–2026')
+  expect(numberRanges([])).toBe('')
 })
 
 describe('Einzelner Verlauf', () => {
@@ -209,6 +252,17 @@ describe('Einzelner Verlauf', () => {
     expect(years.map((year) => year.annualReturn)).toEqual(bad)
     expect(years.map((year) => year.withdrawal)).toEqual([100, 100, 100])
     expect(years[1]!.value).toBeCloseTo(630, 6)
+  })
+
+  it('nennt je Jahr, welche Grenze den Betrag bestimmt hat (T-200)', () => {
+    const limits = (path: number[], rate = 4) =>
+      tracePath(path, dynamicSpendingStrategy(rate, 5, 2.5), 1000, 0.02, 65).map(
+        (year) => year.limit,
+      )
+    // Ein starkes Jahr nach dem Einbruch holt das Depot nicht über die Untergrenze.
+    expect(limits([-0.5, 0.2, 0])).toEqual([null, 'floor', 'floor'])
+    expect(limits([0.3, 0])).toEqual([null, 'ceiling'])
+    expect(limits([-0.9, 0], 30)).toEqual([null, 'value'])
   })
 })
 

@@ -825,7 +825,7 @@ export const en: MessageSchema = {
   /** Withdrawal page (T-177). */
   withdrawal: {
     tabCurrent: 'This year',
-    tabSimulate: 'Try it out',
+    tabSimulate: 'Simulation',
     currentHeading: 'Possible withdrawal {year}',
     needsValue: 'The possible amount needs a portfolio value above zero.',
     valueBefore: 'Portfolio value before withdrawal',
@@ -835,7 +835,8 @@ export const en: MessageSchema = {
     limitCeiling:
       'Dynamic Spending hits the ceiling: without it, the amount would be {target}. It only rises as far as the rule allows.',
     valueRecorded: 'As of January, today {today}',
-    valueComputed: 'from January prices and today’s holdings, today {today}',
+    valueEstimated: 'estimated from January prices and today’s holdings, today {today}',
+    valueCreated: 'as of creating the plan, today {today}',
     limitValue:
       'Dynamic Spending would allow more, but only {value} is left in the portfolio. You cannot withdraw more than that.',
     limitNone: 'Dynamic Spending hits no limit: the amount is {rate} of the portfolio value.',
@@ -854,9 +855,23 @@ export const en: MessageSchema = {
     planCreate: "Start a plan with today's portfolio value",
     startYear: 'Start year',
     startAmount: 'Starting amount',
-    startAmountHint: 'Portfolio value before the first withdrawal.',
-    rulesDiffer: 'The plan uses its own rules. “Try it out” currently has different ones.',
-    rulesAdopt: 'Use the rules from “Try it out”',
+    startAmountHint: 'Portfolio value {year}, before the first withdrawal.',
+    startMissing:
+      'The portfolio value for the start year {year} is missing. Enter it below as the starting amount; the withdrawals of all years build on it.',
+    valuesMissing:
+      'Portfolio values are missing for: {years}. Enter them; your year-end portfolio statement lists them.',
+    estimateNote: 'An estimate assumes today’s holdings and only counts once you accept it.',
+    estimateAdopt: 'Estimate {amount}',
+    estimateAdoptIn: 'Accept the estimate {amount} for {year}',
+    inflationColumn: 'Inflation',
+    inflationIn: 'Inflation from {from} to {to} in percent',
+    inflationAssumed: 'Assumed {rate}',
+    inflationEntered: 'as in the table',
+    inflationMixed: 'as in the table, otherwise {assumed}',
+    inflationHint:
+      'Inflation raises the amount from the previous year to the year of the row. The official annual rate of the previous year fits here. Without an entry, the assumption of the plan applies.',
+    rulesDiffer: 'The plan uses its own rules. “Simulation” currently has different ones.',
+    rulesAdopt: 'Use the rules from “Simulation”',
     year: 'Year',
     withdrawn: 'Actually withdrawn',
     withdrawnIn: 'Actually withdrawn {year}',
@@ -868,7 +883,8 @@ export const en: MessageSchema = {
     tagCeiling: 'Ceiling',
     tagValue: 'Entire portfolio',
     tagRecorded: 'recorded',
-    tagComputed: 'calculated',
+    tagEstimated: 'estimated',
+    tagCreated: 'at creation',
     januaryMissing:
       'The app does not know the portfolio value of January {year}. Enter it in the table below; only then is the Dynamic Spending amount known.',
     januaryMissingFixed:
@@ -883,7 +899,7 @@ export const en: MessageSchema = {
     withdrawnHintFixed:
       'You can enter what you really withdrew. With the x% strategy, this does not change the amount of the following years.',
     planHint:
-      'The app fills missing portfolio values with the value as of January and keeps it; without a recorded one, it calculates it from the prices back then and today’s holdings.',
+      'The app only fills in missing portfolio values if it recorded a daily value in January.',
     planRemove: 'Delete plan',
     planRemoveTitle: 'Delete the withdrawal plan?',
     planRemoveText: 'Start year, starting amount and all entered years will be lost.',
@@ -899,6 +915,13 @@ export const en: MessageSchema = {
     courseGood: 'Good',
     courseChart: 'Market return and withdrawal per year',
     courseNote: '{strategy}: withdrawal between {low} and {high} per year.',
+    courseCeiling: 'Ceiling at age {ages}.',
+    courseFloor: 'Floor at age {ages}.',
+    courseShort: 'Entire portfolio at age {ages}: nothing more was left.',
+    courseFloorWhy:
+      'At the floor, the withdrawal loses {floor} of its purchasing power every year; with inflation at {inflation}, it changes by {nominal} a year in money. This holds even in good market years, as long as {rate} of the portfolio value is below the floor.',
+    legendCeiling: 'Ceiling applies',
+    legendFloor: 'Floor applies',
     legendReturn: 'Market return: gain / loss',
     legendWithdrawal: '{strategy}: withdrawal',
     tipReturn: 'Market {value}',
@@ -942,7 +965,7 @@ export const en: MessageSchema = {
     preferred: 'Preferred strategy',
     preferredNone: 'None set',
     preferredHint:
-      'On the “Withdrawal” page, “This year” then shows only this strategy; the other one can be shown on demand. “Try it out” can still show both.',
+      'On the “Withdrawal” page, “This year” then shows only this strategy; the other one can be shown on demand. “Simulation” can still show both.',
     preferredName: '{strategy} · preferred',
     infoLink: 'Info link: {strategy}',
     infoLinkPlaceholder: 'https://…',

@@ -2,7 +2,8 @@
  * Hinweise an „Dieses Jahr“ der Entnahmeseite (T-188).
  *
  * Der Plan rechnet mit dem Stand vom Januar. Hat die App ihn nicht
- * aufgezeichnet, entsteht er aus Januarkursen und heutigem Bestand. Beides
+ * aufgezeichnet, bietet sie eine Schätzung aus Januarkursen und heutigem
+ * Bestand an und rechnet erst nach der Übernahme damit (T-200). Beides
  * weicht vom Dashboard ab; die Karte nennt deshalb Herkunft und heutigen Wert.
  * Reicht das Depot nicht für den geplanten Betrag, steht statt einer Grenze
  * der Depotwert da.
@@ -15,9 +16,11 @@ import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import { closeDb, DB_NAME } from '@/db/schema'
 import { emptyPortfolio } from '@/db/seed'
+import { setFormatterLocale } from '@/domain/formatters'
 import type { RebalancingResult } from '@/domain/rebalancing'
 import type { HistoryPoint } from '@/domain/sparkline'
 import { i18n, type AppLocale } from '@/i18n'
+import { LOCALES } from '@/stores/locale'
 import { usePortfolioStore } from '@/stores/portfolio'
 import { defaultWithdrawal } from '@/stores/settings'
 import type {
@@ -63,6 +66,15 @@ const positions: Position[] = [
   enabled: true,
 }))
 
+const startYear = year - 1
+const start: WithdrawalPlanEntry = {
+  year: startYear,
+  value: 500_000,
+  source: null,
+  withdrawn: null,
+  inflationPercent: null,
+}
+
 /** Was die Karte speichern ließ. */
 let saved: Partial<WithdrawalSettings>[] = []
 
@@ -90,6 +102,10 @@ const histories: Record<string, HistoryPoint[]> = {
   ],
 }
 
+/** Was zuletzt zu einem Jahr gespeichert wurde. */
+const savedYear = (wanted: number) =>
+  saved.at(-1)!.plan!.years.find((entry) => entry.year === wanted)
+
 /** IndexedDB und Abrufe laufen über mehrere Umläufe. */
 async function settle() {
   for (let round = 0; round < 20; round += 1) {
@@ -106,6 +122,7 @@ async function render(
   gate: Promise<void> = Promise.resolve(),
 ) {
   i18n.global.locale.value = locale
+  setFormatterLocale(LOCALES[locale].numberLocale)
   const portfolio = usePortfolioStore()
   portfolio.portfolio = emptyPortfolio('Test', 'EUR')
   portfolio.portfolio.positions.push(...positions)
@@ -120,10 +137,11 @@ async function render(
     ...rules,
     plan: {
       portfolioId: owner ?? portfolio.portfolio.id,
-      startYear: year - 1,
-      startAmount: 500_000,
+      startYear,
       rules,
-      years,
+      years: years.some((entry) => entry.year === startYear)
+        ? years
+        : [{ ...start, year: startYear }, ...years],
     },
   }
   const wrapper: VueWrapper<InstanceType<typeof WithdrawalPlanPanel>> = mount(WithdrawalPlanPanel, {
@@ -169,22 +187,30 @@ describe('Depotwert vor der Entnahme', () => {
     expect(card.text()).toContain(expected)
   })
 
-  it.each<[AppLocale, string]>([
-    ['de', 'aus Januarkursen und heutigem Bestand, heute 700000'],
-    ['en', 'from January prices and today’s holdings, today 700000'],
-  ])('rechnet ihn auf %s ohne Aufzeichnung zurück', async (locale, expected) => {
+  it.each<[AppLocale, string, string]>([
+    ['de', 'Schätzung 400000', 'geschätzt aus Januarkursen und heutigem Bestand, heute 700000'],
+    ['en', 'Estimate 400000', 'estimated from January prices and today’s holdings, today 700000'],
+  ])('bietet auf %s ohne Aufzeichnung eine Schätzung an', async (locale, offer, origin) => {
     // Nur ein Tageswert vom Sommer: Die App war im Januar nicht offen.
     recorded.points = [{ date: `${year}-07-01`, close: 650_000 }]
     const panel = await render(locale, [], histories)
-    expect(panel.get('.plan__value').text()).toContain('400000')
-    expect(panel.get('.plan__value').text()).toContain(expected)
+    const button = panel.get('.plan__estimate')
+    expect(button.text()).toBe(offer)
+    expect(button.attributes('aria-label')).toContain(String(year))
+    expect(panel.get('.plan__open-years').text()).toContain(String(year))
+    // Ohne Übernahme rechnet nichts damit.
+    expect(panel.get('.plan__value').text()).not.toContain('400000')
+    expect(panel.get('.plan__dynamic').text()).not.toMatch(/\d/)
+    expect(saved).toEqual([])
+
+    await button.trigger('click')
+    await settle()
+    expect(savedYear(year)).toMatchObject({ value: 400_000, source: 'estimated' })
+    expect(panel.get('.plan__value').text()).toContain(origin)
     // Ziel 4 % von 400.000 = 16.000; Untergrenze 20.000 × 1,02 × 0,975.
     expect(panel.get('.plan__dynamic').text()).toContain('19890')
-    // Einmal ermittelt, im Plan festgehalten.
-    expect(saved).toHaveLength(1)
-    expect(saved[0]!.plan!.years).toEqual([
-      { year, value: 400_000, source: 'computed', withdrawn: null },
-    ])
+    expect(panel.find('.plan__open-years').exists()).toBe(false)
+    expect(panel.find('.plan__estimate').exists()).toBe(false)
   })
 
   it.each<[AppLocale, string, string]>([
@@ -206,9 +232,7 @@ describe('Depotwert vor der Entnahme', () => {
     const input = panel.get('.plan__cell-withdrawn input')
     await input.setValue('15000')
     await input.trigger('blur')
-    expect(saved.at(-1)!.plan!.years).toEqual([
-      { year, value: null, source: null, withdrawn: 15_000 },
-    ])
+    expect(savedYear(year)).toMatchObject({ value: null, source: null, withdrawn: 15_000 })
   })
 
   it('ergänzt nichts aus einem anderen Depot als dem des Plans', async () => {
@@ -227,7 +251,15 @@ describe('Depotwert vor der Entnahme', () => {
   })
 
   it('nennt bei fremdem Depot nicht dessen heutigen Wert', async () => {
-    const kept = [{ year, value: 400_000, source: 'computed' as const, withdrawn: null }]
+    const kept = [
+      {
+        year,
+        value: 400_000,
+        source: 'estimated' as const,
+        withdrawn: null,
+        inflationPercent: null,
+      },
+    ]
     const card = (await render('de', kept, histories, 'gone')).get('.plan__value')
     expect(card.text()).toContain('400000')
     expect(card.text()).not.toContain('700000')
@@ -238,13 +270,12 @@ describe('Depotwert vor der Entnahme', () => {
     const input = panel.get('.plan__cell-withdrawn input')
     await input.setValue('15000')
     await input.trigger('blur')
-    expect(saved.at(-1)!.plan!.years).toEqual([
-      { year, value: null, source: null, withdrawn: 15_000 },
-    ])
+    expect(savedYear(year)).toMatchObject({ value: null, source: null, withdrawn: 15_000 })
     expect(panel.get('.plan__value').text()).toContain('offen')
   })
 
-  it('ergänzt den Januarwert, wenn die Entnahme während des Ladens eingetragen wird', async () => {
+  it('ergänzt den aufgezeichneten Wert, wenn die Entnahme während des Ladens eingetragen wird', async () => {
+    recorded.points = [{ date: `${year}-01-05`, close: 440_000 }]
     let release = () => {}
     const gate = new Promise<void>((done) => (release = done))
     const panel = await render('de', [], histories, undefined, gate)
@@ -252,43 +283,138 @@ describe('Depotwert vor der Entnahme', () => {
     const input = panel.get('.plan__cell-withdrawn input')
     await input.setValue('15000')
     await input.trigger('blur')
-    expect(saved.at(-1)!.plan!.years[0]).toMatchObject({ value: null, withdrawn: 15_000 })
+    expect(savedYear(year)).toMatchObject({ value: null, withdrawn: 15_000 })
     release()
     await settle()
-    expect(saved.at(-1)!.plan!.years).toEqual([
-      { year, value: 400_000, source: 'computed', withdrawn: 15_000 },
-    ])
+    expect(savedYear(year)).toMatchObject({ value: 440_000, source: 'recorded', withdrawn: 15_000 })
   })
 
-  it('ermittelt einen geleerten Depotwert neu, auch mit eingetragener Entnahme', async () => {
-    const entered = [{ year, value: 450_000, source: null, withdrawn: 15_000 }]
+  it('holt für einen geleerten Depotwert den aufgezeichneten zurück', async () => {
+    recorded.points = [{ date: `${year}-01-05`, close: 440_000 }]
+    const entered = [
+      { year, value: 450_000, source: null, withdrawn: 15_000, inflationPercent: null },
+    ]
     const panel = await render('de', entered, histories)
     const input = panel.get('.plan__cell-value input')
     await input.setValue('')
     await input.trigger('blur')
     await settle()
-    expect(saved.at(-1)!.plan!.years).toEqual([
-      { year, value: 400_000, source: 'computed', withdrawn: 15_000 },
-    ])
+    expect(savedYear(year)).toMatchObject({ value: 440_000, source: 'recorded', withdrawn: 15_000 })
   })
 
   it('nennt keine Herkunft bei einem eingetragenen Wert', async () => {
-    const entered = [{ year, value: 450_000, source: null, withdrawn: null }]
+    const entered = [
+      { year, value: 450_000, source: null, withdrawn: null, inflationPercent: null },
+    ]
     const card = (await render('de', entered, histories)).get('.plan__value')
     expect(card.text()).toContain('450000')
     expect(card.text()).not.toContain('Januar')
   })
 })
 
+describe('Startjahr und Startbetrag (T-200)', () => {
+  const known = [{ year, value: 400_000, source: null, withdrawn: null, inflationPercent: null }]
+  const enter = async (panel: VueWrapper, selector: string, value: string) => {
+    const input = panel.get(`${selector} input`)
+    await input.setValue(value)
+    await input.trigger('blur')
+    await settle()
+  }
+
+  it('fragt nach dem Startbetrag eines früheren Jahres, statt den alten zu behalten', async () => {
+    const panel = await render('de', known)
+    await enter(panel, '.plan__start-year', String(year - 5))
+    expect(panel.get('.plan__fixed').text()).toContain('offen')
+    expect(panel.get('.plan__missing').text()).toContain(`Startjahr ${year - 5}`)
+    expect(panel.get('.plan__open-years').text()).toContain(`${year - 5}–${year - 2}`)
+    expect(panel.get('.plan__open-years').text()).toContain('Depotauszug')
+
+    await enter(panel, '.plan__start-amount', '250000')
+    expect(savedYear(year - 5)).toMatchObject({ value: 250_000, source: null })
+    expect(savedYear(startYear)).toMatchObject({ value: 500_000 })
+    // 10.000 mit fünfmal 2 % Inflation.
+    expect(panel.get('.plan__fixed').text()).toContain('11041')
+
+    await enter(panel, '.plan__start-year', String(startYear))
+    expect(panel.get('.plan__fixed').text()).toContain('20400')
+  })
+
+  it('verlangt für die x%-Strategie nur den Startbetrag', async () => {
+    const panel = await render('de', known)
+    await panel.setProps({
+      withdrawal: { ...panel.props('withdrawal'), preferredStrategy: 'fixed' },
+    })
+    await enter(panel, '.plan__start-year', String(year - 5))
+    expect(panel.get('.plan__open-years').text()).toContain(`${year - 5}.`)
+    expect(panel.get('.plan__open-years').text()).not.toContain('–')
+  })
+})
+
+describe('Inflation je Jahr (T-200)', () => {
+  const known = [{ year, value: 700_000, source: null, withdrawn: null, inflationPercent: null }]
+
+  it.each<[AppLocale, string, string, string, string]>([
+    ['de', '7,8', 'Annahme 2,0', 'Inflation 2,0', 'Inflation laut Tabelle'],
+    ['en', '7.8', 'Assumed 2.0', 'inflation 2.0', 'inflation as in the table'],
+  ])('rechnet auf %s mit der eingetragenen Rate', async (locale, typed, assumed, before, after) => {
+    const panel = await render(locale, known)
+    const input = panel.get('.plan__cell-inflation input')
+    expect(input.attributes('placeholder')).toContain(assumed)
+    expect(input.attributes('aria-label')).toContain(`${year - 1}`)
+    expect(panel.get('.plan__rules').text()).toContain(before)
+
+    await input.setValue(typed)
+    await input.trigger('blur')
+    await settle()
+    expect(savedYear(year)).toMatchObject({ inflationPercent: 7.8, value: 700_000 })
+    expect((input.element as HTMLInputElement).value).toBe(typed)
+    expect(panel.get('.plan__fixed').text()).toContain('21560')
+    // Obergrenze: 20.000 × 1,078 × 1,05.
+    expect(panel.get('.plan__dynamic').text()).toContain('22638')
+    expect(panel.get('.plan__rules').text()).toContain(after)
+  })
+
+  it('nennt die Annahme, solange noch Jahre ohne Eintrag dabei sind', async () => {
+    const years = [
+      { ...start, year: year - 2 },
+      { ...start, inflationPercent: 6 },
+      { ...known[0]! },
+    ]
+    const panel = await render('de', years)
+    const input = panel.get('.plan__start-year input')
+    await input.setValue(String(year - 2))
+    await input.trigger('blur')
+    await settle()
+    expect(panel.get('.plan__rules').text().replaceAll('\u00a0', ' ')).toContain(
+      'Inflation laut Tabelle, sonst 2,0 %.',
+    )
+  })
+
+  it('blendet die Spalte aus, wenn die Inflation nichts bewirkt', async () => {
+    const panel = await render('de', known)
+    const withdrawal = panel.props('withdrawal')
+    await panel.setProps({
+      withdrawal: {
+        ...withdrawal,
+        preferredStrategy: 'fixed',
+        plan: { ...withdrawal.plan!, rules: { ...rules, inflationAdjusted: false } },
+      },
+    })
+    expect(panel.find('.plan__cell-inflation').exists()).toBe(false)
+  })
+})
+
 it('erklärt einen vom Depotwert gedeckelten Betrag', async () => {
-  const panel = await render('de', [{ year, value: 10_000, source: null, withdrawn: null }])
+  const panel = await render('de', [
+    { year, value: 10_000, source: null, withdrawn: null, inflationPercent: null },
+  ])
   expect(panel.get('.plan__dynamic').text()).toContain('10000')
   expect(panel.get('.plan__limit').text()).toContain('nur noch 10000')
   expect(panel.get('.plan__cell-dynamic').text()).toContain('ganzer Depotwert')
 })
 
 describe('Bevorzugte Strategie (T-193)', () => {
-  const known = [{ year, value: 400_000, source: null, withdrawn: null }]
+  const known = [{ year, value: 400_000, source: null, withdrawn: null, inflationPercent: null }]
   async function renderPreferred(
     locale: AppLocale,
     preferredStrategy: WithdrawalStrategyKey,

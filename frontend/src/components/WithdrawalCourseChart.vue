@@ -6,7 +6,8 @@
  * Die Banddiagramme zeigen Perzentile über alle Durchläufe; die Schwankung
  * einzelner Jahre mittelt sich darin weg. Hier ist sie zu sehen, samt dem, was
  * eine Strategie daraus macht. Farbe trennt nie allein: Verluste hängen unter
- * der Nulllinie, die zweite Strategie ist gestrichelt.
+ * der Nulllinie, die zweite Strategie ist gestrichelt. Dreiecke auf der Linie
+ * zeigen Jahre, in denen eine Grenze den Betrag bestimmt hat (T-200).
  */
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,7 +15,7 @@ import type { BandTone } from '@/components/WithdrawalBandChart.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
 import { edgeAnchor, indexAtRatio, niceTicks, tickIndices } from '@/domain/chart'
 import { money, percentInt, percentSigned } from '@/domain/formatters'
-import type { TracedYear } from '@/domain/withdrawal'
+import type { SpendingLimit, TracedYear } from '@/domain/withdrawal'
 
 /** Verlauf einer Strategie. */
 export interface CourseSeries {
@@ -33,6 +34,8 @@ const AMOUNTS = { top: 140, height: 150 }
 const HEIGHT = AMOUNTS.top + AMOUNTS.height + 26
 const MARGIN = { left: 84, right: 16 }
 const LABEL_GAP = 10
+/** Halbe Breite der Dreiecke auf der Linie. */
+const MARK_SIZE = 4
 
 const container = useTemplateRef<HTMLElement>('container')
 const width = useElementWidth(container)
@@ -90,6 +93,43 @@ const lines = computed(() =>
       .join(' '),
   })),
 )
+
+/** Dreieck mit der Spitze zur Grenze: nach oben Obergrenze, nach unten Untergrenze. */
+function limitMark(limit: SpendingLimit, centerX: number, centerY: number): string {
+  const tip = limit === 'ceiling' ? -MARK_SIZE : MARK_SIZE
+  return `M${centerX} ${centerY + tip}l${MARK_SIZE} ${-1.75 * tip}h${-2 * MARK_SIZE}z`
+}
+
+const marks = computed(() =>
+  props.series.flatMap((entry) =>
+    entry.years.flatMap(({ age, limit, withdrawal }, index) =>
+      limit === 'ceiling' || limit === 'floor'
+        ? [
+            {
+              id: `${entry.key}-${age}`,
+              limit,
+              path: limitMark(limit, x(index), amountY.value(withdrawal)),
+            },
+          ]
+        : [],
+    ),
+  ),
+)
+/** Nur Grenzen, die im gezeigten Verlauf vorkommen, stehen in der Legende. */
+const shownLimits = computed(() =>
+  (['ceiling', 'floor'] as const).filter((limit) =>
+    marks.value.some((mark) => mark.limit === limit),
+  ),
+)
+const legendLabels = {
+  ceiling: 'withdrawal.legendCeiling',
+  floor: 'withdrawal.legendFloor',
+} as const
+const limitTags = {
+  ceiling: 'withdrawal.tagCeiling',
+  floor: 'withdrawal.tagFloor',
+  value: 'withdrawal.tagValue',
+} as const
 
 const timeTicks = computed(() => tickIndices(years.value.length, width.value < 520 ? 4 : 6))
 const formatMoney = (value: number) => money(value, props.currency)
@@ -179,6 +219,12 @@ const tooltipStyle = computed(() => {
           :d="entry.path"
           :class="['course-chart__line', `course-chart__line--${entry.tone}`]"
         />
+        <path
+          v-for="mark in marks"
+          :key="mark.id"
+          :d="mark.path"
+          :class="['course-chart__mark', `course-chart__mark--${mark.limit}`]"
+        />
 
         <text
           v-for="(index, position) in timeTicks"
@@ -213,6 +259,9 @@ const tooltipStyle = computed(() => {
         </div>
         <div v-for="entry in series" :key="entry.key" class="tabular-nums">
           {{ entry.label }}: {{ formatMoney(entry.years[hovered]!.withdrawal) }}
+          <template v-if="entry.years[hovered]!.limit">
+            · {{ t(limitTags[entry.years[hovered]!.limit!]) }}
+          </template>
         </div>
       </div>
     </div>
@@ -225,6 +274,15 @@ const tooltipStyle = computed(() => {
       <li v-for="entry in lines" :key="entry.key" class="course-chart__legend-item">
         <span :class="['course-chart__swatch', `course-chart__swatch--${entry.tone}`]" />
         {{ t('withdrawal.legendWithdrawal', { strategy: entry.label }) }}
+      </li>
+      <li v-for="limit in shownLimits" :key="limit" class="course-chart__legend-item">
+        <svg width="10" height="10" aria-hidden="true">
+          <path
+            :d="limitMark(limit, 5, limit === 'ceiling' ? 5.5 : 4.5)"
+            :class="['course-chart__mark', `course-chart__mark--${limit}`]"
+          />
+        </svg>
+        {{ t(legendLabels[limit]) }}
       </li>
     </ul>
   </figure>
@@ -269,6 +327,14 @@ const tooltipStyle = computed(() => {
     &--secondary {
       stroke: token(--text-secondary);
       stroke-dasharray: 6 4;
+    }
+  }
+
+  &__mark {
+    fill: token(--status-ok);
+
+    &--floor {
+      fill: token(--status-out);
     }
   }
 
