@@ -12,27 +12,15 @@
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  NAlert,
-  NButton,
-  NCard,
-  NInputNumber,
-  NRadio,
-  NRadioGroup,
-  NSelect,
-  NSpace,
-  NTab,
-  NTabs,
-  NText,
-} from 'naive-ui'
-import KpiCard from '@/components/KpiCard.vue'
+import { NAlert, NButton, NCard, NInputNumber, NSelect, NTab, NTabs, NText } from 'naive-ui'
 import SidePanel from '@/components/SidePanel.vue'
 import SliderField from '@/components/SliderField.vue'
 import WithdrawalBandChart, {
   type BandSeries,
   type BandTone,
 } from '@/components/WithdrawalBandChart.vue'
-import WithdrawalCourseChart, { type CourseSeries } from '@/components/WithdrawalCourseChart.vue'
+import WithdrawalCourse from '@/components/WithdrawalCourse.vue'
+import type { CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
 import WithdrawalStrategyFields from '@/components/WithdrawalStrategyFields.vue'
@@ -41,7 +29,7 @@ import { usePortfolioCurrency } from '@/composables/usePortfolioCurrency'
 import { usePortfolioValuation } from '@/composables/usePortfolioValuation'
 import { useWithdrawalSettings } from '@/composables/useWithdrawalSettings'
 import { RUNS, useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
-import { integer, percent, percentInt, percentSigned, shortDate } from '@/domain/formatters'
+import { integer, shortDate } from '@/domain/formatters'
 import { majorCurrency } from '@/domain/fx'
 import { BLOCK_YEARS, SOLID_HISTORY_YEARS } from '@/domain/montecarlo'
 import { useInstrumentsStore } from '@/stores/instruments'
@@ -203,18 +191,6 @@ const courseSeries = computed<CourseSeries[]>(() =>
     years,
   })),
 )
-
-/** Was der gezeigte Verlauf für jede Strategie bedeutet, als Satz. */
-const courseNotes = computed(() =>
-  courses.value.map(({ strategy, years }) => {
-    const amounts = years.map((year) => year.withdrawal)
-    return t('withdrawal.courseNote', {
-      strategy: strategyLabel(strategy),
-      low: formatMoney(Math.min(...amounts)),
-      high: formatMoney(Math.max(...amounts)),
-    })
-  }),
-)
 </script>
 
 <template>
@@ -301,57 +277,14 @@ const courseNotes = computed(() =>
           </NAlert>
           <NAlert v-if="currencyNote" type="info" :bordered="false">{{ currencyNote }}</NAlert>
 
-          <section v-if="courseSeries.length > 0" class="withdrawal__course">
-            <h2 class="settings__card-title withdrawal__heading">
-              {{ t('withdrawal.courseHeading') }}
-            </h2>
-            <p class="withdrawal__note">{{ t('withdrawal.courseIntro') }}</p>
-            <NRadioGroup v-model:value="course" :aria-label="t('withdrawal.courseHeading')">
-              <NSpace>
-                <NRadio value="poor">{{ t('withdrawal.coursePoor') }}</NRadio>
-                <NRadio value="middle">{{ t('withdrawal.courseMiddle') }}</NRadio>
-                <NRadio value="good">{{ t('withdrawal.courseGood') }}</NRadio>
-              </NSpace>
-            </NRadioGroup>
-            <WithdrawalCourseChart
-              :title="t('withdrawal.courseChart')"
-              :series="courseSeries"
-              :currency="baseCurrency"
-            />
-            <ul class="withdrawal__course-notes">
-              <li v-for="note in courseNotes" :key="note">{{ note }}</li>
-            </ul>
-          </section>
-
-          <section v-if="spread" class="withdrawal__spread">
-            <h2 class="settings__card-title withdrawal__heading">
-              {{ t('withdrawal.spreadHeading') }}
-            </h2>
-            <div class="withdrawal__spread-grid">
-              <KpiCard
-                plain
-                :label="t('withdrawal.deviation')"
-                :value="percent(spread.deviation * 100)"
-                :hint="t('withdrawal.deviationHint')"
-              />
-              <KpiCard
-                plain
-                :label="t('withdrawal.worstYear')"
-                :value="percentSigned(spread.worst * 100)"
-              />
-              <KpiCard
-                plain
-                :label="t('withdrawal.bestYear')"
-                :value="percentSigned(spread.best * 100)"
-              />
-              <KpiCard
-                plain
-                :label="t('withdrawal.lossShare')"
-                :value="percentInt(spread.lossShare * 100)"
-                :hint="t('withdrawal.lossShareHint')"
-              />
-            </div>
-          </section>
+          <WithdrawalCourse
+            v-if="courseSeries.length > 0"
+            v-model:course="course"
+            :series="courseSeries"
+            :spread="spread"
+            :currency="baseCurrency"
+            :format-money="formatMoney"
+          />
 
           <WithdrawalBandChart
             class="withdrawal__chart withdrawal__chart--value"
@@ -460,7 +393,6 @@ const courseNotes = computed(() =>
 </template>
 
 <style scoped lang="scss">
-@use '@/assets/kpi-grid' as *;
 @use '@/assets/settings-form' as *;
 @use '@/assets/side-panel' as *;
 
@@ -515,35 +447,8 @@ const courseNotes = computed(() =>
     @include stack(var(--space-6));
   }
 
-  &__end-age,
-  &__course,
-  &__spread {
-    @include stack(var(--space-3));
-  }
-
   &__end-age {
-    align-items: stretch;
-  }
-
-  &__heading {
-    margin: 0;
-    font-family: inherit;
-  }
-
-  &__course-notes {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: var(--font-sm);
-    line-height: 1.5;
-  }
-
-  &__spread {
-    container-type: inline-size;
-  }
-
-  &__spread-grid {
-    @include kpi-grid-contained;
+    @include stack(var(--space-3));
   }
 
   &__note,
