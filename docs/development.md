@@ -77,7 +77,8 @@ Auch `make dev-up` und `make dev-down` setzen die Werkzeuge voraus.
 `make dev-up` holt außerdem eine veraltete Einrichtung vor dem Start nach,
 etwa npm-Pakete nach einem Merge. Läuft der Dev-Stack schon, bricht es vorher an
 den belegten Ports ab und lässt die Pakete unberührt; dann zuerst
-`make dev-down`.
+`make dev-down`. Sind auch die Werkzeuge in `.tools/` veraltet, läuft
+`make setup` samt npm-Paketen dagegen schon vor der Portprüfung.
 
 **Python-Mindestversion:** Sie steht nur in `requires-python` in
 `pyproject.toml`. Das Makefile, ruff und die Prüfung von StockInfos `.venv`
