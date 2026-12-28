@@ -3,7 +3,7 @@
  *
  * Keine Normalverteilung: Eine Glockenkurve mit Volatilität kennt weder den
  * Einbruch von 2008 noch zwei schlechte Jahre hintereinander. Hier stammt jede
- * Jahresrendite aus der Kursgeschichte eines Wertpapiers — ein Zeitraum von
+ * Jahresrendite aus der Kurshistorie eines Wertpapiers — ein Zeitraum von
  * zwölf Monaten, der wirklich so stattgefunden hat.
  *
  * Gezogen wird in Blöcken: Ab einem zufälligen Monat läuft die Geschichte
@@ -106,7 +106,7 @@ function annualReturn(opening?: HistoryPoint, closing?: HistoryPoint): number | 
   return closing.close / opening.close - 1
 }
 
-/** Was die Simulation aus der Kursgeschichte zieht — und woher. */
+/** Was die Simulation aus der Kurshistorie zieht — und woher. */
 export interface ReturnHistory {
   /**
    * Rendite des Zwölf-Monats-Zeitraums ab jedem Kalendermonat, beginnend mit

@@ -2,7 +2,7 @@
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
-// Kursgeschichte, das es nur im normalen Start gibt:
+// Kurshistorie, das es nur im normalen Start gibt:
 //   1. Ein leeres Depot bekommt das Beispiel-Depot, damit es einen Depotwert
 //      als Vorschlag gibt. Lebensdaten und Renditebasis aus einem früheren
 //      Lauf werden geleert.

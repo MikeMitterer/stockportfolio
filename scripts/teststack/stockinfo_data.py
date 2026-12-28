@@ -108,7 +108,7 @@ EDGE_CASE_SEEDS = [
         for mic in ["XNAS", "XNYS"]
     ],
 ]
-# Papier mit langer Kursgeschichte für die Entnahme-Simulation (T-177). Nur im
+# Papier mit langer Kurshistorie für die Entnahme-Simulation (T-177). Nur im
 # normalen Start, in keinem Testdepot: Die Simulation braucht Jahre, die übrigen
 # Abläufe bleiben bei ihrer kurzen Tagesreihe.
 SIMULATION_SEEDS = [

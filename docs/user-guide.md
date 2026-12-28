@@ -95,6 +95,11 @@ und **Backup einspielen …**.
 
 ## Positionen hinzufügen
 
+Zur Auswahl stehen die Assets, die in StockInfo aufgenommen sind. Die Seite
+**Assets** listet sie auf und führt mit einem Link zum StockInfo-Dashboard,
+wenn dessen Adresse bekannt ist. Mit _In Auswahl_ blendest du ein Asset beim
+Hinzufügen ein oder aus.
+
 Beim Hinzufügen ruft die App zuerst den Kurs ab und prüft ihn. Ist das Symbol
 mehrdeutig oder fehlt ein gültiger Preis oder eine Kurswährung, nennt der
 Dialog den Grund, und das Wertpapier kommt nicht ins Depot. Ein Preis, der
@@ -252,7 +257,7 @@ und führt mit einem Knopf zu den Einstellungen.
   eigenen Betrag eintragen; _Depotwert übernehmen_ stellt den Vorschlag
   wieder her.
 - **Renditebasis:** ein Wertpapier aus deinen Assets, Papiere im Depot stehen
-  oben in der Liste. Aus seiner Kursgeschichte stammen die Renditen der
+  oben in der Liste. Aus seiner Kurshistorie stammen die Renditen der
   Simulation.
 - **x%-Strategie:** Im ersten Jahr wird die Entnahmequote vom Basisbetrag
   entnommen, voreingestellt 4 %. Mit _Jährlich an die Inflation anpassen_
@@ -271,8 +276,8 @@ Durchläufen; Unterschiede kommen also aus der Strategie, nicht aus dem Zufall.
 
 **So rechnet die Simulation:** Sie spielt 2.000 mögliche Verläufe durch. Für
 jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der
-Kursgeschichte, höchstens fünf Jahre am Stück, dann ab einem neuen zufälligen
-Monat. Fehlen in der Kursgeschichte Monate, zieht sie keinen Zeitraum, der
+Kurshistorie, höchstens fünf Jahre am Stück, dann ab einem neuen zufälligen
+Monat. Fehlen in der Kurshistorie Monate, zieht sie keinen Zeitraum, der
 dort beginnt oder endet, und die Seite nennt die Zahl der fehlenden Monate.
 Es gibt keine angenommene Normalverteilung; Einbrüche und schwache Jahre in
 Folge kommen so vor, wie sie stattgefunden haben. Entnommen wird zu
@@ -293,10 +298,10 @@ nominal, also in Geld des jeweiligen Jahres.
   mit gestrichelter Linie, und jede hat ihre eigene Zeile Kennzahlen.
 
 Unter dem Ergebnis steht die Datenbasis: Wertpapier, Zeitraum der
-Kursgeschichte und Zahl der Durchläufe. Unter drei Jahren Kursgeschichte
+Kurshistorie und Zahl der Durchläufe. Unter drei Jahren Kurshistorie
 rechnet die Seite nicht. Unter 15 Jahren rechnet sie, warnt aber, weil ein
 voller Zyklus aus Einbruch und Erholung fehlen kann. Fehlen Monate, muss die
-Kursgeschichte entsprechend weiter zurückreichen. Notiert das Papier in einer
+Kurshistorie entsprechend weiter zurückreichen. Notiert das Papier in einer
 anderen Währung als das Depot, sagt ein Hinweis, dass Wechselkursbewegungen
 nicht enthalten sind.
 

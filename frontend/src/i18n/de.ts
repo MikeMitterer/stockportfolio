@@ -775,6 +775,8 @@ export const de = {
 
   instruments: {
     countLabel: '{shown} von {total}',
+    origin: 'Die Assets kommen aus {source}.',
+    source: 'StockInfo',
     hint: 'Der Schalter „In Auswahl" steuert, welche Papiere beim Hinzufügen einer Position angeboten werden.',
     searchPlaceholder: 'Symbol, ISIN oder Name',
     allTypes: 'Alle Typen',
@@ -847,7 +849,7 @@ export const de = {
   withdrawal: {
     title: 'Entnahme',
     intro:
-      'Wie lange trägt dein Depot eine regelmäßige Entnahme? Die Simulation spielt die echte Kursgeschichte eines Wertpapiers vielfach in zufälliger Reihenfolge durch und zeigt, wie weit die Ergebnisse auseinanderliegen.',
+      'Wie lange trägt dein Depot eine regelmäßige Entnahme? Die Simulation spielt die echte Kurshistorie eines Wertpapiers vielfach in zufälliger Reihenfolge durch und zeigt, wie weit die Ergebnisse auseinanderliegen.',
     lifeMissing: 'Für den Zeitraum der Rechnung fehlen noch Angaben in den Einstellungen:',
     missingBirthDate: 'Geburtsdatum',
     missingLifeExpectancy: 'Lebenserwartung (90. Perzentil)',
@@ -861,10 +863,10 @@ export const de = {
     useSuggestion: 'Depotwert übernehmen',
     basis: 'Renditebasis',
     basisPlaceholder: 'Wertpapier wählen',
-    basisHint: 'Aus der Kursgeschichte dieses Papiers stammen die Jahresrenditen der Simulation.',
+    basisHint: 'Aus der Kurshistorie dieses Papiers stammen die Jahresrenditen der Simulation.',
     basisHeld: 'Im Depot',
     basisOther: 'Weitere Assets',
-    basisMissing: 'Wähle ein Wertpapier, dessen Kursgeschichte die Simulation verwenden soll.',
+    basisMissing: 'Wähle ein Wertpapier, dessen Kurshistorie die Simulation verwenden soll.',
     catalogueFailed: 'Die Liste der Assets ließ sich nicht laden: {reason}',
     strategy: 'Strategie',
     strategyCompare: 'Vergleich',
@@ -888,16 +890,16 @@ export const de = {
     needsLife: 'Sobald die Lebensdaten stehen, erscheint hier das Ergebnis.',
     needsBase: 'Für die Rechnung braucht es einen Basisbetrag über null.',
     resultHeading: 'Ergebnis',
-    loading: 'Kursgeschichte wird geladen …',
-    historyFailed: 'Die Kursgeschichte von {name} ließ sich nicht laden: {reason}',
+    loading: 'Kurshistorie wird geladen …',
+    historyFailed: 'Die Kurshistorie von {name} ließ sich nicht laden: {reason}',
     historyTooShort:
-      'Die Kursgeschichte von {name} ist zu kurz oder zu lückenhaft: Die Simulation braucht Kurse aus mindestens drei Jahren.',
+      'Die Kurshistorie von {name} ist zu kurz oder zu lückenhaft: Die Simulation braucht Kurse aus mindestens drei Jahren.',
     basisLine:
-      'Datenbasis: {name}, Kursgeschichte {from} bis {to} ({years} Jahre), {runs} Durchläufe.',
+      'Datenbasis: {name}, Kurshistorie {from} bis {to} ({years} Jahre), {runs} Durchläufe.',
     historyGaps:
-      'In der Kursgeschichte fehlen Kurse für {count} Monat. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | In der Kursgeschichte fehlen Kurse für {count} Monate. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
+      'In der Kurshistorie fehlen Kurse für {count} Monat. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | In der Kurshistorie fehlen Kurse für {count} Monate. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
     shortHistory:
-      'Die Kursgeschichte enthält Kurse aus weniger als {solid} Jahren. Sie enthält womöglich keinen vollen Zyklus aus Einbruch und Erholung; die Spanne kann zu eng oder zu günstig ausfallen.',
+      'Die Kurshistorie enthält Kurse aus weniger als {solid} Jahren. Sie enthält womöglich keinen vollen Zyklus aus Einbruch und Erholung; die Spanne kann zu eng oder zu günstig ausfallen.',
     currencyNote:
       '{name} notiert in {currency}, dein Depot in {base}. Die Renditen enthalten keine Wechselkursbewegungen.',
     kpiSuccess: 'Reicht bis {age}',
@@ -921,7 +923,7 @@ export const de = {
     caption:
       'Nominale Beträge, also in Geld des jeweiligen Jahres. Die Fläche zeigt, wo 80 % der Durchläufe liegen, die Linie den mittleren Verlauf.',
     method:
-      'So rechnet die Simulation: Für jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der Kursgeschichte, höchstens {block} Jahre am Stück, dann ab einem neuen zufälligen Monat. Entnommen wird zu Jahresbeginn, danach wirkt die Rendite auf den Rest.',
+      'So rechnet die Simulation: Für jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der Kurshistorie, höchstens {block} Jahre am Stück, dann ab einem neuen zufälligen Monat. Entnommen wird zu Jahresbeginn, danach wirkt die Rendite auf den Rest.',
   },
   common: {
     edit: 'Klicken zum Ändern',

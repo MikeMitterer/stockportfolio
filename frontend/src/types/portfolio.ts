@@ -213,7 +213,7 @@ export type WithdrawalSelection = WithdrawalStrategyKey | 'compare'
 
 /** Annahmen der Entnahme-Simulation. */
 export interface WithdrawalSettings {
-  /** Papier, aus dessen Kursgeschichte die Renditen gezogen werden. */
+  /** Papier, aus dessen Kurshistorie die Renditen gezogen werden. */
   basis: InstrumentRef | null
   /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
   baseAmount: number | null

@@ -3,7 +3,7 @@
  *
  * Bündelt, was die Seite aus den Stores braucht: Zeitraum aus den
  * Lebensdaten, Basisbetrag (Vorschlag oder überschrieben), Renditebasis und
- * deren Kursgeschichte — und rechnet daraus die Simulation. Die Seite zeigt
+ * deren Kurshistorie — und rechnet daraus die Simulation. Die Seite zeigt
  * nur an und schreibt Eingaben über `settingsStore.setWithdrawal` zurück.
  *
  * Die Renditepfade hängen nur an Geschichte und Zeitraum, nicht an Quote oder
@@ -205,7 +205,7 @@ export function useWithdrawalSimulation(
     }))
   })
 
-  /** Lädt die Kursgeschichte der gewählten Basis. */
+  /** Lädt die Kurshistorie der gewählten Basis. */
   async function loadHistory(): Promise<void> {
     const basis = withdrawal.value.basis
     if (!basis) return

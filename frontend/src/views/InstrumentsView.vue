@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, h, inject, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { NDataTable, NInput, NSelect, NSwitch, NTag, NSpin, type DataTableColumns } from 'naive-ui'
 import { money, integer, percent } from '@/domain/formatters'
 import { instrumentTypeLabelKey, terApplies } from '@/domain/instrumentDisplay'
 import { useFieldsStore } from '@/stores/fields'
+import { useApiStatusStore } from '@/stores/apiStatus'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { useAppNotification } from '@/composables/useAppNotification'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -17,6 +18,7 @@ const client = inject<StockInfoClient>(STOCK_INFO_CLIENT)
 if (!client) throw new Error('StockInfoClient wurde nicht bereitgestellt')
 
 const instrumentsStore = useInstrumentsStore()
+const apiStatus = useApiStatusStore()
 const portfolioStore = usePortfolioStore()
 const fieldsStore = useFieldsStore()
 
@@ -190,6 +192,19 @@ notify(
       </span>
     </div>
     <p class="instruments__intro">
+      <!-- Ohne bekannte Adresse bleibt der Name als Text stehen (T-187). -->
+      <I18nT keypath="instruments.origin" scope="global">
+        <template #source>
+          <a
+            v-if="apiStatus.dashboardTarget"
+            :href="apiStatus.dashboardTarget"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ t('instruments.source') }}</a
+          >
+          <template v-else>{{ t('instruments.source') }}</template>
+        </template>
+      </I18nT>
       {{ t('instruments.hint') }}
     </p>
 
@@ -245,6 +260,11 @@ notify(
   &__intro {
     margin-bottom: 1.25rem;
     @include muted(var(--font-sm));
+
+    a {
+      color: token(--accent);
+      text-decoration: underline;
+    }
   }
 
   &__filters {
