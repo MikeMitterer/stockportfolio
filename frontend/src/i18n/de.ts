@@ -904,7 +904,7 @@ export const de = {
     planRules: 'Werte des Plans',
     planRateHint: 'Im ersten Jahr dieser Anteil des Startbetrags.',
     planInflationHint: 'Gilt für Jahre ohne eigenen Eintrag in der Tabelle.',
-    planRulesCopy: 'Diese Werte in die Simulation übernehmen',
+    planRulesCopy: 'Werte in die Simulation übernehmen',
     planRulesCopied:
       'Übernommen. In der Simulation kannst du sie ändern, ohne dass sich der Plan ändert.',
     year: 'Jahr',

@@ -877,7 +877,7 @@ export const en: MessageSchema = {
     planRules: 'Plan settings',
     planRateHint: 'This share of the starting amount in the first year.',
     planInflationHint: 'Applies to years without their own entry in the table.',
-    planRulesCopy: 'Copy these values to the simulation',
+    planRulesCopy: 'Copy values to the simulation',
     planRulesCopied: 'Copied. You can change them in the simulation without changing the plan.',
     year: 'Year',
     withdrawn: 'Actually withdrawn',

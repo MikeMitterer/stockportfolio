@@ -1026,7 +1026,7 @@ try {
     await page.reload()
     await page.locator('.plan__row').first().waitFor({ timeout: 20000 })
     await expectAmounts('Quote des Plans nach Neuladen', '25.500', '10.710')
-    await page.getByRole('button', { name: 'Diese Werte in die Simulation übernehmen' }).focus()
+    await page.getByRole('button', { name: 'Werte in die Simulation übernehmen' }).focus()
     await page.keyboard.press('Enter')
     await page.locator('.plan-rules__copy').getByText('Übernommen').waitFor({ timeout: 5000 })
     if (imageDir)
