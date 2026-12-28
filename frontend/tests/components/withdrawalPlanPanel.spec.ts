@@ -287,8 +287,12 @@ it('erklärt einen vom Depotwert gedeckelten Betrag', async () => {
 
 describe('Bevorzugte Strategie (T-193)', () => {
   const known = [{ year, value: 400_000, source: null, withdrawn: null }]
-  async function renderPreferred(locale: AppLocale, preferredStrategy: WithdrawalStrategyKey) {
-    const panel = await render(locale, known)
+  async function renderPreferred(
+    locale: AppLocale,
+    preferredStrategy: WithdrawalStrategyKey,
+    years: WithdrawalPlanEntry[] = known,
+  ) {
+    const panel = await render(locale, years)
     await panel.setProps({ withdrawal: { ...panel.props('withdrawal'), preferredStrategy } })
     return panel
   }
@@ -300,8 +304,8 @@ describe('Bevorzugte Strategie (T-193)', () => {
     const panel = await renderPreferred('de', 'fixed')
     expect(strategies(panel)).toEqual(['x%-Strategie', 'Depotwert vor der Entnahme'])
     expect(columns(panel)).not.toContain('Vanguard Dynamic Spending')
-    // Auch Grenzen und Regeln der anderen Strategie bleiben weg.
-    expect(panel.get('.plan__current').text()).not.toContain('Dynamic Spending')
+    // Auch Grenzen, Regeln und Hinweise der anderen Strategie bleiben weg.
+    expect(panel.text()).not.toContain('Dynamic Spending')
 
     const button = panel.get('.plan__other button')
     expect(button.text()).toBe('Andere Strategie anzeigen')
@@ -315,6 +319,21 @@ describe('Bevorzugte Strategie (T-193)', () => {
 
     await button.trigger('click')
     expect(strategies(panel)).toHaveLength(2)
+  })
+
+  it.each<[AppLocale, string]>([
+    ['de', `vom Januar ${year}`],
+    ['en', `of January ${year}`],
+  ])('verlangt auf %s für die x%-Strategie keinen Januarwert', async (locale, january) => {
+    const panel = await renderPreferred(locale, 'fixed', [])
+    expect(panel.get('.plan__fixed').text()).toContain('20400')
+    expect(panel.get('.plan__missing').text()).toContain(january)
+    expect(panel.text()).not.toContain('Dynamic Spending')
+
+    // Eingeblendet braucht Dynamic Spending den Wert, und die Hinweise sagen es.
+    await panel.get('.plan__other button').trigger('click')
+    expect(panel.get('.plan__missing').text()).toContain('Dynamic Spending')
+    expect(panel.get('.plan__hint').text()).toContain('Dynamic Spending')
   })
 
   it('stellt Dynamic Spending voran, wenn sie bevorzugt ist', async () => {

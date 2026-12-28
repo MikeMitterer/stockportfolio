@@ -279,11 +279,12 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 - **Ohne Januarwert:** Reichen die Kurse eines Papiers nicht bis in das Jahr
   zurück oder liegen Papiere in fremder Währung im Depot, bleibt das Jahr
   offen. Der heutige Wert springt nicht ein: Fehlt der Januarwert des
-  laufenden Jahres, bittet dich die Seite, ihn einzutragen. Bis dahin steht
-  nur der Betrag der x%-Strategie da.
+  laufenden Jahres, weist dich die Seite darauf hin. Dynamic Spending braucht
+  ihn; bis du ihn einträgst, steht nur der Betrag der x%-Strategie da.
 - **Obergrenze:** Mehr als der Depotwert eines Jahres ist nie möglich.
 - **Tatsächlich entnommen:** Daran misst Dynamic Spending im Folgejahr die
-  Grenzen. Ohne Eintrag gilt der mögliche Betrag.
+  Grenzen. Ohne Eintrag gilt der mögliche Betrag. Die x%-Strategie rechnet
+  unabhängig davon weiter.
 - **Regeln:** Der Plan merkt sich Quoten, Grenzen und Inflation vom Anlegen.
   Was du unter _Durchspielen_ änderst, wirkt erst auf den Plan, wenn du dort
   die Regeln übernimmst.

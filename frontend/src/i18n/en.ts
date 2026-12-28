@@ -876,13 +876,19 @@ export const en: MessageSchema = {
     tagComputed: 'calculated',
     januaryMissing:
       'The app does not know the portfolio value of January {year}. Enter it in the table below; only then is the Dynamic Spending amount known.',
+    januaryMissingFixed:
+      'The app does not know the portfolio value of January {year}. You can enter it in the table below; it only affects the amount if the portfolio held less than that.',
     januaryLoading: 'Finding the portfolio value of January {year}.',
     planOther:
       'The plan belongs to the portfolio “{name}”. A different one is selected; the app does not take January values from it.',
     planOrphan:
       'The portfolio this plan belongs to does not exist here. The app therefore does not fill in January values; enter them yourself or start a new plan.',
+    withdrawnHint:
+      'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies.',
+    withdrawnHintFixed:
+      'You can enter what you really withdrew. With the x% strategy, this does not change the amount of the following years.',
     planHint:
-      'Enter what you really withdrew: Dynamic Spending measures the limits of the following year against it. Without an entry, the possible amount applies. The app fills missing portfolio values with the value as of January and keeps it; without a recorded one, it calculates it from the prices back then and today’s holdings.',
+      'The app fills missing portfolio values with the value as of January and keeps it; without a recorded one, it calculates it from the prices back then and today’s holdings.',
     planRemove: 'Delete plan',
     planRemoveTitle: 'Delete the withdrawal plan?',
     planRemoveText: 'Start year, starting amount and all entered years will be lost.',

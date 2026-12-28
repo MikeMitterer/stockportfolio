@@ -74,6 +74,8 @@ const strategies = computed<WithdrawalStrategyKey[]>(() => {
   return showsOther.value ? [first, ...STRATEGIES.filter((key) => key !== first)] : [first]
 })
 
+const showsDynamic = computed(() => strategies.value.includes('dynamic'))
+
 /** Der Vermerk „bevorzugt“ hilft erst neben der anderen Strategie. */
 const columnName = (strategy: WithdrawalStrategyKey) =>
   strategies.value.length > 1 ? markedName(strategy) : strategyName(strategy)
@@ -90,7 +92,7 @@ const perMonth = (amount: number) =>
 /** Was den Betrag von Dynamic Spending bestimmt hat, mit dem Betrag ohne Grenze. */
 const limitNote = computed(() => {
   const year = current.value
-  if (!year || year.value === null || !strategies.value.includes('dynamic')) return ''
+  if (!year || year.value === null || !showsDynamic.value) return ''
   const target = props.formatMoney((year.value * rules.value.dynamicRatePercent) / 100)
   if (year.limit === 'value')
     return t('withdrawal.limitValue', { value: props.formatMoney(year.value) })
@@ -140,7 +142,10 @@ const januaryNote = computed(() => {
       ? t('withdrawal.planOther', { name: ownerName.value })
       : t('withdrawal.planOrphan')
   if (openReason.value === 'loading') return t('withdrawal.januaryLoading', { year: currentYear })
-  if (openReason.value === 'missing') return t('withdrawal.januaryMissing', { year: currentYear })
+  if (openReason.value === 'missing')
+    return t(showsDynamic.value ? 'withdrawal.januaryMissing' : 'withdrawal.januaryMissingFixed', {
+      year: currentYear,
+    })
   return ''
 })
 
@@ -343,7 +348,10 @@ function setStartAmount(value: number | null): void {
             </tr>
           </tbody>
         </table>
-        <p class="plan__note">{{ t('withdrawal.planHint') }}</p>
+        <p class="plan__note plan__hint">
+          {{ t(showsDynamic ? 'withdrawal.withdrawnHint' : 'withdrawal.withdrawnHintFixed') }}
+          {{ t('withdrawal.planHint') }}
+        </p>
         <NButton size="small" secondary @click="removing = true">
           {{ t('withdrawal.planRemove') }}
         </NButton>
