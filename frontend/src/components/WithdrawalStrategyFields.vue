@@ -6,12 +6,13 @@
  * oder im Vergleich beide. Eine Spalte, weil die Annahmen auf breiten
  * Bildschirmen neben dem Ergebnis stehen. Die Inflation gilt für beide.
  */
-import { computed, useId } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NRadio, NRadioGroup, NSpace, NSwitch } from 'naive-ui'
+import { NButton, NRadio, NRadioGroup, NSpace } from 'naive-ui'
 import CollapsibleSection from '@/components/CollapsibleSection.vue'
 import SliderField from '@/components/SliderField.vue'
 import StrategyInfoLink from '@/components/StrategyInfoLink.vue'
+import SwitchField from '@/components/SwitchField.vue'
 import { useStrategyNames } from '@/composables/useStrategyNames'
 import { defaultWithdrawal } from '@/stores/settings'
 import type { WithdrawalSelection, WithdrawalSettings } from '@/types/portfolio'
@@ -25,18 +26,11 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { strategyName, markedName } = useStrategyNames(() => props.settings.preferredStrategy)
 
-// NSwitch ist ein div mit role="switch"; der Text benennt ihn über die Kennung (T-167).
-const inflationLabelId = useId()
-
 const showsFixed = computed(() => props.settings.strategy !== 'dynamic')
 const showsDynamic = computed(() => props.settings.strategy !== 'fixed')
 
 function setStrategy(strategy: WithdrawalSelection): void {
   emit('change', { strategy })
-}
-
-function toggleInflation(): void {
-  emit('change', { inflationAdjusted: !props.settings.inflationAdjusted })
 }
 
 /** Die Vorgaben von Dynamic Spending, aus derselben Quelle wie beim Erststart. */
@@ -112,26 +106,17 @@ const dynamicChanged = computed(() => {
         @update="emit('change', { ratePercent: $event })"
       />
 
-      <div class="settings__field">
-        <!-- Schalter vor der Bezeichnung; ein Klick auf sie schaltet ebenfalls (T-167). -->
-        <div class="strategy__switch">
-          <NSwitch
-            :value="settings.inflationAdjusted"
-            :aria-labelledby="inflationLabelId"
-            @update:value="toggleInflation"
-          />
-          <span :id="inflationLabelId" class="strategy__switch-label" @click="toggleInflation">
-            {{ t('withdrawal.inflationAdjusted') }}
-          </span>
-        </div>
-        <span class="settings__hint">
-          {{
-            settings.inflationAdjusted
-              ? t('withdrawal.inflationAdjustedOn')
-              : t('withdrawal.inflationAdjustedOff')
-          }}
-        </span>
-      </div>
+      <SwitchField
+        class="strategy__switch"
+        :label="t('withdrawal.inflationAdjusted')"
+        :hint="
+          settings.inflationAdjusted
+            ? t('withdrawal.inflationAdjustedOn')
+            : t('withdrawal.inflationAdjustedOff')
+        "
+        :model-value="settings.inflationAdjusted"
+        @update:model-value="emit('change', { inflationAdjusted: $event })"
+      />
     </CollapsibleSection>
 
     <CollapsibleSection
@@ -192,15 +177,5 @@ const dynamicChanged = computed(() => {
 
 .strategy {
   @include stack(var(--space-6));
-
-  &__switch {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  &__switch-label {
-    cursor: pointer;
-  }
 }
 </style>

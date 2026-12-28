@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-209).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -58,8 +58,9 @@
 //      die Wahl des anderen Index übersteht das Neuladen, und sein alter
 //      letzter Kurs wird gemeldet. Ohne Index gilt wieder das Papier.
 //      Der Index in USD wird mit den Wechselkursen des Teststacks umgerechnet:
-//      Die Datenbasis nennt den kürzeren Zeitraum ab 1995 und die D-Mark als
-//      Ersatz. Ohne Wechselkurse ändern sich die Renditen, und der Hinweis auf
+//      Die Datenbasis nennt den kürzeren Zeitraum ab 1995 und erklärt
+//      die Jahre vor dem Euro. Der Schalter für die Umrechnung zeigt den Index
+//      in seiner Währung und übersteht das Neuladen. Ohne Wechselkurse ändern sich die Renditen, und der Hinweis auf
 //      fehlende Wechselkursbewegungen erscheint.
 //  11. Tablet hoch und quer: Parameter neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster
@@ -430,7 +431,7 @@ try {
   // 6 · Inflationsanpassung und Quote.
   const strategyLabel = 'Strategie'
   try {
-    const label = page.locator('.strategy__switch-label')
+    const label = page.locator('.strategy__switch .switch-field__label')
     const switchState = async () =>
       (await page.locator('.strategy__switch [role="switch"]').getAttribute('aria-checked')) ===
       'true'
@@ -1127,11 +1128,33 @@ try {
     )
       fail(indexLabel, `verkürzter Zeitraum fehlt: „${suggested}“`)
     if (/[a-z]\.[A-Z]/.test(suggested)) fail(indexLabel, `Leerzeichen fehlt: „${suggested}“`)
-    const substitute = indexPage.locator('.withdrawal__substitute')
-    if (!(await substitute.count()) || !(await substitute.innerText()).includes('DEM'))
-      fail(indexLabel, 'D-Mark als Ersatzreihe wird nicht genannt')
+    if (!suggested.includes('erst seit 1999') || !suggested.includes('Deutsche Mark'))
+      fail(indexLabel, `Zeit vor dem Euro wird nicht erklärt: „${suggested}“`)
+    if ((await indexPage.locator('.withdrawal__result').innerText()).includes('DEM'))
+      fail(indexLabel, 'Kürzel DEM steht noch da')
     const unconverted = indexPage.locator('.withdrawal__unconverted')
     if (await unconverted.count()) fail(indexLabel, 'Hinweis trotz Umrechnung')
+
+    // Umrechnung abschalten: ganze Kurshistorie, keine Warnung, übersteht das Neuladen.
+    const convert = indexPage.locator('.withdrawal__convert [role="switch"]')
+    const setConversion = async (enabled) => {
+      await convert.focus()
+      await indexPage.keyboard.press('Space')
+      await indexPage.waitForTimeout(1000)
+      if ((await convert.getAttribute('aria-checked')) !== String(enabled))
+        fail(indexLabel, `Umrechnung lässt sich nicht ${enabled ? 'ein' : 'aus'}schalten`)
+    }
+    await setConversion(false)
+    await reload()
+    const own = await line.innerText()
+    if (!own.includes('Renditen in USD, ohne Wechselkurse') || own.includes('Umgerechnet'))
+      fail(indexLabel, `ohne Umrechnung „${own}“`)
+    if (!own.includes('(38 Jahre)')) fail(indexLabel, `Kurshistorie bleibt verkürzt: „${own}“`)
+    if (await unconverted.count()) fail(indexLabel, 'abgeschaltete Umrechnung gilt als Fehler')
+    if ((await worst.innerText()) === before) fail(indexLabel, 'Schalter ändert die Renditen nicht')
+    if (imageDir)
+      await indexPage.screenshot({ path: resolve(imageDir, 'withdrawal-index-own.png') })
+    await setConversion(true)
 
     const fxRoute = '**/api/stockinfo/fx/history*'
     await indexPage.route(fxRoute, (route) =>
@@ -1189,6 +1212,7 @@ try {
     await indexPage.unrouteAll({ behavior: 'wait' })
     await reload()
     const fallback = await line.innerText()
+    if (await convert.count()) fail(indexLabel, 'Schalter trotz gleicher Währung')
     if (!fallback.includes(longBasis) || fallback.includes('Dividendenzuschlag'))
       fail(indexLabel, `ohne Index „${fallback}“`)
     await context.close()

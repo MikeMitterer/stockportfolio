@@ -7,7 +7,8 @@
  *
  * Notiert die Basis in fremder Währung, rechnen frühere Wechselkurse sie in die
  * Depotwährung um (T-201). Reichen sie nicht, gelten die Renditen der
- * Kurswährung, und die Seite sagt es.
+ * Kurswährung, und die Seite sagt es. Wer keine Umrechnung möchte, schaltet sie
+ * ab und rechnet ebenfalls mit der Kurswährung (T-209).
  */
 import { computed, watch, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
@@ -167,15 +168,22 @@ export function useWithdrawalBasis(
     return currency === baseCurrency.value ? null : currency
   })
 
+  /** Währung, aus der umgerechnet werden soll; `null` auch bei abgeschalteter Umrechnung. */
+  const convertedCurrency = computed(() =>
+    withdrawal.value.convertBasis ? foreignCurrency.value : null,
+  )
+
   const fxState = computed(() =>
-    foreignCurrency.value ? fxHistoryStore.get(foreignCurrency.value, baseCurrency.value) : null,
+    convertedCurrency.value
+      ? fxHistoryStore.get(convertedCurrency.value, baseCurrency.value)
+      : null,
   )
 
   /** Steht fest, ob umgerechnet wird? Sonst erschienen kurz die falschen Renditen. */
   const conversionSettled = computed(
     () =>
       !client ||
-      !foreignCurrency.value ||
+      !convertedCurrency.value ||
       (fxState.value !== null && fxState.value.status !== 'loading'),
   )
 
@@ -233,12 +241,12 @@ export function useWithdrawalBasis(
 
   const conversion = computed(() => converted.value?.conversion ?? null)
 
-  /** Gesetzt, wenn eine Basis in fremder Währung nicht umgerechnet ist. */
+  /** Gesetzt, wenn eine Basis in fremder Währung nicht umgerechnet werden konnte. */
   const unconverted = computed<Unconverted | null>(() => {
-    if (!foreignCurrency.value || converted.value) return null
+    if (!convertedCurrency.value || converted.value) return null
     const state = fxState.value
     return {
-      currency: foreignCurrency.value,
+      currency: convertedCurrency.value,
       reason: state?.status === 'failed' ? state.reason : null,
     }
   })
@@ -262,7 +270,7 @@ export function useWithdrawalBasis(
   )
 
   watch(
-    [foreignCurrency, baseCurrency],
+    [convertedCurrency, baseCurrency],
     ([currency, target]) => {
       if (client && currency) void fxHistoryStore.ensure(client, currency, target)
     },
@@ -282,6 +290,7 @@ export function useWithdrawalBasis(
     history,
     shortage,
     outdatedSince,
+    foreignCurrency,
     conversion,
     unconverted,
     chooseBasis,

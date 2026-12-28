@@ -1057,8 +1057,12 @@ export const de = {
     conversionNote: 'Umgerechnet von {currency} in {base} mit Wechselkursen vom Monatsende.',
     conversionShortened:
       'Kurse gibt es von {from} bis {to}; wo Wechselkurse fehlen, bleiben sie außen vor.',
-    substituteNote: 'Bis {until} steht {substitute} für den Euro, den es erst seit 1999 gibt.',
-    substituteOthers: 'Für Anleger aus anderen Euroländern lief es in dieser Zeit anders.',
+    beforeEuro:
+      'Den Euro gibt es erst seit 1999; für die Jahre davor gelten die Wechselkurse einer Vorgängerwährung ({currency}).',
+    ownCurrencyNote: 'Gerechnet mit den Renditen in {currency}, ohne Wechselkurse.',
+    convertBasis: 'In {base} umrechnen',
+    convertBasisOn: 'Die Renditen enthalten auch, wie sich {currency} gegenüber {base} bewegt hat.',
+    convertBasisOff: 'Es zählen nur die Renditen in {currency}. Wechselkurse bleiben außen vor.',
     historyGapsConverted:
       'Für {count} Monat fehlt ein Kurs oder ein Wechselkurs. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | Für {count} Monate fehlen Kurse oder Wechselkurse. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
     currencyNote:

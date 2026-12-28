@@ -418,8 +418,13 @@ und verliert der Dollar 5 % zum Euro, bleiben 4,5 %.
 
 - **Zeitraum:** Die Datenbasis nennt den Zeitraum, für den Kurse und
   Wechselkurse vorliegen. Reichen die Kurse weiter, steht das dabei.
-- **D-Mark vor 1999:** Den Euro gibt es seit 1999, davor steht die D-Mark für
-  ihn. Ein Hinweis nennt das, denn in anderen Euroländern lief es anders.
+- **Vor 1999:** Damals gab es den Euro noch nicht. Für diese Jahre gelten die
+  Wechselkurse der Deutschen Mark; die Datenbasis nennt das.
+- **Ohne Umrechnung rechnen:** Schalte unter _Parameter_ bei der Renditebasis
+  _In EUR umrechnen_ aus (dort steht deine Depotwährung). Dann zählen nur die
+  Renditen in der Währung des Papiers oder Index, und seine ganze Kurshistorie
+  wird verwendet. Der Schalter erscheint nur, wenn sich die Währungen
+  unterscheiden.
 - **Ohne Wechselkurse:** Fehlen sie oder reichen sie für die Rechnung nicht
   aus, bleibt es bei den Renditen der Kurswährung, und ein Hinweis sagt, dass
   Wechselkursbewegungen nicht enthalten sind.
