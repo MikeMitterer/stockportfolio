@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  alignedTicks,
   axisDigits,
   changeFrom,
   extent,
@@ -172,5 +173,14 @@ describe('extent', () => {
 
   it('liefert ohne brauchbare Punkte null', () => {
     expect(extent([])).toBeNull()
+  })
+})
+
+describe('alignedTicks', () => {
+  it.each([
+    [70_100, 4, [0, 20_000, 40_000, 60_000, 80_000]],
+    [30_000, 3, [0, 10_000, 20_000, 30_000]],
+  ])('teilt %d in %d runde Schritte', (max, steps, ticks) => {
+    expect(alignedTicks(max, steps)).toEqual(ticks)
   })
 })

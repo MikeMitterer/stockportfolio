@@ -35,7 +35,7 @@ import { usePortfolioValuation } from '@/composables/usePortfolioValuation'
 import { useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalSettings } from '@/composables/useWithdrawalSettings'
 import { useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
-import { BLOCK_YEARS, SOLID_HISTORY_YEARS } from '@/domain/montecarlo'
+import { SOLID_HISTORY_YEARS } from '@/domain/montecarlo'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { usePortfolioStore } from '@/stores/portfolio'
 import { useQuotesStore } from '@/stores/quotes'
@@ -278,6 +278,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
             <WithdrawalBandChart
               class="withdrawal__chart withdrawal__chart--value"
               :title="t('withdrawal.chartValue')"
+              :explanation="`${t('withdrawal.explainValue')} ${t('withdrawal.explainBand')}`"
               :series="valueSeries"
               :currency="baseCurrency"
             />
@@ -289,6 +290,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
             <WithdrawalBandChart
               class="withdrawal__chart withdrawal__chart--withdrawal"
               :title="t('withdrawal.chartWithdrawal')"
+              :explanation="`${t('withdrawal.explainWithdrawal')} ${t('withdrawal.explainBand')}`"
               :series="withdrawalSeries"
               :currency="baseCurrency"
             />
@@ -296,7 +298,6 @@ const courseSeries = computed<CourseSeries[]>(() =>
         </NCard>
 
         <p class="withdrawal__caption">{{ t('withdrawal.caption') }}</p>
-        <p class="withdrawal__caption">{{ t('withdrawal.method', { block: BLOCK_YEARS }) }}</p>
       </div>
 
       <SidePanel

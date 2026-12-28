@@ -36,6 +36,8 @@ export interface BandSeries {
 const props = defineProps<{
   /** Name fürs Vorlesen; sichtbar steht er im Kopf der Karte. */
   title: string
+  /** Was das Diagramm zeigt, in Alltagssprache; steht unter der Legende (T-210). */
+  explanation: string
   series: BandSeries[]
   currency: string
 }>()
@@ -258,6 +260,7 @@ const tooltipStyle = computed(() => {
         </li>
       </template>
     </ul>
+    <p class="band-chart__explanation">{{ explanation }}</p>
   </figure>
 </template>
 
@@ -269,6 +272,13 @@ const tooltipStyle = computed(() => {
   @include chart-parts;
 
   margin: 0;
+
+  &__explanation {
+    max-width: 72ch;
+    margin: 0;
+
+    @include muted(var(--font-sm));
+  }
 
   &__area {
     stroke: none;

@@ -66,6 +66,19 @@ export function niceTicks(min: number, max: number, targetCount = 4): number[] {
 }
 
 /**
+ * Teilt eine zweite Achse ab null in genau so viele Schritte wie die erste.
+ *
+ * Nur so liegen die Striche beider Achsen auf denselben Rasterlinien.
+ *
+ * @param max   Größter vorkommender Wert.
+ * @param steps Anzahl der Schritte der ersten Achse.
+ */
+export function alignedTicks(max: number, steps: number): number[] {
+  const step = niceStep(max / steps)
+  return Array.from({ length: steps + 1 }, (_, index) => Number((index * step).toPrecision(12)))
+}
+
+/**
  * Wählt Positionen für die Zeitachse aus.
  *
  * Gibt Indizes zurück, keine Daten: Welches Format lesbar ist, hängt vom
@@ -153,4 +166,13 @@ export function edgeAnchor(index: number, count: number): 'start' | 'middle' | '
   if (index === 0) return 'start'
   if (index === count - 1) return 'end'
   return 'middle'
+}
+
+/** Halbe Breite der Dreiecke auf der Linie. */
+const MARK_SIZE = 4
+
+/** Dreieck mit der Spitze zur Grenze: nach oben Obergrenze, nach unten Untergrenze. */
+export function limitMark(limit: 'ceiling' | 'floor', centerX: number, centerY: number): string {
+  const tip = limit === 'ceiling' ? -MARK_SIZE : MARK_SIZE
+  return `M${centerX} ${centerY + tip}l${MARK_SIZE} ${-1.75 * tip}h${-2 * MARK_SIZE}z`
 }
