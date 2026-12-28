@@ -413,6 +413,53 @@ it('erklärt einen vom Depotwert gedeckelten Betrag', async () => {
   expect(panel.get('.plan__cell-dynamic').text()).toContain('ganzer Depotwert')
 })
 
+describe('Werte des Plans (T-208)', () => {
+  const enter = async (panel: VueWrapper, field: string, value: string) => {
+    const input = panel.get(`${field} input`)
+    await input.setValue(value)
+    await input.trigger('blur')
+    await flushPromises()
+  }
+  const copy = (panel: VueWrapper) => panel.get('.plan-rules__copy button').trigger('click')
+
+  it('ändert nur den Plan und rechnet sofort damit', async () => {
+    const panel = await render('de')
+    await enter(panel, '.plan-rules__rate', '6')
+    expect(saved).toHaveLength(1)
+    expect(Object.keys(saved[0]!)).toEqual(['plan'])
+    expect(saved[0]!.plan!.rules).toEqual({ ...rules, ratePercent: 6 })
+    // 6 % von 500.000, ein Jahr mit 2 % Inflation.
+    expect(panel.get('.plan__fixed').text()).toContain('30600')
+  })
+
+  it('überträgt auf Knopfdruck und bleibt danach von der Simulation unabhängig', async () => {
+    const panel = await render('de')
+    await enter(panel, '.plan-rules__rate', '6')
+    await copy(panel)
+    expect(saved.at(-1)).toEqual({ ...rules, ratePercent: 6 })
+    expect(panel.get('.plan-rules__copy [role="status"]').text()).toContain('Übernommen')
+
+    await panel.setProps({ withdrawal: { ...panel.props('withdrawal'), ratePercent: 3 } })
+    expect(panel.get('.plan__fixed').text()).toContain('30600')
+  })
+
+  it('zeigt und überträgt nur Werte der angezeigten Strategie', async () => {
+    const panel = await render('de')
+    const { plan } = panel.props('withdrawal')
+    await panel.setProps({
+      withdrawal: {
+        ...panel.props('withdrawal'),
+        preferredStrategy: 'fixed',
+        plan: { ...plan!, rules: { ...rules, inflationAdjusted: false } },
+      },
+    })
+    expect(panel.find('.plan-rules__ceiling').exists()).toBe(false)
+    await copy(panel)
+    // Ohne Anpassung wirkt auch die Inflation nicht und fehlt.
+    expect(saved.at(-1)).toEqual({ ratePercent: 4, inflationAdjusted: false })
+  })
+})
+
 describe('Bevorzugte Strategie (T-193)', () => {
   const known = [{ year, value: 400_000, source: null, withdrawn: null, inflationPercent: null }]
   async function renderPreferred(

@@ -855,7 +855,7 @@ export const en: MessageSchema = {
     rulesDynamic:
       'Calculated with: Dynamic Spending {dynamicRate}, at most +{ceiling} and −{floor}; inflation {inflation}.',
     planMissing:
-      'No plan yet: the amount above assumes that withdrawals start today. A plan remembers start year, starting amount and rules; from the second year on it applies inflation and limits.',
+      'No plan yet: the amount above assumes that withdrawals start today, using the values from “Simulation”. A plan starts with them and then has its own; from the second year on it applies inflation and limits.',
     planCreate: "Start a plan with today's portfolio value",
     startYear: 'Start year',
     startAmount: 'Starting amount',
@@ -874,8 +874,11 @@ export const en: MessageSchema = {
     inflationMixed: 'as in the table, otherwise {assumed}',
     inflationHint:
       'Inflation raises the amount from the previous year to the year of the row. The official annual rate of the previous year fits here. Without an entry, the assumption of the plan applies.',
-    rulesDiffer: 'The plan uses its own rules. “Simulation” currently has different ones.',
-    rulesAdopt: 'Use the rules from “Simulation”',
+    planRules: 'Plan settings',
+    planRateHint: 'This share of the starting amount in the first year.',
+    planInflationHint: 'Applies to years without their own entry in the table.',
+    planRulesCopy: 'Copy these values to the simulation',
+    planRulesCopied: 'Copied. You can change them in the simulation without changing the plan.',
     year: 'Year',
     withdrawn: 'Actually withdrawn',
     withdrawnIn: 'Actually withdrawn {year}',

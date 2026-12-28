@@ -881,7 +881,7 @@ export const de = {
     rulesDynamic:
       'Gerechnet mit: Dynamic Spending {dynamicRate}, höchstens +{ceiling} und −{floor}; Inflation {inflation}.',
     planMissing:
-      'Noch kein Plan: Der Betrag oben gilt, als begänne die Entnahme heute. Ein Plan merkt sich Startjahr, Startbetrag und Regeln; ab dem zweiten Jahr rechnet er mit Inflation und Grenzen weiter.',
+      'Noch kein Plan: Der Betrag oben gilt, als begänne die Entnahme heute, mit den Werten aus „Simulation“. Ein Plan startet mit ihnen und hat danach eigene; ab dem zweiten Jahr rechnet er mit Inflation und Grenzen weiter.',
     planCreate: 'Plan mit heutigem Depotwert beginnen',
     startYear: 'Startjahr',
     startAmount: 'Startbetrag',
@@ -901,8 +901,12 @@ export const de = {
     inflationMixed: 'laut Tabelle, sonst {assumed}',
     inflationHint:
       'Die Inflation erhöht den Betrag vom Vorjahr auf das Jahr der Zeile. Dafür passt die amtliche Jahresrate des Vorjahres. Ohne Eintrag gilt die Annahme des Plans.',
-    rulesDiffer: 'Der Plan rechnet mit eigenen Regeln. Unter „Simulation“ stehen gerade andere.',
-    rulesAdopt: 'Regeln aus „Simulation“ übernehmen',
+    planRules: 'Werte des Plans',
+    planRateHint: 'Im ersten Jahr dieser Anteil des Startbetrags.',
+    planInflationHint: 'Gilt für Jahre ohne eigenen Eintrag in der Tabelle.',
+    planRulesCopy: 'Diese Werte in die Simulation übernehmen',
+    planRulesCopied:
+      'Übernommen. In der Simulation kannst du sie ändern, ohne dass sich der Plan ändert.',
     year: 'Jahr',
     withdrawn: 'Tatsächlich entnommen',
     withdrawnIn: 'Tatsächlich entnommen {year}',

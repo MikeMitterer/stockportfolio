@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-208).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -39,8 +39,9 @@
 //      nach dem Aufklappen in der aktuellen Breite.
 //   9. Dieses Jahr: ohne Plan der Betrag, als begänne die Entnahme heute. Mit
 //      Plan stimmen die Beträge an beiden Grenzen, bei fast leerem Depot und
-//      nach einer abweichenden Entnahme; der Plan übersteht Neuladen und behält seine Regeln, bis sie
-//      übernommen werden. Ohne Aufzeichnung bietet er den Januarwert als
+//      nach einer abweichenden Entnahme; der Plan übersteht Neuladen. Seine
+//      Werte stehen rechts oben, ändern die Simulation nur über den Knopf und
+//      bleiben von ihr unberührt. Ohne Aufzeichnung bietet er den Januarwert als
 //      Schätzung an und rechnet erst nach der Übernahme damit; ohne Kurse
 //      bleibt er offen, und ein anderes Depot ändert ihn nicht. Ein früheres
 //      Startjahr fragt nach seinem Startbetrag und nennt die Jahre ohne
@@ -934,6 +935,11 @@ try {
       !(await page.locator('.plan__dynamic').count())
     )
       fail(planLabel, `bevorzugte Strategie nicht allein: ${await shownStrategies()}`)
+    if (
+      (await page.locator('.plan-rules__rate').count()) ||
+      !(await page.locator('.plan-rules__floor').count())
+    )
+      fail(planLabel, 'Werte des Plans passen nicht zur bevorzugten Strategie')
     if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-preferred.png') })
     await page.getByRole('button', { name: 'Andere Strategie anzeigen' }).click()
     if ((await shownStrategies()).join() !== '2,6')
@@ -1002,17 +1008,45 @@ try {
     await page.locator('.plan__row').first().waitFor({ timeout: 20000 })
     await page.waitForLoadState('networkidle')
     await expectAmounts('nach Neuladen', '20.400', '10.710')
-    await plan.getByRole('button', { name: 'Regeln aus „Simulation“ übernehmen' }).click()
+
+    // Eigene Werte rechts oben; der Knopf kopiert sie in die Simulation (T-208).
+    const planRate = page.locator('.plan-rules__rate input')
+    const simulated = page.locator('.strategy__rate input')
+    const card = await page.locator('.plan__current').boundingBox()
+    const own = await page.locator('.plan__own-rules').boundingBox()
+    if (own.x < card.x + card.width || Math.abs(own.y - card.y) > 1)
+      fail(planLabel, 'Werte des Plans stehen nicht rechts oben')
+    await fillNumber(planRate, '5')
+    await expectAmounts('Quote des Plans', '25.500', '10.710')
     await page.waitForTimeout(400)
-    await expectAmounts('Regeln übernommen', '30.600', '10.710')
     await openWithdrawal()
-    await fillNumber(page.locator('.strategy__rate input'), '4')
+    if (!(await simulated.inputValue()).startsWith('6'))
+      fail(planLabel, 'geänderter Plan ändert die Simulation')
+    await openCurrent()
+    await page.reload()
+    await page.locator('.plan__row').first().waitFor({ timeout: 20000 })
+    await expectAmounts('Quote des Plans nach Neuladen', '25.500', '10.710')
+    await page.getByRole('button', { name: 'Diese Werte in die Simulation übernehmen' }).focus()
+    await page.keyboard.press('Enter')
+    await page.locator('.plan-rules__copy').getByText('Übernommen').waitFor({ timeout: 5000 })
+    if (imageDir)
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-plan-rules.png') })
+    await page.waitForTimeout(400)
+    await openWithdrawal()
+    if (!(await simulated.inputValue()).startsWith('5'))
+      fail(planLabel, `Simulation nach Übernahme „${await simulated.inputValue()}“`)
+    await fillNumber(simulated, '4')
+    await page.waitForTimeout(400)
+    await openCurrent()
+    await expectAmounts('Simulation nach Übernahme geändert', '25.500', '10.710')
 
     await openCurrent()
     await removePlan()
     if (!(await plan.innerText()).includes('Noch kein Plan')) fail(planLabel, 'Plan nicht gelöscht')
     if (passed(planLabel))
-      console.log(`OK  ${planLabel}: beide Grenzen, tatsächliche Entnahme, eigene Regeln, gelöscht`)
+      console.log(`OK  ${planLabel}: beide Grenzen, tatsächliche Entnahme, eigene Werte, gelöscht`)
   } catch (error) {
     fail(planLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
@@ -1218,6 +1252,11 @@ try {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     if (planOverflow > 0) fail(mobileLabel, `Plan: ${planOverflow} px waagrechtes Scrollen`)
+    const tops = await page
+      .locator('.plan__current, .plan__own-rules, .plan__history')
+      .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top))
+    if (tops.length !== 3 || tops[0] >= tops[1] || tops[1] >= tops[2])
+      fail(mobileLabel, 'Werte des Plans stehen nicht zwischen Betrag und Tabelle')
     if (imageDir)
       await page
         .locator('.withdrawal')

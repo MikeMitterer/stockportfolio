@@ -8,15 +8,17 @@
  * sie an, statt still damit zu rechnen (T-200).
  *
  * Braucht weder Lebensdaten noch eine Renditebasis: Gerechnet wird mit den
- * tatsächlichen Depotwerten, nicht mit einer Simulation.
+ * tatsächlichen Depotwerten, nicht mit einer Simulation. Der Plan hat eigene
+ * Werte; in „Simulation“ kommen sie nur über den Knopf darunter (T-208).
  */
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NAlert, NButton, NCard, NInputNumber } from 'naive-ui'
+import { NButton, NCard, NInputNumber } from 'naive-ui'
 import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import KpiCard from '@/components/KpiCard.vue'
 import StrategyInfoLink from '@/components/StrategyInfoLink.vue'
+import WithdrawalPlanRules from '@/components/WithdrawalPlanRules.vue'
 import { STRATEGIES, useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
 import { decimalInput, parseDecimalInput, percent, percentSigned } from '@/domain/formatters'
@@ -43,7 +45,6 @@ const {
   years,
   current,
   previous,
-  rulesDiffer,
   foreign,
   ownerName,
   start,
@@ -52,8 +53,8 @@ const {
   createPlan,
   setStartYear,
   adoptEstimate,
-  adoptRules,
   removePlan,
+  setRules,
   setYear,
 } = useWithdrawalPlan(
   computed(() => props.withdrawal),
@@ -222,7 +223,7 @@ function changeStartYear(value: number | null): void {
 </script>
 
 <template>
-  <div class="plan">
+  <div :class="['plan', { 'plan--ruled': plan }]">
     <NCard :bordered="false" class="settings__card plan__current">
       <template #header>
         <span class="settings__card-title">
@@ -274,6 +275,16 @@ function changeStartYear(value: number | null): void {
       </template>
     </NCard>
 
+    <WithdrawalPlanRules
+      v-if="plan"
+      class="plan__own-rules"
+      :rules="plan.rules"
+      :strategies="strategies"
+      :shows-inflation="showsInflation"
+      @change="setRules"
+      @copy="emit('change', $event)"
+    />
+
     <NCard :bordered="false" class="settings__card plan__history">
       <template #header>
         <span class="settings__card-title">{{ t('withdrawal.planHeading') }}</span>
@@ -317,17 +328,6 @@ function changeStartYear(value: number | null): void {
               t('withdrawal.startAmountHint', { year: plan.startYear })
             }}</span>
           </label>
-        </div>
-
-        <div v-if="rulesDiffer" class="plan__differ">
-          <NAlert type="info" :bordered="false">
-            {{ t('withdrawal.rulesDiffer') }}
-            <div class="plan__adopt">
-              <NButton size="small" secondary @click="adoptRules">
-                {{ t('withdrawal.rulesAdopt') }}
-              </NButton>
-            </div>
-          </NAlert>
         </div>
 
         <p v-if="openYears" class="plan__note plan__open-years">
@@ -493,6 +493,23 @@ function changeStartYear(value: number | null): void {
 .plan {
   @include stack(var(--space-4));
 
+  // Rechts oben neben Betrag und Tabelle; schmaler stehen die Werte dazwischen.
+  &--ruled {
+    @include up(xl) {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr) 21rem;
+      align-items: start;
+    }
+  }
+
+  &__own-rules {
+    @include up(xl) {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+  }
+
   &__kpis {
     display: grid;
     grid-template-columns: 1fr;
@@ -525,14 +542,6 @@ function changeStartYear(value: number | null): void {
 
   &__limit {
     color: token(--text-primary);
-  }
-
-  &__differ {
-    margin-top: var(--space-4);
-  }
-
-  &__adopt {
-    margin-top: var(--space-2);
   }
 
   &__input {
