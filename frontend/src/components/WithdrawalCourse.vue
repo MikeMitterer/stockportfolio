@@ -1,23 +1,19 @@
 <script setup lang="ts">
 /**
- * Ein einzelner Verlauf und die Schwankung der Renditebasis (T-188): was gute
- * und schlechte Börsenjahre mit der Entnahme jeder Strategie machen.
+ * Ein einzelner Verlauf (T-188): was gute und schlechte Börsenjahre mit der Entnahme jeder Strategie machen.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NRadio, NRadioGroup, NSpace } from 'naive-ui'
-import KpiCard from '@/components/KpiCard.vue'
 import WithdrawalCourseChart, { type CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import type { CourseKey } from '@/composables/useWithdrawalSimulation'
-import { percent, percentInt, percentSigned } from '@/domain/formatters'
-import type { ReturnSpread } from '@/domain/montecarlo'
+import { percent, percentSigned } from '@/domain/formatters'
 import { withdrawalShare, type AmountLimit } from '@/domain/withdrawal'
 import { numberRanges } from '@/domain/withdrawalPlan'
 import type { WithdrawalRules } from '@/types/portfolio'
 
 const props = defineProps<{
   series: CourseSeries[]
-  spread: ReturnSpread | null
   /** Regeln, mit denen der Verlauf gerechnet ist. */
   rules: WithdrawalRules
   currency: string
@@ -86,10 +82,7 @@ const courseNotes = computed(() =>
 </script>
 
 <template>
-  <section class="withdrawal__course">
-    <h2 class="settings__card-title course__heading">
-      {{ t('withdrawal.courseHeading') }}
-    </h2>
+  <div class="withdrawal__course">
     <p class="course__note">{{ t('withdrawal.courseIntro') }}</p>
     <NRadioGroup v-model:value="course" :aria-label="t('withdrawal.courseHeading')">
       <NSpace>
@@ -107,66 +100,19 @@ const courseNotes = computed(() =>
       <li v-for="note in courseNotes" :key="note">{{ note }}</li>
     </ul>
     <p v-if="floorReason" class="course__note withdrawal__floor-reason">{{ floorReason }}</p>
-  </section>
-
-  <section v-if="spread" class="withdrawal__spread">
-    <h2 class="settings__card-title course__heading">
-      {{ t('withdrawal.spreadHeading') }}
-    </h2>
-    <div class="withdrawal__spread-grid">
-      <KpiCard
-        plain
-        :label="t('withdrawal.deviation')"
-        :value="percent(spread.deviation * 100)"
-        :hint="t('withdrawal.deviationHint')"
-      />
-      <KpiCard
-        plain
-        :label="t('withdrawal.worstYear')"
-        :value="percentSigned(spread.worst * 100)"
-      />
-      <KpiCard plain :label="t('withdrawal.bestYear')" :value="percentSigned(spread.best * 100)" />
-      <KpiCard
-        plain
-        :label="t('withdrawal.lossShare')"
-        :value="percentInt(spread.lossShare * 100)"
-        :hint="t('withdrawal.lossShareHint')"
-      />
-    </div>
-  </section>
+  </div>
 </template>
 
 <style scoped lang="scss">
-@use '@/assets/kpi-grid' as *;
-@use '@/assets/settings-form' as *;
-
-@include settings-form;
-
-.course__heading,
 .course__note {
   margin: 0;
-}
 
-.course__heading {
-  font-family: inherit;
-}
-
-.course__note {
   @include muted(var(--font-sm));
 }
 
 .withdrawal {
-  &__course,
-  &__spread {
+  &__course {
     @include stack(var(--space-3));
-  }
-
-  &__spread {
-    container-type: inline-size;
-  }
-
-  &__spread-grid {
-    @include kpi-grid-contained;
   }
 
   &__course-notes {

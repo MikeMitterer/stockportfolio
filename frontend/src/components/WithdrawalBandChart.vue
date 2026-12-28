@@ -34,6 +34,7 @@ export interface BandSeries {
 }
 
 const props = defineProps<{
+  /** Name fürs Vorlesen; sichtbar steht er im Kopf der Karte. */
   title: string
   series: BandSeries[]
   currency: string
@@ -169,8 +170,6 @@ const tooltipStyle = computed(() => {
 
 <template>
   <figure class="band-chart">
-    <figcaption class="band-chart__title">{{ title }}</figcaption>
-
     <div ref="container" class="band-chart__canvas">
       <svg
         :width="width"
@@ -270,11 +269,6 @@ const tooltipStyle = computed(() => {
   @include chart-parts;
 
   margin: 0;
-
-  &__title {
-    font-size: var(--font-sm);
-    font-weight: 500;
-  }
 
   &__area {
     stroke: none;
