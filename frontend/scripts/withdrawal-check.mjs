@@ -54,7 +54,8 @@
 //      letzter Kurs wird gemeldet. Ohne Index gilt wieder das Papier.
 //  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
-//      Annahmen zu; auch in der englischen Oberfläche.
+//      Annahmen zu; auch in der englischen Oberfläche. Antippen zeigt im
+//      einzelnen Verlauf das Jahr unter dem Finger, und es bleibt stehen.
 //  12. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
@@ -131,8 +132,8 @@ const browser = await chromium.launch({
 })
 
 /** Neuer Browserkontext, Vorgabe deutsche Oberfläche, Fenster rechts vom Dock. */
-async function openWindow(language = 'de') {
-  const context = await browser.newContext({ viewport, locale: 'de-AT' })
+async function openWindow(language = 'de', hasTouch = false) {
+  const context = await browser.newContext({ viewport, locale: 'de-AT', hasTouch })
   await context.addInitScript(
     (value) => localStorage.setItem('stockportfolio.locale', value),
     language,
@@ -1045,7 +1046,7 @@ try {
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan-mobile.png') })
     await removePlan()
 
-    const english = await openWindow('en')
+    const english = await openWindow('en', true)
     await signIn(english.page, credentials, 'admin', credentialsPath)
     await english.page.setViewportSize(mobileViewport)
     for (const [query, heading, ready] of [
@@ -1061,8 +1062,22 @@ try {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       )
       if (excess > 0) fail(mobileLabel, `EN ${heading}: ${excess} px waagrechtes Scrollen`)
-      if (imageDir && ready === '.withdrawal__course') {
-        await english.page.locator('.course-chart__svg').click({ position: { x: 200, y: 200 } })
+      if (ready !== '.withdrawal__course') continue
+      const chart = english.page.locator('.course-chart__svg')
+      await chart.scrollIntoViewIfNeeded()
+      const { width } = await chart.boundingBox()
+      for (const share of [0.6, 0.8, 0.95]) {
+        const x = Math.round(width * share)
+        await chart.tap({ position: { x, y: 200 } })
+        await english.page.waitForTimeout(200)
+        const cursor = english.page.locator('.course-chart__cursor')
+        const shown = (await cursor.count()) ? Number(await cursor.getAttribute('x1')) : null
+        const tip = english.page.locator('.course-chart__tip')
+        // Eine Jahresspalte ist am Telefon rund 10 px breit.
+        if (shown === null || Math.abs(shown - x) > 10 || !(await tip.count()))
+          fail(mobileLabel, `Antippen bei ${x} px zeigt das Jahr bei ${shown} px`)
+      }
+      if (imageDir) {
         await english.page
           .locator(ready)
           .screenshot({ path: resolve(imageDir, 'withdrawal-course-mobile.png') })

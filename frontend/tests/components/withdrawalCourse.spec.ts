@@ -88,6 +88,29 @@ describe('Depotwert und tatsächliche Quote (T-202)', () => {
     expect(course.find('.course-chart__tip').exists()).toBe(false)
   })
 
+  it('behält das angetippte Jahr, nachdem der Finger weg ist', async () => {
+    const course = render('de', [-0.5, 0.2, 0.2, 0])
+    const chart = course.get('[role="slider"]')
+    const area = course.get('.course-chart__svg')
+    // Reihenfolge am Telefon: antippen, loslassen, erst dann der Fokus.
+    const tap = async () => {
+      await area.trigger('pointerdown', { clientX: 1000, pointerType: 'touch' })
+      await area.trigger('pointerleave', { pointerType: 'touch' })
+    }
+    await tap()
+    await chart.trigger('focus')
+    expect(chart.attributes('aria-valuenow')).toBe('68')
+    expect(course.find('.course-chart__tip').exists()).toBe(true)
+
+    // Wird aus dem Antippen ein Scrollen, bleibt kein Tooltip stehen.
+    await area.trigger('pointercancel', { pointerType: 'touch' })
+    expect(course.find('.course-chart__tip').exists()).toBe(false)
+    await tap()
+    expect(course.find('.course-chart__tip').exists()).toBe(true)
+    await area.trigger('pointerleave', { pointerType: 'mouse' })
+    expect(course.find('.course-chart__tip').exists()).toBe(false)
+  })
+
   it('nennt ein aufgebrauchtes Depot statt einer Quote', async () => {
     const course = render('de', [-1, 0.2, 0])
     const chart = course.get('[role="slider"]')

@@ -163,6 +163,14 @@ function onMove(event: PointerEvent): void {
   selected.value = indexAtRatio(ratio, years.value.length)
 }
 
+/**
+ * Nur die Maus verlässt das Diagramm wirklich. Ein Finger meldet dasselbe beim
+ * Loslassen; das angetippte Jahr bleibt dann stehen, bis der Fokus weggeht.
+ */
+function onLeave(event: PointerEvent): void {
+  if (event.pointerType !== 'touch') selected.value = null
+}
+
 function select(index: number): void {
   selected.value = Math.min(years.value.length - 1, Math.max(0, index))
 }
@@ -247,7 +255,8 @@ const tooltipStyle = computed(() => {
         aria-hidden="true"
         @pointermove="onMove"
         @pointerdown="onMove"
-        @pointerleave="selected = null"
+        @pointerleave="onLeave"
+        @pointercancel="selected = null"
       >
         <text :x="MARGIN.left" :y="RETURNS.top - CAPTION_GAP" class="course-chart__axis">
           {{ t('withdrawal.chartReturn') }}

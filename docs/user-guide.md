@@ -380,7 +380,7 @@ nominal, also in Geld des jeweiligen Jahres.
   den Betrag bestimmt hat; darunter stehen dieselben Jahre als Text. An der
   Untergrenze kann die Entnahme auch in guten Börsenjahren sinken: Mit 2 %
   Inflation und 2,5 % Untergrenze sind es 0,55 % im Jahr, solange die Quote
-  vom Depotwert weniger ergibt. Zeigst du auf ein Jahr, siehst du, welcher
+  vom Depotwert weniger ergibt. Zeigst oder tippst du auf ein Jahr, siehst du, welcher
   Anteil des Depotwerts entnommen wird und welche Quote das Ziel ist. Mit der
   Tastatur wählst du das Jahr über die Pfeiltasten.
 - _Schwankung der Renditebasis_: Volatilität, beste und schlechteste zwölf
