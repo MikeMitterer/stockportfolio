@@ -757,6 +757,7 @@ export const en: MessageSchema = {
     searchPlaceholder: 'Symbol, ISIN or name',
     allTypes: 'All types',
     type: 'Type',
+    noPrice: 'none yet',
     points: 'Price points',
     inSelection: 'In selection',
     inPortfolio: 'held',
