@@ -111,7 +111,7 @@ const columns = computed<DataTableColumns<InstrumentSummary>>(() => [
             { class: 'cell-num' },
             row.latest_currency ? money(row.latest_price, row.latest_currency, 2) : '—',
           )
-        : h('span', { class: 'cell-num cell-num--muted cell-empty' }, 'noch keiner'),
+        : h('span', { class: 'cell-num cell-num--muted cell-empty' }, t('instruments.noPrice')),
   },
   {
     title: 'TER',

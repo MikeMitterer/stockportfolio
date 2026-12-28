@@ -781,6 +781,7 @@ export const de = {
     searchPlaceholder: 'Symbol, ISIN oder Name',
     allTypes: 'Alle Typen',
     type: 'Typ',
+    noPrice: 'noch keiner',
     points: 'Kurspunkte',
     inSelection: 'In Auswahl',
     inPortfolio: 'im Depot',
