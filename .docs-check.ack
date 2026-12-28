@@ -1,9 +1,9 @@
 # Quittungen von docs-check (docs-check.sh --ack): Die abhängige Datei wurde
 # nach einer Änderung der Basis geprüft, es war nichts zu tun. Eine Zeile gilt,
 # bis die Basis einen neueren Commit hat. Format: abhängig|basis|commit|datum
-docs/images/dashboard.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|f95db48d31077240e199fa3761f19830cfb04c5a|2026-12-28
-docs/images/drilldown.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|f95db48d31077240e199fa3761f19830cfb04c5a|2026-12-28
-docs/images/login.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|f95db48d31077240e199fa3761f19830cfb04c5a|2026-12-28
-docs/images/rebalancing.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|f95db48d31077240e199fa3761f19830cfb04c5a|2026-12-28
-docs/images/settings-calculation.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|f95db48d31077240e199fa3761f19830cfb04c5a|2026-12-28
-docs/images/user-admin.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|f95db48d31077240e199fa3761f19830cfb04c5a|2026-12-28
+docs/images/dashboard.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|a97ae659c38e87decc3b1b7c5322a6a988663ee9|2026-12-28
+docs/images/drilldown.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|a97ae659c38e87decc3b1b7c5322a6a988663ee9|2026-12-28
+docs/images/login.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|a97ae659c38e87decc3b1b7c5322a6a988663ee9|2026-12-28
+docs/images/rebalancing.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|a97ae659c38e87decc3b1b7c5322a6a988663ee9|2026-12-28
+docs/images/settings-calculation.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|a97ae659c38e87decc3b1b7c5322a6a988663ee9|2026-12-28
+docs/images/user-admin.png|frontend/src/App.vue,frontend/src/views,frontend/src/components,frontend/src/i18n,frontend/src/assets|a97ae659c38e87decc3b1b7c5322a6a988663ee9|2026-12-28
