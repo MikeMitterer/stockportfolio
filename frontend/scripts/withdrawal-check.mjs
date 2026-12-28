@@ -494,7 +494,7 @@ try {
     ]) {
       const lead = page.locator(`.withdrawal__kpis--${strategy} .withdrawal-kpis__lead`)
       if (
-        (await lead.innerText()).includes('kann die Entnahme in schwachen Jahren sinken') !== sinks
+        (await lead.innerText()).includes('kann dabei in schwachen Jahren sinken') !== sinks
       )
         fail(compareLabel, `${strategy}: Hinweis auf sinkende Entnahme falsch`)
     }

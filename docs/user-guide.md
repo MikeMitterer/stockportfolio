@@ -385,7 +385,7 @@ es nicht. Beim nächsten Öffnen der Seite gilt wieder die erste Auslosung.
 
 - **Hauptaussage:** in wie viel Prozent der Verläufe das Geld bis zum Endalter
   reicht und in wie vielen es vorher aufgebraucht war. Bei Dynamic Spending
-  kann die Entnahme dafür in schwachen Jahren sinken.
+  kann die Entnahme dabei in schwachen Jahren sinken.
 - _Entnahme im ersten Jahr_ samt Monatsbetrag und _Depotwert_ am Ende als
   Median.
 - _Spanne der Jahresentnahme_: vom niedrigsten 10. bis zum höchsten 90.

@@ -40,7 +40,7 @@ describe('Hauptaussage im Ergebnis', () => {
   })
 
   it('nennt nur bei Dynamic Spending, dass die Entnahme sinken kann', () => {
-    expect(lead('de', 0.6, true)).toContain('kann die Entnahme in schwachen Jahren sinken')
+    expect(lead('de', 0.6, true)).toContain('kann dabei in schwachen Jahren sinken')
     expect(lead('de', 0.6)).not.toContain('sinken')
   })
 })

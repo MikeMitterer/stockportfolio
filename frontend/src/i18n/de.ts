@@ -1076,7 +1076,7 @@ export const de = {
     lasts: 'der Durchläufe reichen bis {age}.',
     depletedBefore:
       'In keinem der {runs} Durchläufe war das Geld vorher aufgebraucht. | In {count} von {runs} Durchläufen war das Geld vorher aufgebraucht. | In {count} von {runs} Durchläufen war das Geld vorher aufgebraucht.',
-    lastsFlexible: 'Dafür kann die Entnahme in schwachen Jahren sinken.',
+    lastsFlexible: 'Die Entnahme kann dabei in schwachen Jahren sinken.',
     kpiFirst: 'Entnahme im ersten Jahr',
     kpiFirstHint: 'rund {amount} im Monat',
     kpiRange: 'Spanne der Jahresentnahme',

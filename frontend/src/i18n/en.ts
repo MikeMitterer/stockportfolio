@@ -1046,7 +1046,7 @@ export const en: MessageSchema = {
     lasts: 'of the runs last until {age}.',
     depletedBefore:
       'In none of the {runs} runs was the money used up earlier. | In {count} of {runs} runs the money was used up earlier. | In {count} of {runs} runs the money was used up earlier.',
-    lastsFlexible: 'In return, the withdrawal can fall in weak years.',
+    lastsFlexible: 'The withdrawal can fall in weak years.',
     kpiFirst: 'Withdrawal in the first year',
     kpiFirstHint: 'about {amount} per month',
     kpiRange: 'Range of yearly withdrawals',
