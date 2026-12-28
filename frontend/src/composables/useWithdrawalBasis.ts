@@ -4,13 +4,19 @@
  * Führt StockInfo mindestens einen Index, stammen die Renditen aus einem Index:
  * Er reicht meist viel weiter zurück als ein ETF. Ohne Index gilt das gewählte
  * Wertpapier. Zwei Reihen werden nie zusammengesetzt.
+ *
+ * Notiert die Basis in fremder Währung, rechnen frühere Wechselkurse sie in die
+ * Depotwährung um (T-201). Reichen sie nicht, gelten die Renditen der
+ * Kurswährung, und die Seite sagt es.
  */
 import { computed, watch, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 import type { InstrumentSummary } from '@/api/stockinfo/types'
 import { majorCurrency } from '@/domain/fx'
+import { convertCloses, describeConversion, type Conversion } from '@/domain/fxHistory'
 import { indexRank, isIndex, suggestedDividendPercent } from '@/domain/indexInstrument'
-import { returnHistory } from '@/domain/montecarlo'
+import { returnHistory, type ReturnHistory } from '@/domain/montecarlo'
+import { useFxHistoryStore } from '@/stores/fxHistory'
 import { useHistoryStore } from '@/stores/history'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -28,6 +34,12 @@ export interface BasisOption {
   label: string
   held: boolean
   instrument: InstrumentRef
+}
+
+/** Warum die Renditen in der Kurswährung bleiben; ohne Grund reichen die Kurse nicht. */
+export interface Unconverted {
+  currency: string
+  reason: string | null
 }
 
 /** Kurshistorie unter 15 Jahren (`thin`) oder zu kurz zum Rechnen (`tooShort`). */
@@ -74,6 +86,7 @@ export function useWithdrawalBasis(
   client: StockInfoClient | null,
   baseCurrency: ComputedRef<string>,
 ) {
+  const fxHistoryStore = useFxHistoryStore()
   const historyStore = useHistoryStore()
   const instrumentsStore = useInstrumentsStore()
   const portfolioStore = usePortfolioStore()
@@ -147,15 +160,46 @@ export function useWithdrawalBasis(
     basis.value ? historyStore.get(basis.value, HISTORY_PERIOD) : null,
   )
 
-  /** Liegt ein Ergebnis des Abrufs vor, auch ein Fehler? */
+  /** Währung der Basis, wenn sie von der Depotwährung abweicht. */
+  const foreignCurrency = computed(() => {
+    if (!basis.value) return null
+    const currency = majorCurrency(basis.value.currency)
+    return currency === baseCurrency.value ? null : currency
+  })
+
+  const fxState = computed(() =>
+    foreignCurrency.value ? fxHistoryStore.get(foreignCurrency.value, baseCurrency.value) : null,
+  )
+
+  /** Steht fest, ob umgerechnet wird? Sonst erschienen kurz die falschen Renditen. */
+  const conversionSettled = computed(
+    () =>
+      !client ||
+      !foreignCurrency.value ||
+      (fxState.value !== null && fxState.value.status !== 'loading'),
+  )
+
+  /** Liegen Kurse und Wechselkurse vor, auch als Fehler? */
   const historySettled = computed(
     () =>
       !!series.value &&
       !series.value.loading &&
+      conversionSettled.value &&
       (series.value.fetchedAt !== null || series.value.error !== null),
   )
 
-  const priceHistory = computed(() => (series.value ? returnHistory(series.value.points) : null))
+  /** Umgerechnete Renditen; `null` ohne genug Wechselkurse. */
+  const converted = computed<{ history: ReturnHistory; conversion: Conversion } | null>(() => {
+    if (!series.value || fxState.value?.status !== 'ready') return null
+    const { points } = series.value
+    const fx = fxState.value.history
+    const history = returnHistory(convertCloses(points, fx))
+    return history && { history, conversion: describeConversion(fx, history, points) }
+  })
+
+  const priceHistory = computed(
+    () => converted.value?.history ?? (series.value ? returnHistory(series.value.points) : null),
+  )
 
   /** Jahresrenditen samt Dividendenzuschlag. */
   const history = computed(() => {
@@ -178,15 +222,26 @@ export function useWithdrawalBasis(
   /** Datum des letzten Kurses, wenn der Index veraltet ist. */
   const outdatedSince = computed<string | null>(() => {
     if (!usesIndex.value || !historySettled.value || !priceHistory.value) return null
-    const last = priceHistory.value.to
+    // Vom Kurs selbst, nicht von der Umrechnung: Auch Wechselkurse können enden.
+    const last = series.value!.points.reduce(
+      (latest, { date }) => (date > latest ? date : latest),
+      '',
+    )
     const age = (Date.now() - Date.parse(last)) / 86_400_000
     return age > OUTDATED_AFTER_DAYS ? last : null
   })
 
-  /** Notiert die Basis in anderer Währung als das Depot? */
-  const currencyMismatch = computed(
-    () => !!basis.value && majorCurrency(basis.value.currency) !== baseCurrency.value,
-  )
+  const conversion = computed(() => converted.value?.conversion ?? null)
+
+  /** Gesetzt, wenn eine Basis in fremder Währung nicht umgerechnet ist. */
+  const unconverted = computed<Unconverted | null>(() => {
+    if (!foreignCurrency.value || converted.value) return null
+    const state = fxState.value
+    return {
+      currency: foreignCurrency.value,
+      reason: state?.status === 'failed' ? state.reason : null,
+    }
+  })
 
   /** Wählt eine Basis aus der Liste. Der Zuschlag gehört zum Index und beginnt neu. */
   function chooseBasis(value: string | null): void {
@@ -206,6 +261,14 @@ export function useWithdrawalBasis(
     { immediate: true },
   )
 
+  watch(
+    [foreignCurrency, baseCurrency],
+    ([currency, target]) => {
+      if (client && currency) void fxHistoryStore.ensure(client, currency, target)
+    },
+    { immediate: true },
+  )
+
   return {
     basis,
     basisPending,
@@ -219,7 +282,8 @@ export function useWithdrawalBasis(
     history,
     shortage,
     outdatedSince,
-    currencyMismatch,
+    conversion,
+    unconverted,
     chooseBasis,
   }
 }

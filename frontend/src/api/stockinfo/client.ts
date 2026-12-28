@@ -11,6 +11,7 @@ import { ApiError } from './errors'
 import {
   normalizeFields,
   normalizeFx,
+  normalizeFxHistory,
   normalizeInstruments,
   normalizeInstrumentTypes,
   normalizeQuote,
@@ -19,6 +20,7 @@ import { i18n, translate } from '@/i18n'
 import type {
   DailyPoint,
   FieldsResponse,
+  FxHistoryResponse,
   FxResponse,
   HealthResponse,
   InstrumentSummary,
@@ -105,6 +107,14 @@ export class StockInfoClient {
   async getFx(base: string, quote: string): Promise<FxResponse> {
     const path = `/fx?base=${encodeURIComponent(base)}&quote=${encodeURIComponent(quote)}`
     return normalizeFx(await this.request<unknown>(path), base, quote, `${this.baseUrl}${path}`)
+  }
+
+  /** Letzter Wechselkurs jedes Monats, so weit StockInfo zurückreicht. */
+  async getFxHistory(base: string, quote: string): Promise<FxHistoryResponse> {
+    const pair = `base=${encodeURIComponent(base)}&quote=${encodeURIComponent(quote)}`
+    const path = `/fx/history?${pair}&interval=month`
+    const body = await this.request<unknown>(path)
+    return normalizeFxHistory(body, base, quote, `${this.baseUrl}${path}`)
   }
 
   /** Kurs zu einer ISIN (bevorzugt Xetra/EUR). */

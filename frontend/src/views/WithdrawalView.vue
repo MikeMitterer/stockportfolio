@@ -247,7 +247,8 @@ const courseSeries = computed<CourseSeries[]>(() =>
           :history="history"
           :dividend-percent="simulation.dividendPercent.value"
           :outdated-since="simulation.outdatedSince.value"
-          :currency-mismatch="simulation.currencyMismatch.value"
+          :conversion="simulation.conversion.value"
+          :unconverted="simulation.unconverted.value"
           :base-currency="baseCurrency"
         />
 
