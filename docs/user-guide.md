@@ -284,8 +284,7 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
   den Startbetrag, Dynamic Spending den Depotwert jedes Jahres. Der heutige
   Wert springt nicht ein.
 - **Schätzung:** Reichen die Kurse aller Papiere, bei fremder Währung auch
-  die Wechselkurse, bis in den Januar eines
-  fehlenden Jahres zurück und notieren sie in der Depotwährung, bietet die
+  die Wechselkurse, bis in den Januar eines fehlenden Jahres zurück, bietet die
   Tabelle eine Schätzung an. Sie rechnet mit deinem heutigen Bestand. Hast du
   seither gekauft, verkauft oder entnommen, stimmt sie nicht. Gerechnet wird
   damit erst, wenn du sie anklickst; danach ist der Wert als geschätzt
