@@ -8,10 +8,16 @@
  * dort war nur nicht zu erreichen.
  */
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { ApiError, describeFailure } from '@/api/stockinfo/errors'
-import { translate } from '@/i18n'
+import { StockInfoClient } from '@/api/stockinfo/client'
+import { i18n, translate, type AppLocale } from '@/i18n'
+
+const initialLocale = i18n.global.locale.value
+afterEach(() => {
+  i18n.global.locale.value = initialLocale
+})
 
 describe('describeFailure', () => {
   it('nennt die Adresse, wenn gar keine Antwort kam', () => {
@@ -27,6 +33,19 @@ describe('describeFailure', () => {
     const satz = describeFailure(new ApiError(0, 'Failed to fetch', '/api/stockinfo/health'))
     expect(satz).toContain('/api/stockinfo/health')
     expect(satz).not.toContain('STOCKINFO_API_URL')
+  })
+
+  it.each<[AppLocale, string, string]>([
+    ['de', 'Keine Antwort von /api/stockinfo/health: Failed to fetch', 'Netzwerkfehler'],
+    ['en', 'No response from /api/stockinfo/health: Failed to fetch', 'Network error'],
+  ])('sagt auf %s in einer Sprache, dass keine Antwort kam', async (locale, sentence, unnamed) => {
+    i18n.global.locale.value = locale
+    const failure = new ApiError(0, 'Failed to fetch', '/api/stockinfo/health')
+    expect(describeFailure(failure)).toBe(sentence)
+
+    // Wirft `fetch` etwas ohne Text, nennt der Client den Grund selbst.
+    const client = new StockInfoClient('/api/stockinfo', () => Promise.reject(null))
+    await expect(client.health()).rejects.toMatchObject({ status: 0, detail: unnamed })
   })
 
   it('nennt den Statuscode, wenn der Dienst geantwortet hat', () => {

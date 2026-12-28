@@ -187,7 +187,7 @@ export class StockInfoClient {
             : { Accept: 'application/json' },
       })
     } catch (cause) {
-      const detail = cause instanceof Error ? cause.message : 'Netzwerkfehler'
+      const detail = cause instanceof Error ? cause.message : translate('errors.network')
       throw new ApiError(0, detail, url)
     }
 

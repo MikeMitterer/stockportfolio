@@ -377,6 +377,8 @@ export const de = {
    * der StockInfo-Abfragen weiterleitet (T-82).
    */
   errors: {
+    noResponse: 'Keine Antwort von {url}: {detail}',
+    network: 'Netzwerkfehler',
     staleQuote: 'Ein veralteter Kurs wird verwendet.',
     invalidResponse:
       'Ungültige StockInfo-Antwort: Feld „{field}“ fehlt oder ist ungültig. Der Kurs wird nicht übernommen.',
