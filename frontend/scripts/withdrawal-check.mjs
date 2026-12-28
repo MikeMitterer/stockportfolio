@@ -1172,6 +1172,12 @@ try {
       !(await unconverted.innerText()).includes('keine Wechselkursbewegungen')
     )
       fail(indexLabel, 'ohne Wechselkurse fehlt der Hinweis')
+    if (
+      !(await indexPage.locator('.withdrawal__convert').innerText()).includes(
+        'Liegen Wechselkurse vor',
+      )
+    )
+      fail(indexLabel, 'Text am Schalter widerspricht dem Hinweis')
     if ((await line.innerText()).includes('Umgerechnet'))
       fail(indexLabel, 'Umrechnung genannt, obwohl Wechselkurse fehlen')
     if ((await worst.innerText()) === before)

@@ -1033,7 +1033,8 @@ export const en: MessageSchema = {
     predecessorCurrency: { DEM: 'German mark' },
     ownCurrencyNote: 'Calculated with the returns in {currency}, without exchange rates.',
     convertBasis: 'Convert to {base}',
-    convertBasisOn: 'The returns also include how {currency} has moved against {base}.',
+    convertBasisOn:
+      'If exchange rates are available, the returns also include how {currency} has moved against {base}.',
     convertBasisOff: 'Only the returns in {currency} count. Exchange rates are left out.',
     historyGapsConverted:
       'A price or an exchange rate is missing for {count} month. The simulation does not draw twelve-month periods that start or end there. | Prices or exchange rates are missing for {count} months. The simulation does not draw twelve-month periods that start or end there.',

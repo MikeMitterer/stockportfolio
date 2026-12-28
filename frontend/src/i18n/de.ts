@@ -1062,7 +1062,8 @@ export const de = {
     predecessorCurrency: { DEM: 'D-Mark' },
     ownCurrencyNote: 'Gerechnet mit den Renditen in {currency}, ohne Wechselkurse.',
     convertBasis: 'In {base} umrechnen',
-    convertBasisOn: 'Die Renditen enthalten auch, wie sich {currency} gegenüber {base} bewegt hat.',
+    convertBasisOn:
+      'Liegen Wechselkurse vor, enthalten die Renditen auch, wie sich {currency} gegenüber {base} bewegt hat.',
     convertBasisOff: 'Es zählen nur die Renditen in {currency}. Wechselkurse bleiben außen vor.',
     historyGapsConverted:
       'Für {count} Monat fehlt ein Kurs oder ein Wechselkurs. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht. | Für {count} Monate fehlen Kurse oder Wechselkurse. Zwölf-Monats-Zeiträume, die dort beginnen oder enden, zieht die Simulation nicht.',
