@@ -249,3 +249,33 @@ describe('Renditebasis der Simulation', () => {
     expect(simulation.outdatedSince.value).toBeNull()
   })
 })
+
+describe('Auslosung der Durchläufe (T-205)', () => {
+  it('bleibt bei geänderter Quote gleich und wechselt erst mit „Neu auslosen“', async () => {
+    const swinging = monthlyPoints(20).map((point, index) => ({
+      ...point,
+      close: point.close * (1 + 0.3 * Math.sin(index / 5)),
+    }))
+    const { simulation, adjust } = await simulate([], { ASSET: swinging }, { strategy: 'compare' })
+    await vi.waitFor(() => expect(simulation.outcomes.value).toHaveLength(2))
+    const returns = () =>
+      simulation.courses.value.map(({ years }) => years.map((year) => year.annualReturn))
+    const figures = () => JSON.stringify(simulation.outcomes.value)
+
+    const drawn = returns()
+    const byDefault = figures()
+    expect(drawn[1]).toEqual(drawn[0])
+    adjust({ ratePercent: 6 })
+    expect(returns()).toEqual(drawn)
+    adjust({ ratePercent: 4 })
+    expect(figures()).toBe(byDefault)
+
+    simulation.redraw()
+    const redrawn = returns()
+    expect(redrawn[0]).not.toEqual(drawn[0])
+    expect(redrawn[1]).toEqual(redrawn[0])
+    expect(figures()).not.toBe(byDefault)
+    adjust({ ratePercent: 6 })
+    expect(returns()).toEqual(redrawn)
+  })
+})

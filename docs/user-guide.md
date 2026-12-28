@@ -369,6 +369,14 @@ Folge kommen so vor, wie sie stattgefunden haben. Entnommen wird zu
 Jahresbeginn, danach wirkt die Rendite auf den Rest. Alle Beträge sind
 nominal, also in Geld des jeweiligen Jahres.
 
+**Warum die Verläufe gleich bleiben:** Bei gleichen Angaben zeigt die Seite
+immer dieselben 2.000 Verläufe. Änderst du eine Quote, siehst du so deren
+Wirkung und nicht eine neue Zufallsfolge. _Neu auslosen_ beim einzelnen
+Verlauf zieht 2.000 neue; Kennzahlen, Verlauf und beide Diagramme rechnen
+danach mit ihnen. Wie stark sich die Zahlen dabei bewegen, zeigt dir, wie
+genau das Ergebnis ist. Beim nächsten Öffnen der Seite gilt wieder die erste
+Auslosung.
+
 **Ergebnis:**
 
 - _Reicht bis …_: Anteil und Zahl der Verläufe, in denen jede geplante

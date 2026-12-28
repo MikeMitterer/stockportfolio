@@ -940,6 +940,7 @@ export const de = {
     coursePoor: 'Schlecht',
     courseMiddle: 'Mittel',
     courseGood: 'Gut',
+    courseRedraw: 'Neu auslosen',
     courseChart: 'Börsenrendite, Depotwert und Entnahme je Jahr',
     courseNote: '{strategy}: Entnahme zwischen {low} und {high} im Jahr.',
     courseCeiling: 'Obergrenze mit {ages}.',

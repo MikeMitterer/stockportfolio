@@ -4,7 +4,7 @@
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NRadio, NRadioGroup, NSpace } from 'naive-ui'
+import { NButton, NRadio, NRadioGroup, NSpace } from 'naive-ui'
 import WithdrawalCourseChart, { type CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import type { CourseKey } from '@/composables/useWithdrawalSimulation'
 import { percent, percentSigned } from '@/domain/formatters'
@@ -19,6 +19,9 @@ const props = defineProps<{
   currency: string
   formatMoney: (value: number) => string
 }>()
+
+/** Neue Durchläufe für die ganze Simulation, nicht nur für diesen Verlauf. */
+const emit = defineEmits<{ redraw: [] }>()
 
 const course = defineModel<CourseKey>('course', { required: true })
 
@@ -84,13 +87,16 @@ const courseNotes = computed(() =>
 <template>
   <div class="withdrawal__course">
     <p class="course__note">{{ t('withdrawal.courseIntro') }}</p>
-    <NRadioGroup v-model:value="course" :aria-label="t('withdrawal.courseHeading')">
-      <NSpace>
-        <NRadio value="poor">{{ t('withdrawal.coursePoor') }}</NRadio>
-        <NRadio value="middle">{{ t('withdrawal.courseMiddle') }}</NRadio>
-        <NRadio value="good">{{ t('withdrawal.courseGood') }}</NRadio>
-      </NSpace>
-    </NRadioGroup>
+    <div class="course__choice">
+      <NRadioGroup v-model:value="course" :aria-label="t('withdrawal.courseHeading')">
+        <NSpace>
+          <NRadio value="poor">{{ t('withdrawal.coursePoor') }}</NRadio>
+          <NRadio value="middle">{{ t('withdrawal.courseMiddle') }}</NRadio>
+          <NRadio value="good">{{ t('withdrawal.courseGood') }}</NRadio>
+        </NSpace>
+      </NRadioGroup>
+      <NButton @click="emit('redraw')">{{ t('withdrawal.courseRedraw') }}</NButton>
+    </div>
     <WithdrawalCourseChart
       :title="t('withdrawal.courseChart')"
       :series="series"
@@ -108,6 +114,12 @@ const courseNotes = computed(() =>
   margin: 0;
 
   @include muted(var(--font-sm));
+}
+
+.course__choice {
+  @include row(var(--space-4));
+
+  flex-wrap: wrap;
 }
 
 .withdrawal {
