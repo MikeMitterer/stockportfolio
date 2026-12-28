@@ -7,6 +7,7 @@ import type {
   DetailValueResponse,
   FieldsResponse,
   FxHistoryResponse,
+  FxInterval,
   FxResponse,
   InstrumentTypesResponse,
   InstrumentSummary,
@@ -49,15 +50,16 @@ function positiveRate(value: unknown, url: string): number {
   return rate
 }
 
-/** Monatskurse eines Paars; eine Tagesreihe wäre hier eine falsche Antwort. */
+/** Frühere Kurse eines Paars; eine Reihe in anderer Schrittweite wäre eine falsche Antwort. */
 export function normalizeFxHistory(
   input: unknown,
   base: string,
   quote: string,
+  interval: FxInterval,
   url: string,
 ): FxHistoryResponse {
   const data = fxPair(input, base, quote, url)
-  if (data.interval !== 'month') invalid('fx.interval', url)
+  if (data.interval !== interval) invalid('fx.interval', url)
   return {
     base,
     quote,

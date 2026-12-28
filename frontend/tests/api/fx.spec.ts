@@ -105,6 +105,14 @@ describe('Frühere Wechselkurse an der Clientgrenze (T-201)', () => {
       return new Response(JSON.stringify(body))
     })
 
+  it('fragt Tageskurse ab und weist eine Monatsreihe als Antwort zurück (T-204)', async () => {
+    const seen: string[] = []
+    const daily = { ...historyResponse, interval: 'day' }
+    await clientFor(daily, seen).getFxHistory('USD', 'EUR', 'day')
+    expect(seen).toEqual(['https://fx.test/fx/history?base=USD&quote=EUR&interval=day'])
+    await expect(clientFor(historyResponse).getFxHistory('USD', 'EUR', 'day')).rejects.toThrow()
+  })
+
   it('fragt Monatskurse des gerichteten Paars ab und behält die Ersatzreihe', async () => {
     const seen: string[] = []
     const history = await clientFor(historyResponse, seen).getFxHistory('USD', 'EUR')

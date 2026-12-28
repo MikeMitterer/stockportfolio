@@ -132,6 +132,8 @@ export interface FxResponse {
 }
 
 /** Frühere Wechselkurse aus `GET /fx/history` (Core 6.2.0), nur die genutzten Felder. */
+export type FxInterval = 'day' | 'month'
+
 export interface FxHistoryResponse {
   base: string
   quote: string

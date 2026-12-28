@@ -131,10 +131,12 @@ LONG_HISTORY_RETURNS = [0.18, 0.09, -0.12, 0.22, -0.35, 0.25, 0.07, 0.12, -0.04,
 LONG_HISTORY_GAP = 100
 # Kurse je Währung in EUR; jedes Paar daraus steht in `fx_rates` (wie bisher).
 EUR_PER_UNIT = {"EUR": 1.0, "USD": 0.8, "GBP": 1.2, "CAD": 1 / 1.5}
-# Frühere Monatskurse für USD/EUR (T-201): schwankend, damit die Umrechnung die
-# Renditen sichtbar ändert, und vor 1999 mit der D-Mark als Ersatz.
+# Frühere Kurse für USD/EUR: schwankend, damit die Umrechnung die Renditen
+# sichtbar ändert, und vor 1999 mit der D-Mark als Ersatz (T-201). Die letzten
+# Monate stehen Tag für Tag, ohne Wochenenden wie bei der EZB (T-204).
 FX_HISTORY_START_YEAR = 1995
 FX_HISTORY_SWING = 0.15
+FX_DAILY_DAYS = 90
 # Tage der künstlichen Tagesreihe: fällt um 0,1 % je Tag bis heute.
 HISTORY_DAYS = 60
 FUND_TYPES = ["etf", "etc"]
@@ -245,18 +247,30 @@ def yaml_file_entry(seed: dict[str, Any], now: datetime) -> dict[str, Any]:
 
 
 def fx_history(now: datetime) -> list[dict[str, Any]]:
-    """USD/EUR je Monatsende seit `FX_HISTORY_START_YEAR`, zuletzt der Kurs von heute."""
-    points = []
-    months = (now.year - FX_HISTORY_START_YEAR) * 12 + now.month
-    for index in range(months):
-        year, month_index = divmod(FX_HISTORY_START_YEAR * 12 + index, 12)
-        last_day = date(year, month_index + 1, calendar.monthrange(year, month_index + 1)[1])
-        swing = FX_HISTORY_SWING * math.sin((months - 1 - index) / 9)
-        point = {"date": min(last_day, now.date()).isoformat(), "rate": round(EUR_PER_UNIT["USD"] * (1 + swing), 6)}
-        if year < 1999:
-            point["substitute_currency"] = "DEM"
-        points.append(point)
-    return points
+    """USD/EUR seit `FX_HISTORY_START_YEAR`: Monatsenden, zuletzt jeder Wochentag und heute."""
+    today = now.date()
+    daily_start = today - timedelta(days=FX_DAILY_DAYS)
+    month_ends = [
+        date(year, month, calendar.monthrange(year, month)[1])
+        for year in range(FX_HISTORY_START_YEAR, now.year + 1)
+        for month in range(1, 13)
+    ]
+    recent = [daily_start + timedelta(days=offset) for offset in range(FX_DAILY_DAYS + 1)]
+    days = [
+        *[day for day in month_ends if day < daily_start],
+        *[day for day in recent if day.weekday() < 5 or day == today],
+    ]
+    return [fx_point(day, today) for day in days]
+
+
+def fx_point(day: date, today: date) -> dict[str, Any]:
+    """Kurs eines Tages; heute gilt der Kurs aus `EUR_PER_UNIT`."""
+    months_ago = (today - day).days / 30.44
+    rate = EUR_PER_UNIT["USD"] * (1 + FX_HISTORY_SWING * math.sin(months_ago / 9))
+    point: dict[str, Any] = {"date": day.isoformat(), "rate": round(rate, 6)}
+    if day.year < 1999:
+        point["substitute_currency"] = "DEM"
+    return point
 
 
 def fx_rates(now: datetime) -> list[dict[str, Any]]:
