@@ -371,6 +371,8 @@ export const en: MessageSchema = {
   },
 
   errors: {
+    noResponse: 'No response from {url}: {detail}',
+    network: 'Network error',
     staleQuote: 'An outdated quote is being used.',
     invalidResponse:
       'Invalid StockInfo response: field "{field}" is missing or invalid. The quote was not accepted.',
