@@ -372,9 +372,9 @@ nominal, also in Geld des jeweiligen Jahres.
 immer dieselben 2.000 Verläufe. Änderst du eine Quote, siehst du so deren
 Wirkung und nicht eine neue Zufallsfolge. _Neu auslosen_ beim einzelnen
 Verlauf zieht 2.000 neue; Kennzahlen, Verlauf und beide Diagramme rechnen
-danach mit ihnen. Wie stark sich die Zahlen dabei bewegen, zeigt dir, wie
-genau das Ergebnis ist. Beim nächsten Öffnen der Seite gilt wieder die erste
-Auslosung.
+danach mit ihnen. Wie stark sich die Zahlen dabei bewegen, zeigt dir, wie viel
+am Zufall der Auslosung liegt; ob die Börse künftig so läuft wie früher, sagt
+es nicht. Beim nächsten Öffnen der Seite gilt wieder die erste Auslosung.
 
 **Ergebnis:**
 
