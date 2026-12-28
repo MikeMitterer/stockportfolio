@@ -61,6 +61,14 @@ export function fillTemplate(
 }
 
 /**
+ * Ergibt die Vorlage eine Webadresse? Geprüft wird mit eingesetzten
+ * Beispielwerten, weil Platzhalter auch im Hostnamen stehen dürfen.
+ */
+export function isWebTemplate(template: string): boolean {
+  return readWebAddress(fillTemplate(template, { isin: 'US0378331005', symbol: 'AAPL' })) !== null
+}
+
+/**
  * Gilt der Verweis für diese Gattung?
  * Ein leeres `appliesTo` heißt „für alle".
  */
@@ -72,6 +80,9 @@ export function appliesToKind(link: ExternalLink, kind: InstrumentKind | null): 
 
 /**
  * Liefert alle passenden, aktivierten Verweise zu einer Position.
+ *
+ * Geprüft wird die fertige Adresse, nicht die Vorlage: Vorlagen kommen auch aus
+ * einem Backup, und ein Platzhalter kann das Schema erst einsetzen.
  *
  * @param position Die Position (liefert ISIN, Symbol, Gattung).
  * @param links    Konfigurierte Vorlagen aus den Einstellungen.
@@ -91,10 +102,9 @@ export function resolveLinks(
       (link) => !link.appliesToGroups?.length || link.appliesToGroups.includes(position.group),
     )
     .map((link) => {
-      const url = fillTemplate(link.urlTemplate, {
-        isin: position.isin,
-        symbol: position.symbol,
-      })
+      const url = readWebAddress(
+        fillTemplate(link.urlTemplate, { isin: position.isin, symbol: position.symbol }),
+      )
       return url ? { id: link.id, label: link.label, url } : null
     })
     .filter((link): link is ResolvedLink => link !== null)

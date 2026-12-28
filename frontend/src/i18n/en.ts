@@ -793,6 +793,8 @@ export const en: MessageSchema = {
     labelPlaceholder: 'Label',
     url: 'Address',
     urlPlaceholder: "https://…/{'{isin}'}",
+    addressRejected:
+      'Not shown as a link: The address must be complete, starting with https:// or http://.',
     appliesTo: 'Applies to',
     appliesToKind: 'Asset type',
     appliesToGroup: 'Portfolio group',

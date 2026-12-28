@@ -387,9 +387,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Index, x%-Strategie, Vanguard Dynamic Spending und
   Vergleich in Banddiagrammen, einzelnem Verlauf und Entnahmeplan; braucht
   `--demo-accounts` ohne `--demo-details`) und
-  `confirm-dialog-check.mjs` (T-173: Rückfragen vor dem Löschen und
+  `confirm-dialog-check.mjs` (T-173, T-197: Rückfragen vor dem Löschen und
   Überschreiben; Titel, Verb, Rot und Fokus je Stelle, Abbruch mit Escape und
-  Enter, Wirkung nach dem Bestätigen; braucht `--demo-accounts`) und
+  Enter, Wirkung nach dem Bestätigen, dazu der Hinweis bei einer Linkadresse
+  ohne http oder https, T-197; braucht `--demo-accounts`) und
   `topbar-check.mjs` (T-182, T-107, T-184, T-187, T-194, T-196: Kopfzeile ohne
   Überdeckung von 390 bis 1440 px für Admins und normale Konten in DE und EN,
   Konto und „Aktualisieren“ nur als Symbol mit Tooltip, deren Kontrast in jedem

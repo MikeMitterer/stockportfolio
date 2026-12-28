@@ -70,6 +70,32 @@ describe('Links entfernen (T-173)', () => {
   })
 })
 
+describe('Adressen ohne http oder https (T-197)', () => {
+  it.each<[AppLocale, string]>([
+    ['de', 'Erscheint nicht als Link'],
+    ['en', 'Not shown as a link'],
+  ])('nennt in %s an der betroffenen Zeile den Grund', (locale, message) => {
+    i18n.global.locale.value = locale
+    const templates = [
+      'javascript:alert(1)',
+      'https://{symbol}.example.test/{isin}',
+      'example.test',
+    ]
+    const links: ExternalLink[] = templates.map((urlTemplate, index) => ({
+      id: `link-${index}`,
+      label: 'Test',
+      urlTemplate,
+      appliesTo: [],
+      enabled: true,
+    }))
+    const wrapper = mount(ExternalLinkEditor, { props: { links } })
+    const rows = wrapper.findAll('.linkeditor__row').map((row) => row.text())
+    expect(rows.map((text) => text.includes(message))).toEqual([true, false, true])
+    expect(rows[0]).toContain('https://')
+    wrapper.unmount()
+  })
+})
+
 describe('Dynamische Typauswahl', () => {
   it.each<AppLocale>(['de', 'en'])(
     'erhält gespeicherte Filter bei Katalogwechsel, Leerstand und Fehler in %s',
