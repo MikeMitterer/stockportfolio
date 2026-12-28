@@ -655,6 +655,11 @@ try {
     const rate = page.locator('.strategy__rate input')
     const first = await drawing()
     const button = page.getByRole('button', { name: 'Neu auslosen', exact: true })
+    if (
+      (await button.innerText()).trim() ||
+      (await button.getAttribute('title')) !== 'Neu auslosen'
+    )
+      fail(redrawLabel, 'Knopf ist kein Symbol mit Tooltip')
     await button.focus()
     await page.keyboard.press('Enter')
     const second = await drawing()
@@ -1255,7 +1260,6 @@ try {
     for (const [query, heading, ready] of [
       ['', 'Possible withdrawal', '.plan__history'],
       ['?view=simulate', 'A single course', '.withdrawal__course'],
-      ['?view=simulate', 'Draw again', '.withdrawal__course-notes'],
       ['?view=simulate', 'Simulation', '.withdrawal__floor-reason'],
     ]) {
       await english.page.goto(`${origin}/#/withdrawal${query}`)
@@ -1287,6 +1291,8 @@ try {
           .screenshot({ path: resolve(imageDir, 'withdrawal-course-mobile.png') })
       }
     }
+    if (!(await english.page.getByRole('button', { name: 'Draw again', exact: true }).count()))
+      fail(mobileLabel, 'EN: „Draw again“ fehlt')
     // Klappköpfe sind mit dem Finger auch am Rand zu treffen (T-203).
     const heads = english.page.locator('.withdrawal__outcome .section__toggle')
     await english.page.getByRole('button', { name: 'Show parameters' }).tap()
