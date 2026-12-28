@@ -19,6 +19,7 @@ import type { RebalancingResult } from '@/domain/rebalancing'
 import type { HistoryPoint } from '@/domain/sparkline'
 import { i18n, type AppLocale } from '@/i18n'
 import { usePortfolioStore } from '@/stores/portfolio'
+import { defaultWithdrawal } from '@/stores/settings'
 import type {
   Position,
   WithdrawalPlanEntry,
@@ -114,7 +115,8 @@ async function render(
       return papers[symbol] ?? []
     },
   } as unknown as StockInfoClient
-  const withdrawal = {
+  const withdrawal: WithdrawalSettings = {
+    ...defaultWithdrawal(),
     ...rules,
     plan: {
       portfolioId: owner ?? portfolio.portfolio.id,
@@ -123,7 +125,7 @@ async function render(
       rules,
       years,
     },
-  } as WithdrawalSettings
+  }
   const wrapper: VueWrapper<InstanceType<typeof WithdrawalPlanPanel>> = mount(WithdrawalPlanPanel, {
     props: {
       withdrawal,
@@ -334,6 +336,16 @@ describe('Bevorzugte Strategie (T-193)', () => {
     await panel.get('.plan__other button').trigger('click')
     expect(panel.get('.plan__missing').text()).toContain('Dynamic Spending')
     expect(panel.get('.plan__hint').text()).toContain('Dynamic Spending')
+  })
+
+  it('verlinkt Infos nur zu den gezeigten Strategien (T-195)', async () => {
+    const panel = await renderPreferred('de', 'fixed')
+    const infoLinks = { fixed: 'https://example.org/fix', dynamic: 'https://example.org/dynamisch' }
+    await panel.setProps({ withdrawal: { ...panel.props('withdrawal'), infoLinks } })
+    const targets = () => panel.findAll('a').map((link) => link.attributes('href'))
+    expect(targets()).toEqual([infoLinks.fixed])
+    await panel.get('.plan__other button').trigger('click')
+    expect(targets()).toEqual([infoLinks.fixed, infoLinks.dynamic])
   })
 
   it('stellt Dynamic Spending voran, wenn sie bevorzugt ist', async () => {

@@ -968,6 +968,13 @@ export const de = {
     preferredHint:
       'Auf der Seite „Entnahme“ zeigt „Dieses Jahr“ dann nur diese Strategie; die andere lässt sich einblenden. „Durchspielen“ kann weiterhin beide zeigen.',
     preferredName: '{strategy} · bevorzugt',
+    infoLink: 'Info-Link: {strategy}',
+    infoLinkPlaceholder: 'https://…',
+    infoLinkHint:
+      'Eine eigene Adresse mit weiteren Infos zur Strategie. Die Seite „Entnahme“ verlinkt sie; ohne Adresse erscheint kein Link.',
+    infoLinkRejected:
+      'Nicht gespeichert: Gib die vollständige Adresse an, mit https:// oder http:// am Anfang.',
+    moreInfo: 'Mehr Infos: {strategy}',
     showOther: 'Andere Strategie anzeigen',
     hideOther: 'Andere Strategie ausblenden',
     strategyCompare: 'Vergleich',

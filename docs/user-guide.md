@@ -264,6 +264,11 @@ _Andere Strategie anzeigen_ blendet die zweite ein, bis du die Seite
 verlässt. _Durchspielen_ kann weiterhin beide zeigen und kennzeichnet die
 bevorzugte.
 
+Dort kannst du zu jeder Strategie auch einen **Info-Link** hinterlegen, etwa
+zu einem Artikel, der sie erklärt. Er steht dann in beiden Bereichen bei der
+Strategie und öffnet einen neuen Reiter. Die Adresse muss vollständig sein und
+mit `https://` oder `http://` beginnen.
+
 Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 
 - **Startjahr und Startbetrag:** Der Startbetrag ist der Depotwert vor der

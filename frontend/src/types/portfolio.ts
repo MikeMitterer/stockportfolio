@@ -268,6 +268,8 @@ export interface WithdrawalSettings extends WithdrawalRules {
   baseAmount: number | null
   /** Strategie, nach der wirklich entnommen wird; `null` heißt: keine festgelegt (T-193). */
   preferredStrategy: WithdrawalStrategyKey | null
+  /** Eigene Webadresse mit Infos zur Strategie; `null` heißt: kein Link (T-195). */
+  infoLinks: Record<WithdrawalStrategyKey, string | null>
   /** Gezeigte Strategie oder der Vergleich beider. */
   strategy: WithdrawalSelection
   /** Durchgespieltes Endalter; `null` heißt: Lebenserwartung aus den Einstellungen. */
