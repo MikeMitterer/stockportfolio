@@ -104,8 +104,6 @@ watch(
 
 <template>
   <div class="settings">
-    <h1 class="settings__title">{{ t('views.settingsTitle') }}</h1>
-
     <!--
       Gegliedert statt gestapelt: Rechenvorgaben, Aussehen und Verweise haben
       nichts miteinander zu tun; untereinander ergaben sie eine lange Seite,
@@ -242,13 +240,6 @@ watch(
 @include settings-form;
 
 .settings {
-  @include content-frame(var(--space-8));
-
-  &__title {
-    margin-bottom: var(--space-4);
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 600;
-  }
+  @include content-frame;
 }
 </style>

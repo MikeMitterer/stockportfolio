@@ -1,4 +1,4 @@
-// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107, T-184, T-187):
+// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107, T-184, T-187, T-194):
 //   1. Für Admins und normale Konten überdeckt sich auf Deutsch und Englisch
 //      von 390 bis 1440 px nichts, und nichts ragt über den Rand — auch mit
 //      einem langen Kontonamen.
@@ -14,6 +14,9 @@
 //   6. „Entnahme“ steht im Menü direkt vor „Assets“. Die Assets-Seite nennt
 //      StockInfo als Herkunft und verlinkt dessen Dashboard; kennt der Server
 //      keine Adresse, steht der Hinweis ohne Link da (T-187).
+//   7. Alle Seiten des Hauptmenüs beginnen bei 1440 und 390 px gleich weit
+//      unter der Kopfzeile, ohne Seitentitel; die Assets-Seite nennt ihre
+//      Anzahl (T-194).
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -25,6 +28,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
+import { testStackOrigin } from './teststack/address.mjs'
 import { signIn } from './teststack/session.mjs'
 
 const chromePath =
@@ -374,6 +378,46 @@ try {
       return `Grund je einmal, bei 390 px ${Math.round(size.height)} px hoch`
     })
   }
+
+  // 7 · Seitenanfang ohne Titel, überall im selben Abstand.
+  await check('Seitenanfang', async (label) => {
+    const pages = {
+      dashboard: '/',
+      reb: '/rebalancing',
+      withdrawal: '/withdrawal',
+      instruments: '/assets',
+      settings: '/settings',
+      'user-admin': '/admin/users',
+    }
+    const summary = []
+    await reloadWith({ locale: 'de', theme: 'mangolila' })
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height })
+      const starts = {}
+      for (const [name, path] of Object.entries(pages)) {
+        await page.goto(`${testStackOrigin}/#${path}`)
+        const root = page.locator(`.${name}`).first()
+        await root.waitFor({ timeout: 20000 })
+        await page.waitForLoadState('networkidle')
+        await page.waitForTimeout(300)
+        starts[name] = await root.evaluate((element) => {
+          const bar = document.querySelector('.ux-topbar').getBoundingClientRect()
+          return Math.round(element.firstElementChild.getBoundingClientRect().top - bar.bottom)
+        })
+        if (await page.locator('h1').count()) fail(label, `${name}: Seitentitel vorhanden`)
+        if (name === 'instruments') {
+          const count = await page.locator('.instruments__count').innerText()
+          if (!/\d+ von \d+/.test(count)) fail(label, `Anzahl der Assets fehlt: „${count}“`)
+        }
+        if (imageDir)
+          await page.screenshot({ path: resolve(imageDir, `start-${name}-${width}.png`) })
+      }
+      if (new Set(Object.values(starts)).size !== 1)
+        fail(label, `${width} px: Abstand ${JSON.stringify(starts)}`)
+      summary.push(`${width} px: ${starts.dashboard}`)
+    }
+    return summary.join(', ')
+  })
 
   // 3 · Kontomenü: lesbar in den Farben des Inhalts, Abmelden wirkt.
   await check('Kontomenü', async (label) => {

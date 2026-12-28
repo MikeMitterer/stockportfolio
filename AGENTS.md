@@ -389,11 +389,11 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   `confirm-dialog-check.mjs` (T-173: Rückfragen vor dem Löschen und
   Überschreiben; Titel, Verb, Rot und Fokus je Stelle, Abbruch mit Escape und
   Enter, Wirkung nach dem Bestätigen; braucht `--demo-accounts`) und
-  `topbar-check.mjs` (T-182, T-107, T-184, T-187: Kopfzeile ohne Überdeckung von 390 bis
+  `topbar-check.mjs` (T-182, T-107, T-184, T-187, T-194: Kopfzeile ohne Überdeckung von 390 bis
   1440 px für Admins und normale Konten in DE und EN, Kontrast des
   Konto-Knopfs in jedem Theme, Abmelden, Meldungen lassen die Knöpfe frei,
-  „Kurse fehlen“ nennt einen gemeinsamen Grund einmal, Menüreihenfolge und
-  StockInfo-Link der Assets-Seite;
+  „Kurse fehlen“ nennt einen gemeinsamen Grund einmal, Menüreihenfolge,
+  StockInfo-Link der Assets-Seite und gleicher Seitenanfang ohne Titel;
   braucht `--demo-accounts` ohne `--demo-details`) und
   `mobile-details-check.mjs` (T-183, T-185: Statusleiste am Telefon einzeilig
   und im Ausfall vollständig, Hinweise am Fragezeichen im Bild und per

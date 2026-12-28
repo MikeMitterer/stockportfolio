@@ -162,12 +162,7 @@ onMounted(() => {
 
 <template>
   <div class="user-admin">
-    <header class="user-admin__header">
-      <div>
-        <h1>{{ t('auth.usersTitle') }}</h1>
-        <p>{{ t('auth.usersHint') }}</p>
-      </div>
-    </header>
+    <p class="user-admin__intro">{{ t('auth.usersHint') }}</p>
 
     <section class="user-admin__card">
       <h2 class="user-admin__card-title">{{ t('auth.createUserTitle') }}</h2>
@@ -389,26 +384,13 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .user-admin {
-  @include content-frame(var(--space-8));
+  @include content-frame;
   display: grid;
   gap: var(--space-8);
 
-  &__header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: start;
-    gap: var(--space-4);
-    h1 {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 1.5rem;
-      font-weight: 600;
-    }
-    p {
-      margin: var(--space-2) 0 0;
-      color: rgb(var(--text-secondary));
-    }
+  &__intro {
+    margin: 0;
+    color: rgb(var(--text-secondary));
   }
 
   &__card {
