@@ -120,7 +120,7 @@ export interface Conversion {
   /** Währung, in der das Papier notiert. */
   currency: string
   /** Währung, die im verwendeten Zeitraum für den Euro steht, gleich ob Basis oder Ziel. */
-  substitute: { currency: string; until: string } | null
+  substituteCurrency: string | null
   /** Zeitraum der Kurse, wenn fehlende Wechselkurse ihn verkürzt haben. */
   priceSpan: Span | null
 }
@@ -141,7 +141,7 @@ export function describeConversion(fx: FxHistory, used: Span, points: HistoryPoi
     .at(-1)
   return {
     currency: fx.base,
-    substitute: segment ? { currency: segment.substituteCurrency!, until: segment.lastDate } : null,
+    substituteCurrency: segment?.substituteCurrency ?? null,
     priceSpan: shortened ? prices : null,
   }
 }

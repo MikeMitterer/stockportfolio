@@ -306,6 +306,7 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         basis: { isin: 'IE00BK5BQT80', symbol: 'VWCE.DE', name: 'FTSE All-World', currency: 'EUR' },
         indexBasis: { isin: null, symbol: '^GDAXI', name: 'DAX', currency: 'EUR' },
         dividendPercent: 0,
+        convertBasis: false,
         baseAmount: 500_000,
         preferredStrategy: 'fixed' as const,
         infoLinks: { fixed: 'https://example.org/fix', dynamic: null },

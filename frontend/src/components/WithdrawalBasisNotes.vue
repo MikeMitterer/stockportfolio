@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Woraus die Simulation rechnet und was dabei zu beachten ist (T-177, T-189, T-201):
+ * Woraus die Simulation rechnet und was dabei zu beachten ist (T-177, T-189, T-201, T-209):
  * Datenbasis mit Zeitraum, Dividendenzuschlag, Lücken, Alter und Währung.
  */
 import { computed } from 'vue'
@@ -20,17 +20,28 @@ const props = defineProps<{
   dividendPercent: number
   /** Letzter Kurs eines veralteten Index. */
   outdatedSince: string | null
+  /** Währung der Basis, wenn der Nutzer die Umrechnung abgeschaltet hat. */
+  ownCurrency: string | null
   /** Angaben zur Umrechnung; `null` ohne Umrechnung. */
   conversion: Conversion | null
   unconverted: Unconverted | null
   baseCurrency: string
 }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+/**
+ * Ausgeschriebener Name aus dem Katalog; ein Kürzel wie DEM kennt nicht jeder.
+ * `Intl.DisplayNames` hilft nicht: Chrome führt abgelöste Währungen nicht.
+ */
+function predecessorName(code: string): string {
+  const key = `withdrawal.predecessorCurrency.${code}`
+  return te(key) ? t(key) : code
+}
 
 /** Sätze zur Datenbasis; als Liste, damit zwischen ihnen immer ein Leerzeichen steht. */
 const basisLine = computed(() => {
-  const { basis, history, conversion, dividendPercent } = props
+  const { basis, history, conversion, dividendPercent, ownCurrency } = props
   const sentences = [
     t('withdrawal.basisLine', {
       name: basis.name,
@@ -41,12 +52,18 @@ const basisLine = computed(() => {
     }),
   ]
   if (conversion) {
-    const { currency, priceSpan } = conversion
+    const { currency, priceSpan, substituteCurrency } = conversion
     sentences.push(t('withdrawal.conversionNote', { currency, base: props.baseCurrency }))
     if (priceSpan) {
       const from = shortDate(priceSpan.from)
       sentences.push(t('withdrawal.conversionShortened', { from, to: shortDate(priceSpan.to) }))
     }
+    if (substituteCurrency) {
+      sentences.push(t('withdrawal.beforeEuro', { currency: predecessorName(substituteCurrency) }))
+    }
+  }
+  if (ownCurrency) {
+    sentences.push(t('withdrawal.ownCurrencyNote', { currency: ownCurrency }))
   }
   if (dividendPercent > 0) {
     sentences.push(t('withdrawal.dividendNote', { percent: percent(dividendPercent) }))
@@ -71,20 +88,6 @@ const basisLine = computed(() => {
   </NAlert>
   <NAlert v-if="!history.solid" type="warning" :bordered="false">
     {{ t('withdrawal.shortHistory', { solid: SOLID_HISTORY_YEARS }) }}
-  </NAlert>
-  <NAlert
-    v-if="conversion?.substitute"
-    class="withdrawal__substitute"
-    type="info"
-    :bordered="false"
-  >
-    {{
-      t('withdrawal.substituteNote', {
-        until: shortDate(conversion.substitute.until),
-        substitute: conversion.substitute.currency,
-      })
-    }}
-    <template v-if="baseCurrency === 'EUR'">{{ t('withdrawal.substituteOthers') }}</template>
   </NAlert>
   <NAlert v-if="unconverted" class="withdrawal__unconverted" type="info" :bordered="false">
     {{

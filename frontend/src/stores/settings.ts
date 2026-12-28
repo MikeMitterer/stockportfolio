@@ -117,6 +117,7 @@ export function defaultWithdrawal(): WithdrawalSettings {
     basis: null,
     indexBasis: null,
     dividendPercent: null,
+    convertBasis: true,
     baseAmount: null,
     preferredStrategy: null,
     infoLinks: { fixed: null, dynamic: null },
@@ -290,6 +291,7 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
     basis: readInstrumentRef(entry.basis),
     indexBasis: readInstrumentRef(entry.indexBasis),
     dividendPercent: numberWithin(entry.dividendPercent, 0, 10),
+    convertBasis: typeof entry.convertBasis === 'boolean' ? entry.convertBasis : base.convertBasis,
     baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
     preferredStrategy: STRATEGY_KEYS.find((key) => key === entry.preferredStrategy) ?? null,
     infoLinks: {

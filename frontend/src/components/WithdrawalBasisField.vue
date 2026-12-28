@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
  * Wahl der Renditebasis (T-177, T-189): ein Index, solange StockInfo einen
- * führt, sonst ein Wertpapier. Zum Index gehört der Dividendenzuschlag.
+ * führt, sonst ein Wertpapier. Zum Index gehört der Dividendenzuschlag, zu einer Basis
+ * in fremder Währung der Schalter für die Umrechnung (T-209).
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NSelect, NText } from 'naive-ui'
 import SliderField from '@/components/SliderField.vue'
+import SwitchField from '@/components/SwitchField.vue'
 import type { BasisOption } from '@/composables/useWithdrawalBasis'
 import { percent } from '@/domain/formatters'
 
@@ -19,11 +21,16 @@ const props = defineProps<{
   error: string | null
   dividendPercent: number
   suggestedDividend: number
+  /** Währung der Basis, wenn sie von der Depotwährung abweicht. */
+  foreignCurrency: string | null
+  baseCurrency: string
+  converts: boolean
 }>()
 
 const emit = defineEmits<{
   (event: 'choose', value: string | null): void
   (event: 'dividend', percent: number | null): void
+  (event: 'convert', enabled: boolean): void
 }>()
 
 const { t } = useI18n()
@@ -68,6 +75,20 @@ const choices = computed(() => {
       {{ usesIndex ? t('withdrawal.basisHintIndex') : t('withdrawal.basisHint') }}
     </span>
   </label>
+
+  <SwitchField
+    v-if="foreignCurrency"
+    class="withdrawal__convert"
+    :label="t('withdrawal.convertBasis', { base: baseCurrency })"
+    :hint="
+      t(converts ? 'withdrawal.convertBasisOn' : 'withdrawal.convertBasisOff', {
+        currency: foreignCurrency,
+        base: baseCurrency,
+      })
+    "
+    :model-value="converts"
+    @update:model-value="emit('convert', $event)"
+  />
 
   <div v-if="usesIndex" class="withdrawal__dividend">
     <SliderField

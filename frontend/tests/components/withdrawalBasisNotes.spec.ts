@@ -1,14 +1,14 @@
-/** Hinweis auf die D-Mark in der umgerechneten Renditebasis (T-201). */
+/** Sätze zur Währung in der Datenbasis der Simulation (T-201, T-209). */
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import WithdrawalBasisNotes from '@/components/WithdrawalBasisNotes.vue'
 import { i18n, type AppLocale } from '@/i18n'
 
-function substituteNote(locale: AppLocale, currency: string, baseCurrency: string): string {
+function basisLine(locale: AppLocale, converts: boolean): string {
   i18n.global.locale.value = locale
   const notes = mount(WithdrawalBasisNotes, {
     props: {
-      basis: { isin: null, symbol: 'INDEX', name: 'Index', currency },
+      basis: { isin: null, symbol: 'INDEX', name: 'Index', currency: 'USD' },
       history: {
         annualReturns: [],
         from: '1990-01-31',
@@ -19,31 +19,30 @@ function substituteNote(locale: AppLocale, currency: string, baseCurrency: strin
       },
       dividendPercent: 0,
       outdatedSince: null,
-      conversion: {
-        currency,
-        substitute: { currency: 'DEM', until: '1998-12-30' },
-        priceSpan: null,
-      },
+      ownCurrency: converts ? null : 'USD',
+      conversion: converts ? { currency: 'USD', substituteCurrency: 'DEM', priceSpan: null } : null,
       unconverted: null,
-      baseCurrency,
+      baseCurrency: 'EUR',
     },
     global: { plugins: [i18n] },
   })
-  return notes.get('.withdrawal__substitute').text()
+  // Beides ist gewollt und keine Warnung.
+  expect(notes.find('.n-alert').exists()).toBe(false)
+  return notes.get('.withdrawal__basis-line').text()
 }
 
-describe('Hinweis auf die Ersatzwährung', () => {
+describe('Währung der Renditebasis', () => {
   it.each<[AppLocale, string, string]>([
-    ['de', 'DEM für den Euro', 'anderen Euroländern'],
-    ['en', 'DEM stands in for the euro', 'other euro countries'],
-  ])('nennt auf %s den Euro, auch wenn er die Währung der Basis ist', (locale, euro, others) => {
-    const euroPortfolio = substituteNote(locale, 'USD', 'EUR')
-    expect(euroPortfolio).toContain(euro)
-    expect(euroPortfolio).toContain(others)
+    ['de', 'D-Mark', 'Renditen in USD, ohne Wechselkurse'],
+    ['en', 'German mark', 'returns in USD, without exchange rates'],
+  ])('erklärt auf %s die Zeit vor dem Euro und die Wahl ohne Umrechnung', (locale, mark, own) => {
+    const converted = basisLine(locale, true)
+    expect(converted).toContain('1999')
+    expect(converted).toContain(mark)
+    expect(converted).not.toContain('DEM')
 
-    const dollarPortfolio = substituteNote(locale, 'EUR', 'USD')
-    expect(dollarPortfolio).toContain(euro)
-    expect(dollarPortfolio).not.toContain('USD')
-    expect(dollarPortfolio).not.toContain(others)
+    const unconverted = basisLine(locale, false)
+    expect(unconverted).toContain(own)
+    expect(unconverted).not.toContain('1999')
   })
 })
