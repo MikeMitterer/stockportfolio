@@ -8,6 +8,7 @@
 // geprüft (Position, Backup, Basiswährung, Depot, Links zurücksetzen, Konto
 // deaktivieren, lokaler Altbestand). Überschreibt ein Backup außer dem aktiven
 // auch ein weiteres Depot, müssen beide genannt sein. Ein einzelner Link geht ohne Rückfrage.
+// Eine Linkadresse ohne http oder https nennt der Editor an ihrer Zeile (T-197).
 // Endet bei jeder Abweichung mit Exit-Code 1.
 //
 // Voraussetzung ist der Teststack mit synthetischen Konten:
@@ -196,6 +197,23 @@ try {
     (await links.count()) === linkCount - 1 && !(await confirmButton.isVisible()),
     `${await links.count()} von ${linkCount} Links`,
   )
+  const rejected = page.locator('.linkeditor__rejected')
+  const rejectedBefore = await rejected.count()
+  await links.first().locator('.linkeditor__field--url input').fill('javascript:alert(1)')
+  await rejected.first().waitFor({ timeout: 5000 }).catch(() => {})
+  check(
+    'Link · Adresse ohne http oder https gemeldet',
+    rejectedBefore === 0 && (await rejected.count()) === 1 && (await links.first().locator('.linkeditor__rejected').isVisible()),
+    `${rejectedBefore} Hinweise davor, ${await rejected.count()} danach`,
+  )
+  if (imageDir) {
+    await page.screenshot({ path: join(imageDir, 'Linkadresse.png') })
+    const desktop = page.viewportSize()
+    await page.setViewportSize({ width: 390, height: 900 })
+    await links.first().scrollIntoViewIfNeeded()
+    await page.screenshot({ path: join(imageDir, 'Linkadresse mobil.png') })
+    await page.setViewportSize(desktop)
+  }
   await page.getByRole('button', { name: 'Auf Vorgaben zurücksetzen' }).click()
   await checkDialog('Links', { title: 'Links zurücksetzen?', action: 'Zurücksetzen', danger: true })
   await confirm()

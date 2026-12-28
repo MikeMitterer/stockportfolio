@@ -154,6 +154,25 @@ describe('resolveLinks', () => {
     expect(links).toHaveLength(0)
   })
 
+  // Vorlagen aus einem Backup kommen ungeprüft hier an (T-197).
+  it('verlinkt nur Webadressen, auch wenn erst das Symbol das Schema einsetzt', () => {
+    const urlOf = (urlTemplate: string, symbol = 'AAA.DE') =>
+      resolveLinks(makePosition({ symbol }), [makeLink({ urlTemplate })])[0]?.url
+    for (const template of [
+      'javascript:alert(1)//{isin}',
+      ' JavaScript:alert("https://{isin}")',
+      'data:text/html,{symbol}',
+      'example.test/{isin}',
+      '//example.test/{isin}',
+    ]) {
+      expect(urlOf(template), template).toBeUndefined()
+    }
+    expect(urlOf('{symbol}', 'javascript:alert(1)')).toBeUndefined()
+    expect(urlOf('http://{symbol}.example.test/{isin}?s={symbol}', 'BTC')).toBe(
+      'http://BTC.example.test/IE0000000001?s=BTC',
+    )
+  })
+
   it('liefert für Cash gar nichts', () => {
     const cash = makePosition({ group: 'cash', kind: null, isin: null, symbol: 'CASH' })
     expect(resolveLinks(cash, allLinks)).toHaveLength(0)

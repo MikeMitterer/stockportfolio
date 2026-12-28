@@ -494,6 +494,9 @@ Fondsporträt. Ein Link lässt sich auf Gattungen und unabhängig davon auf
 Depotgruppen beschränken, auch auf `Cash`. Eine leere Auswahl bedeutet
 „alle“; sind beide Filter gesetzt, muss eine Position beide erfüllen. Links,
 die eine ISIN brauchen, stehen bei Positionen ohne ISIN nicht zur Verfügung.
+Die Adresse muss vollständig sein, mit `https://` oder `http://` am Anfang;
+sonst erscheint kein Link, und der Editor sagt es unter der Zeile. Das gilt auch
+für Links aus einem Backup.
 **Löschen** entfernt einen Link sofort, ohne Rückfrage; soll er nur
 vorübergehend verschwinden, schaltest du ihn aus.
 

@@ -819,6 +819,8 @@ export const de = {
     labelPlaceholder: 'Bezeichnung',
     url: 'Adresse',
     urlPlaceholder: "https://…/{'{isin}'}",
+    addressRejected:
+      'Erscheint nicht als Link: Die Adresse muss vollständig sein, mit https:// oder http:// am Anfang.',
     appliesTo: 'Gilt für',
     appliesToKind: 'Asset-Typ',
     appliesToGroup: 'Depotgruppe',

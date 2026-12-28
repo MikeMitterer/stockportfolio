@@ -6,6 +6,7 @@ import { UxConfirmDialog } from '@mmit/ux-foundation'
 import type { AssetGroup, ExternalLink, InstrumentKind } from '@/types/portfolio'
 import type { InstrumentTypeCatalog } from '@/types/instrumentTypes'
 import { ASSET_GROUPS } from '@/types/portfolio'
+import { isWebTemplate } from '@/domain/links'
 
 const { t } = useI18n()
 
@@ -114,6 +115,7 @@ function add(): void {
           <span>{{ t('links.url') }}</span>
           <NInput
             :value="link.urlTemplate"
+            :status="isWebTemplate(link.urlTemplate) ? undefined : 'warning'"
             size="small"
             :placeholder="t('links.urlPlaceholder')"
             @update:value="(value: string) => patch(link.id, { urlTemplate: value })"
@@ -157,6 +159,9 @@ function add(): void {
             t('actions.delete')
           }}</NButton>
         </div>
+        <p v-if="!isWebTemplate(link.urlTemplate)" class="linkeditor__rejected" role="status">
+          {{ t('links.addressRejected') }}
+        </p>
       </div>
     </div>
 
@@ -279,6 +284,13 @@ function add(): void {
     gap: var(--space-2);
     grid-area: controls;
     padding-bottom: var(--space-1);
+  }
+
+  // Eigene Zeile unter dem Verweis, damit die Felder darüber bündig bleiben.
+  &__rejected {
+    grid-column: 1 / -1;
+    font-size: var(--font-xs);
+    @include muted(null);
   }
 
   &__actions {
