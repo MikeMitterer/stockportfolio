@@ -309,8 +309,8 @@ deine eigenen Einträge kannst du trotzdem ändern.
 
 ### Simulation
 
-Die Annahmen stehen rechts in einem eigenen Fenster, das für sich scrollt.
-Jede Änderung wirkt sofort auf das Ergebnis daneben. _Annahmen ausblenden_
+Die Parameter stehen rechts in einem eigenen Fenster, das für sich scrollt.
+Jede Änderung wirkt sofort auf das Ergebnis daneben. _Parameter ausblenden_
 gibt dem Ergebnis die volle Breite. Die Seite ist für Tablet und Desktop
 gedacht; am Telefon liegt das Fenster über dem Ergebnis und ist anfangs zu.
 Gerechnet wird ab deinem heutigen Alter bis zur Lebenserwartung, die
@@ -325,7 +325,7 @@ aus, mit der Tastatur über Eingabe- oder Leertaste. Der Browser merkt sich,
 was zu ist. Eine zugeklappte Gruppe rechnet weiter mit ihren Werten, und die
 Datenbasis mit ihren Hinweisen steht immer da.
 
-**Annahmen:**
+**Parameter:**
 
 - **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
   eigenen Betrag eintragen; _Depotwert übernehmen_ stellt den Vorschlag

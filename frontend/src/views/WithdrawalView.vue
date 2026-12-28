@@ -4,7 +4,7 @@
  * Entnahme?
  *
  * Zwei Bereiche (T-188): „Dieses Jahr“ nennt den möglichen Betrag und führt
- * den Entnahmeplan, „Simulation“ simuliert. Dort stehen die Annahmen in
+ * den Entnahmeplan, „Simulation“ simuliert. Dort stehen die Parameter in
  * einem nicht modalen Fenster rechts, damit jede Änderung sofort am Ergebnis
  * zu sehen ist. Gerechnet wird in den View-Models; hier wird nur angezeigt und
  * eingegeben.
@@ -192,10 +192,10 @@ const courseSeries = computed<CourseSeries[]>(() =>
         <NButton
           secondary
           :aria-expanded="panelOpen"
-          aria-controls="withdrawal-assumptions"
+          aria-controls="withdrawal-parameters"
           @click="panelOpen = !panelOpen"
         >
-          {{ panelOpen ? t('withdrawal.hideAssumptions') : t('withdrawal.showAssumptions') }}
+          {{ panelOpen ? t('withdrawal.hideParameters') : t('withdrawal.showParameters') }}
         </NButton>
       </div>
 
@@ -299,9 +299,9 @@ const courseSeries = computed<CourseSeries[]>(() =>
 
       <SidePanel
         v-if="panelOpen"
-        id="withdrawal-assumptions"
-        class="withdrawal__assumptions"
-        :title="t('withdrawal.assumptionsHeading')"
+        id="withdrawal-parameters"
+        class="withdrawal__parameters"
+        :title="t('withdrawal.parametersHeading')"
         @close="panelOpen = false"
       >
         <div class="withdrawal__fields">

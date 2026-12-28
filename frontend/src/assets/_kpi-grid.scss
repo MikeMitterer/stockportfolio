@@ -19,7 +19,7 @@
 
 /*
  * Dasselbe Raster nach der Breite des Behälters statt des Fensters: Neben dem
- * Fenster der Annahmen bleibt weniger Platz, als die Bildschirmbreite
+ * Fenster „Parameter“ bleibt weniger Platz, als die Bildschirmbreite
  * verspricht (T-188). Die Karten darin stehen auf `plain`. Der Behälter braucht `container-type: inline-size`.
  */
 @mixin kpi-grid-contained {

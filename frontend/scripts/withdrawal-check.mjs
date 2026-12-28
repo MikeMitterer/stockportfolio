@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -30,7 +30,7 @@
 //      und verschiedene Entnahmen, kennzeichnet die Jahre an der Untergrenze
 //      und erklärt sie als Text, zeigt Depotwert und tatsächliche Quote
 //      (Tastatur, Tooltip und Text), die Schwankung der Basis steht dabei, und
-//      das nicht modale Fenster der Annahmen steht neben dem Ergebnis,
+//      das nicht modale Fenster „Parameter“ steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
 //      „Neu auslosen“ ändert Verlauf, Kennzahlen und Bänder, eine Quote danach
 //      nur die Entnahme; nach dem Neuladen steht die erste Auslosung da.
@@ -61,9 +61,9 @@
 //      Die Datenbasis nennt den kürzeren Zeitraum ab 1995 und die D-Mark als
 //      Ersatz. Ohne Wechselkurse ändern sich die Renditen, und der Hinweis auf
 //      fehlende Wechselkursbewegungen erscheint.
-//  11. Tablet hoch und quer: Annahmen neben dem Ergebnis, Eingaben wirken.
+//  11. Tablet hoch und quer: Parameter neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
-//      Annahmen zu; auch in der englischen Oberfläche. Antippen zeigt im
+//      Fenster „Parameter“ zu; auch in der englischen Oberfläche. Antippen zeigt im
 //      einzelnen Verlauf das Jahr unter dem Finger, und es bleibt stehen.
 //  12. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
@@ -201,9 +201,9 @@ try {
     await page.waitForTimeout(500)
   }
 
-  /** Das Fenster verdeckt weder Ergebnis noch Kopfzeile, und jede Annahme ist erreichbar. */
+  /** Das Fenster verdeckt weder Ergebnis noch Kopfzeile, und jeder Parameter ist erreichbar. */
   async function expectBeside(label, where) {
-    const panel = await page.locator('.withdrawal__assumptions').boundingBox()
+    const panel = await page.locator('.withdrawal__parameters').boundingBox()
     const beside = await result.boundingBox()
     if (beside.x + beside.width > panel.x) fail(label, `${where}: Fenster verdeckt das Ergebnis`)
     const topbar = await page.locator('.ux-topbar').boundingBox()
@@ -587,8 +587,10 @@ try {
     // Das Fenster steht rechts neben dem Ergebnis, bleibt beim Scrollen da und
     // gibt den Platz frei, wenn es geschlossen wird.
     await expectBeside(courseLabel, '1440 px')
-    const panel = page.locator('.withdrawal__assumptions')
+    const panel = page.locator('.withdrawal__parameters')
     const before = await result.boundingBox()
+    await panel.getByText('Parameter', { exact: true }).waitFor({ timeout: 5000 })
+    await page.getByRole('button', { name: 'Parameter ausblenden' }).waitFor({ timeout: 5000 })
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await page.waitForTimeout(300)
     if ((await panel.boundingBox()).y > 100) fail(courseLabel, 'Fenster scrollt mit der Seite weg')
@@ -597,7 +599,7 @@ try {
     if (await panel.count()) fail(courseLabel, 'Fenster schließt nicht')
     if ((await result.boundingBox()).width <= before.width)
       fail(courseLabel, 'Ergebnis nutzt den frei gewordenen Platz nicht')
-    await page.getByRole('button', { name: 'Annahmen anzeigen' }).click()
+    await page.getByRole('button', { name: 'Parameter anzeigen' }).click()
     await panel.waitFor({ timeout: 5000 })
     if (imageDir)
       await page
@@ -609,7 +611,7 @@ try {
     fail(courseLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
-  // Durchläufe neu auslosen (T-205).
+  // Durchläufe neu auslosen (T-205, T-207).
   const redrawLabel = 'Neu auslosen'
   try {
     const drawing = async () => {
@@ -1205,7 +1207,7 @@ try {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     if (overflow > 0) fail(mobileLabel, `${overflow} px waagrechtes Scrollen`)
-    if (await page.locator('.withdrawal__assumptions').count())
+    if (await page.locator('.withdrawal__parameters').count())
       fail(mobileLabel, 'Fenster verdeckt das Ergebnis schon beim Öffnen')
     if (imageDir)
       await page
@@ -1264,8 +1266,13 @@ try {
     }
     // Klappköpfe sind mit dem Finger auch am Rand zu treffen (T-203).
     const heads = english.page.locator('.withdrawal__outcome .section__toggle')
-    await english.page.locator('[aria-controls="withdrawal-assumptions"]').tap()
-    const groupHeads = english.page.locator('.withdrawal__assumptions .section__toggle')
+    await english.page.getByRole('button', { name: 'Show parameters' }).tap()
+    await english.page.getByRole('button', { name: 'Hide parameters' }).waitFor({ timeout: 5000 })
+    await english.page
+      .locator('.withdrawal__parameters')
+      .getByText('Parameters', { exact: true })
+      .waitFor({ timeout: 5000 })
+    const groupHeads = english.page.locator('.withdrawal__parameters .section__toggle')
     for (const [locator, content] of [
       [groupHeads, '.withdrawal__base'],
       [heads, '.withdrawal-kpis'],
@@ -1298,7 +1305,7 @@ try {
           path: resolve(imageDir, `withdrawal-heads-${content.slice(1)}.png`),
         })
       if (locator === groupHeads)
-        await english.page.locator('.withdrawal__assumptions').getByText('Close').tap()
+        await english.page.locator('.withdrawal__parameters').getByText('Close').tap()
     }
     await english.context.close()
     if (passed(mobileLabel))
