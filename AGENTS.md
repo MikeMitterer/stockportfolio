@@ -373,7 +373,8 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   und EN; braucht einen frischen Stack ohne `--demo-accounts`) und
   `reference-index-check.mjs` (T-143: Referenzindex im Gesamtwert-Diagramm;
   Abweisung, Fremdwährungshinweis, normierte Linie je Zeitraum, Entfernen; dazu
-  „Echt“ gesperrt und mit mehreren Tageswerten, T-171) und
+  „Echt“ gesperrt und mit mehreren Tageswerten, T-171; ein Index kommt weder
+  über die Auswahl noch über ein Backup in den Bestand, T-191) und
   `own-password-check.mjs` (T-94: eigener Kennwortwechsel des Admins in der
   Benutzerverwaltung samt Abweisungen in DE und EN; normale Konten ohne
   eigenen Wechsel) und `status-label-check.mjs` (T-161: eigene Wörter im

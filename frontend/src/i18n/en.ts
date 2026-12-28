@@ -374,6 +374,7 @@ export const en: MessageSchema = {
     staleQuote: 'An outdated quote is being used.',
     invalidResponse:
       'Invalid StockInfo response: field "{field}" is missing or invalid. The quote was not accepted.',
+    indexNotHoldable: '“{name}” is an index and cannot be held in a portfolio.',
     unsupportedIdentity:
       'StockInfo returned an unsupported identity: "{kind}". The quote was not accepted.',
     stockinfo: {
@@ -638,6 +639,8 @@ export const en: MessageSchema = {
     unknown: 'unknown',
     replaceWarning:
       'The current portfolio with {positions} and all settings will be replaced. This cannot be undone — if in doubt, download your own backup first.',
+    indexDropped:
+      'Not restored: {names}. An index is a benchmark and cannot be held in a portfolio.',
     replaceNow: 'Replace now',
     replaceTitle: 'Replace the current portfolio?',
     replaceText:
@@ -740,6 +743,7 @@ export const en: MessageSchema = {
     kindFund: 'Fund',
     kindBond: 'Bond',
     kindCrypto: 'Crypto',
+    kindIndex: 'Index',
     isin: 'ISIN',
     quoteAge: 'Price age',
     details: 'Details',

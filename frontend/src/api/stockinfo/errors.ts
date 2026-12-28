@@ -50,6 +50,8 @@ export class ApiError extends Error {
  */
 export function describeFailure(cause: unknown): string {
   if (cause instanceof ApiError) {
+    // Eine angekommene, aber abgelehnte Antwort (200) ist kein HTTP-Fehler.
+    if (cause.status === 200) return cause.detail
     if (!cause.isNetworkError) return `${cause.detail} (HTTP ${cause.status})`
     return `${cause.detail} — keine Antwort von ${cause.url}`
   }

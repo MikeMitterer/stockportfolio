@@ -13,6 +13,7 @@ import { consola } from 'consola'
 import { translate } from '@/i18n'
 import { ApiError, describeFailure } from '@/api/stockinfo/errors'
 import { cacheKeyOf } from '@/api/stockinfo/mappers'
+import { isIndex } from '@/domain/indexInstrument'
 import { createAllowlistRepository } from '@/data/repository'
 import { usePortfolioStore } from '@/stores/portfolio'
 import type { StockInfoClient } from '@/api/stockinfo/client'
@@ -51,9 +52,9 @@ export const useInstrumentsStore = defineStore('instruments', () => {
     return allowlist.value.get(keyOf(instrument)) ?? true
   }
 
-  /** Alle für die Auswahl freigegebenen Instrumente. */
+  /** Alle für die Auswahl freigegebenen Instrumente; ein Index gehört nie dazu. */
   const allowedInstruments = computed<InstrumentSummary[]>(() =>
-    instruments.value.filter((instrument) => isAllowed(instrument)),
+    instruments.value.filter((instrument) => !isIndex(instrument) && isAllowed(instrument)),
   )
 
   /** Lädt Katalog und Whitelist. */

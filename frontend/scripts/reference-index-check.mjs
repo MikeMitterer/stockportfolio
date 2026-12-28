@@ -23,7 +23,11 @@
 //   7. „Echt“ ist mit einem Tageswert gesperrt und erklärt das am Telefon auf
 //      einen Tipp; mit mehreren (dem Browser
 //      untergeschoben) zeigt es nur die gemessene Linie.
-//   8. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
+//   8. Ein echter Index (dem Browser in StockInfos Papierliste untergeschoben,
+//      T-191) steht auf der Assets-Seite ohne Schalter „In Auswahl“, fehlt beim
+//      Hinzufügen einer Position und wird beim Einspielen eines Backups
+//      weggelassen und genannt. Der Server bekommt das Backup nicht.
+//   9. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -32,6 +36,7 @@
 //
 // Ohne Bildordner entstehen keine Bilder. Deutsche Oberfläche; der Browser
 // läuft sichtbar auf dem Hauptmonitor, links bleiben 100 px frei.
+import { Buffer } from 'node:buffer'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -39,6 +44,7 @@ import { testStackOrigin } from './teststack/address.mjs'
 import { readCanvasTexts, readChartLines, recordCanvasTexts } from './teststack/chart.mjs'
 
 const origin = testStackOrigin
+const backupPath = new URL('../tests/fixtures/browser/valid-portfolio.backup.json', import.meta.url)
 const chromePath =
   process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const viewport = { width: 1440, height: 1000 }
@@ -63,7 +69,7 @@ function passed(label) {
   return !failures.some((failure) => failure.startsWith(`${label}:`))
 }
 
-/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 8). */
+/** Anfragen an andere Herkünfte als StockPortfolio (Schritt 9). */
 const foreignRequests = new Set()
 
 const browser = await chromium.launch({
@@ -352,13 +358,89 @@ try {
   } catch (error) {
     fail(measuredLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
+
+  // 8 · Ein Index bleibt aus dem Bestand.
+  const holdingLabel = 'Index kein Bestand'
+  try {
+    await page.unrouteAll({ behavior: 'wait' })
+    const symbol = '^990100-USD-STRD'
+    const name = 'MSCI World Index'
+    await page.route('**/api/stockinfo/instruments', async (route) => {
+      const response = await route.fetch()
+      const papers = await response.json()
+      const index = {
+        ...papers[0],
+        listing_id: 'index-listing',
+        identity: { kind: 'index', index_symbol: symbol },
+        symbol,
+        name,
+        type: 'index',
+      }
+      return route.fulfill({ response, json: [index, ...papers] })
+    })
+    await page.goto(`${origin}/#/assets`)
+    await page.reload()
+    const row = page.locator('.instruments .n-data-table-tr', { hasText: name })
+    await row.waitFor({ timeout: 20000 })
+    const listed = page.locator('.instruments .n-data-table-tbody .n-data-table-tr')
+    if ((await listed.count()) < 2) fail(holdingLabel, 'übrige Papiere fehlen in der Liste')
+    if (await row.locator('[role="switch"]').count())
+      fail(holdingLabel, 'Schalter „In Auswahl“ am Index')
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'index-assets.png') })
+
+    await page.goto(`${origin}/#/`)
+    await page.getByRole('button', { name: 'Position hinzufügen' }).first().click()
+    const dialog = page.locator('.addpos__card')
+    await dialog.locator('.n-base-selection').first().click()
+    const options = page.locator('.n-base-select-option')
+    await options.first().waitFor({ timeout: 20000 })
+    await page.keyboard.type('MSCI World')
+    await page.waitForTimeout(300)
+    if (await options.filter({ hasText: name }).count())
+      fail(holdingLabel, 'Index steht beim Hinzufügen zur Auswahl')
+
+    const file = JSON.parse(readFileSync(backupPath, 'utf8'))
+    const paper = file.portfolio.positions.find((entry) => entry.group !== 'cash')
+    file.portfolio.positions.push({
+      ...paper,
+      id: 'index',
+      isin: null,
+      symbol,
+      displayName: name,
+    })
+    let restored = null
+    await page.route('**/api/data/restore', (route) => {
+      restored = route.request().postDataJSON()
+      return route.abort()
+    })
+    await page.goto(`${origin}/#/settings?tab=backup`)
+    await page.reload()
+    await page.locator('.backup input[type="file"]').setInputFiles({
+      name: 'index.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(file)),
+    })
+    await page.getByText(`Nicht übernommen: ${name}.`).waitFor({ timeout: 20000 })
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'index-backup.png') })
+    await page.getByRole('button', { name: 'Jetzt ersetzen' }).click()
+    await page.locator('.ux-confirm__confirm').click()
+    await page.waitForTimeout(1500)
+    const symbols = restored?.portfolio.positions.map((entry) => entry.symbol) ?? []
+    if (symbols.length !== file.portfolio.positions.length - 1 || symbols.includes(symbol))
+      fail(holdingLabel, `gesendete Positionen: ${symbols.join(', ') || 'keine'}`)
+    await page.unrouteAll({ behavior: 'wait' })
+    if (passed(holdingLabel))
+      console.log(`OK  ${holdingLabel}: Assets, Auswahl und Backup ohne Index im Bestand`)
+  } catch (error) {
+    fail(holdingLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
 } catch (error) {
   fail('Ablauf', String(error.message).split('\n')[0])
 } finally {
   await browser.close()
 }
 
-// 8 · Nur Anfragen an StockPortfolio.
+// 9 · Nur Anfragen an StockPortfolio.
 const requestLabel = 'Anfragen des Browsers'
 for (const entry of foreignRequests) fail(requestLabel, `nicht an StockPortfolio: ${entry}`)
 if (passed(requestLabel)) console.log(`OK  ${requestLabel}: nur ${origin}`)
