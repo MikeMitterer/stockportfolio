@@ -496,7 +496,7 @@ try {
     await reset.click()
     await page.waitForTimeout(300)
     const limits = [await ceiling.inputValue(), await floor.inputValue()]
-    if (Number(limits[0]) !== 5 || Number(limits[1]) !== 2.5)
+    if (limits[0] !== '5,0' || limits[1] !== '2,5')
       fail(compareLabel, `Vorgaben nach Wiederherstellen: ${limits.join(' / ')}`)
     if (await reset.isVisible()) fail(compareLabel, 'Knopf bleibt trotz Vorgaben stehen')
     if ((await figures('dynamic')) !== byDefault)
@@ -1049,6 +1049,10 @@ try {
     const own = await page.locator('.plan__own-rules').boundingBox()
     if (own.x < card.x + card.width || Math.abs(own.y - card.y) > 1)
       fail(planLabel, 'Werte des Plans stehen nicht rechts oben')
+    // Auf Deutsch getippt: Das Komma zählt als Dezimalzeichen.
+    await fillNumber(planRate, '5,5')
+    if ((await planRate.inputValue()) !== '5,5')
+      fail(planLabel, `Quote mit Komma: „${await planRate.inputValue()}“`)
     await fillNumber(planRate, '5')
     await expectAmounts('Quote des Plans', '25.500', '10.710')
     await page.waitForTimeout(400)
