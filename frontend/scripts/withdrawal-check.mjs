@@ -12,7 +12,7 @@
 //      nach dem Neuladen und in einem zweiten, frisch angemeldeten Browser
 //      noch da.
 //   4. Der Basisbetrag schlägt den Depotwert vor; ein überschriebener Betrag
-//      gilt (erste Entnahme 4 % davon), „Depotwert übernehmen“ stellt den
+//      gilt (erste Entnahme 4 % davon), das Symbol „Depotwert übernehmen“ stellt den
 //      Vorschlag wieder her.
 //   5. Ohne Renditebasis bittet die Seite um eine Wahl; mit der Langreihe
 //      erscheinen Kennzahlen, Datenbasis und beide Banddiagramme, ohne Warnung
@@ -62,8 +62,8 @@
 //      Ersatz. Ohne Wechselkurse ändern sich die Renditen, und der Hinweis auf
 //      fehlende Wechselkursbewegungen erscheint.
 //  11. Tablet hoch und quer: Parameter neben dem Ergebnis, Eingaben wirken.
-//      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster der
-//      Fenster „Parameter“ zu; auch in der englischen Oberfläche. Antippen zeigt im
+//      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster
+//      „Parameter“ zu; auch in der englischen Oberfläche. Antippen zeigt im
 //      einzelnen Verlauf das Jahr unter dem Finger, und es bleibt stehen.
 //  12. Der Browser fragt während des ganzen Laufs nur StockPortfolio an.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
@@ -396,8 +396,26 @@ try {
     if (!first.includes('20.000')) fail(baseLabel, `erste Entnahme „${first}“ statt 20.000`)
     if (imageDir)
       await page.locator('.withdrawal').screenshot({ path: resolve(imageDir, 'withdrawal.png') })
-    await restore.click()
+    // Das Symbol steht rechts neben der Beschriftung und nennt sich im Tooltip.
+    const caption = await base.locator('.settings__label').boundingBox()
+    const icon = await restore.boundingBox()
+    const middle = icon.y + icon.height / 2
+    if (
+      icon.x < caption.x + caption.width ||
+      middle < caption.y ||
+      middle > caption.y + caption.height
+    )
+      fail(baseLabel, 'Symbol steht nicht rechts neben der Beschriftung')
+    if ((await restore.innerText()).trim()) fail(baseLabel, 'Knopf zeigt Text statt Symbol')
+    if ((await restore.getAttribute('title')) !== 'Depotwert übernehmen')
+      fail(baseLabel, 'Symbol ohne Tooltip')
+    const inputTop = (await base.locator('input').boundingBox()).y
+    if (imageDir) await base.screenshot({ path: resolve(imageDir, 'withdrawal-base.png') })
+    await restore.focus()
+    await page.keyboard.press('Enter')
     await page.waitForTimeout(300)
+    if (Math.abs((await base.locator('input').boundingBox()).y - inputTop) > 0.5)
+      fail(baseLabel, 'Feld springt, wenn das Symbol verschwindet')
     if (!(await base.innerText()).includes('Vorschlag: aktueller Depotwert'))
       fail(baseLabel, 'Vorschlag nicht wiederhergestellt')
     if ((await base.locator('input').inputValue()) !== suggested)

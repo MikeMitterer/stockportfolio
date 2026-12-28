@@ -12,7 +12,7 @@
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { NAlert, NButton, NCard, NInputNumber, NTab, NTabs } from 'naive-ui'
+import { NAlert, NButton, NCard, NIcon, NInputNumber, NTab, NTabs } from 'naive-ui'
 import SidePanel from '@/components/SidePanel.vue'
 import SliderField from '@/components/SliderField.vue'
 import WithdrawalBandChart, {
@@ -311,29 +311,45 @@ const courseSeries = computed<CourseSeries[]>(() =>
             :level="3"
           >
             <div class="settings__field withdrawal__base">
-              <span class="settings__label">{{ t('withdrawal.baseAmount') }}</span>
-              <!-- Umbrechend: Auf dem Telefon bliebe neben dem Knopf kaum Platz für den Betrag. -->
-              <div class="withdrawal__base-row">
-                <div class="withdrawal__base-input">
-                  <NInputNumber
-                    :value="simulation.baseAmount.value"
-                    :min="0"
-                    :step="1000"
-                    :precision="0"
-                    :aria-label="t('withdrawal.baseAmount')"
-                    @update:value="setBaseAmount"
-                  >
-                    <template #suffix>{{ baseCurrency }}</template>
-                  </NInputNumber>
-                </div>
+              <div class="withdrawal__base-head">
+                <span class="settings__label">{{ t('withdrawal.baseAmount') }}</span>
                 <NButton
                   v-if="simulation.baseOverridden.value"
-                  secondary
+                  size="small"
+                  quaternary
+                  circle
+                  :aria-label="t('withdrawal.useSuggestion')"
+                  :title="t('withdrawal.useSuggestion')"
                   @click="setBaseAmount(null)"
                 >
-                  {{ t('withdrawal.useSuggestion') }}
+                  <template #icon>
+                    <NIcon>
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M8 4 3 9l5 5" />
+                        <path d="M3 9h12a5.5 5.5 0 0 1 0 11h-4" />
+                      </svg>
+                    </NIcon>
+                  </template>
                 </NButton>
               </div>
+              <NInputNumber
+                :value="simulation.baseAmount.value"
+                :min="0"
+                :step="1000"
+                :precision="0"
+                :aria-label="t('withdrawal.baseAmount')"
+                @update:value="setBaseAmount"
+              >
+                <template #suffix>{{ baseCurrency }}</template>
+              </NInputNumber>
               <span class="settings__hint">
                 {{
                   simulation.baseOverridden.value
@@ -423,14 +439,11 @@ const courseSeries = computed<CourseSeries[]>(() =>
     margin-top: var(--space-2);
   }
 
-  &__base-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
+  /* Feste Höhe des kleinen Knopfs: Das Feld springt nicht, wenn er erscheint. */
+  &__base-head {
+    @include row(var(--space-2));
 
-  &__base-input {
-    flex: 1 1 12rem;
+    min-height: 1.75rem;
   }
 
   &__outcome {
