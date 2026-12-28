@@ -1,4 +1,4 @@
-// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107, T-184):
+// Prüft die Kopfzeile sichtbar im Browser (T-182, T-107, T-184, T-187):
 //   1. Für Admins und normale Konten überdeckt sich auf Deutsch und Englisch
 //      von 390 bis 1440 px nichts, und nichts ragt über den Rand — auch mit
 //      einem langen Kontonamen.
@@ -11,6 +11,9 @@
 //   5. Die Meldung „Kurse fehlen“ nennt bei 390 px auf Deutsch und Englisch
 //      einen gemeinsamen Grund einmal mit allen Kürzeln, einen abweichenden
 //      beim richtigen Kürzel, auch nach einem Einzel-Refresh (T-184).
+//   6. „Entnahme“ steht im Menü direkt vor „Assets“. Die Assets-Seite nennt
+//      StockInfo als Herkunft und verlinkt dessen Dashboard; kennt der Server
+//      keine Adresse, steht der Hinweis ohne Link da (T-187).
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -226,6 +229,53 @@ try {
       }
     }
     return measured.join(', ')
+  })
+
+  // 6 · Menüreihenfolge und Herkunft der Assets, mit und ohne Adresse.
+  const originTexts = {
+    de: ['Entnahme', 'Assets', 'Die Assets kommen aus StockInfo.'],
+    en: ['Withdrawal', 'Assets', 'Assets come from StockInfo.'],
+  }
+  for (const [locale, [withdrawal, assets, origin]] of Object.entries(originTexts)) {
+    await check(`Menü und Herkunft ${locale}`, async (label) => {
+      await reloadWith({ locale, theme: 'mangolila' })
+      const names = (await readParts(page)).map((part) => part.name)
+      const position = names.indexOf(withdrawal)
+      if (position < 0 || names[position + 1] !== assets)
+        fail(label, `Reihenfolge ist ${names.join(', ')}`)
+
+      await page.locator('.ux-topbar__nav').getByRole('link', { name: assets }).click()
+      const intro = page.locator('.instruments__intro')
+      await intro.waitFor({ timeout: 20000 })
+      const text = await intro.innerText()
+      if (!text.includes(origin)) fail(label, `Herkunft fehlt in „${text}“`)
+      const { dashboardUrl } = await page.evaluate(() =>
+        fetch('/api/stockinfo-target').then((response) => response.json()),
+      )
+      const link = intro.getByRole('link', { name: 'StockInfo' })
+      const href = (await link.count()) ? await link.getAttribute('href') : null
+      if (!dashboardUrl || href !== dashboardUrl)
+        fail(label, `Link führt zu ${href} statt ${dashboardUrl}`)
+      else if (
+        !(await link.evaluate((element) =>
+          window.getComputedStyle(element).textDecorationLine.includes('underline'),
+        ))
+      )
+        fail(label, 'Link ist nicht als Link erkennbar')
+      if (imageDir)
+        await page.screenshot({ path: resolve(imageDir, `assets-origin-${locale}.png`) })
+
+      await page.route('**/api/stockinfo-target', (route) => route.abort())
+      await reloadWith({ locale })
+      await intro.waitFor({ timeout: 20000 })
+      if (!(await intro.innerText()).includes(origin)) fail(label, 'ohne Adresse fehlt der Hinweis')
+      if (await intro.getByRole('link').count()) fail(label, 'ohne Adresse steht ein Link da')
+      await page.unroute('**/api/stockinfo-target')
+      return `${withdrawal} vor ${assets}, Link zu ${href}, ohne Adresse nur Text`
+    })
+  }
+  await page.evaluate(() => {
+    window.location.hash = '#/'
   })
 
   // 4 · Meldung und Kopfzeile. Fehlende Kurse lösen eine Meldung aus.

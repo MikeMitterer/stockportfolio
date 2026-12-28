@@ -34,7 +34,7 @@ function monthlySeries(closes: number[]): HistoryPoint[] {
   })
 }
 
-describe('Renditen aus der Kursgeschichte', () => {
+describe('Renditen aus der Kurshistorie', () => {
   it('nimmt je Monat den letzten Schlusskurs', () => {
     const points: HistoryPoint[] = [
       { date: '2020-01-31', close: 12 },
