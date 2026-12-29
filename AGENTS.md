@@ -422,7 +422,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   fremdes Skript und Einbetten gesperrt) auf.
 - **Neuer sichtbarer Ablauf:** Er wird als wiederverwendbarer Schritt in
   einem Skript unter `frontend/scripts/` ergänzt, mit geprüften Inhalten
-  statt nur einem Screenshot. Eine Gesamtprüfung aller Hauptwege wie in
+  statt nur einem Screenshot. Browserstart, Fensterlage, Ergebnisliste und
+  Exit-Code kommen dabei aus `frontend/scripts/teststack/check.mjs`; Schritte
+  zur Seite „Entnahme“ gehören in das passende Thema unter
+  `frontend/scripts/withdrawal/` (T-231). Eine Gesamtprüfung aller Hauptwege wie in
   StockInfo gibt es hier noch nicht; wächst die Zahl der Abläufe, wird sie
   als eigenes Ticket angelegt statt nebenbei gebaut.
 - **Fenster:** Sichtbare Läufe öffnen ihre Browserfenster auf dem

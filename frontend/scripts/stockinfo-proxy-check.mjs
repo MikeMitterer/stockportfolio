@@ -48,32 +48,32 @@
 // Die Konten-Datei hat die Form von demo-accounts.json; verwendet wird `admin`.
 // Deutsche Oberfläche; der Browser läuft sichtbar auf dem Hauptmonitor, links
 // bleiben 100 px frei.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
-import { testStackOrigin, testStackStockInfoUrl } from './teststack/address.mjs'
+import { testStackStockInfoUrl } from './teststack/address.mjs'
+import { prepareCheck } from './teststack/check.mjs'
 
-const origin = process.env.STOCKPORTFOLIO_ORIGIN ?? testStackOrigin
+const {
+  origin,
+  imageDir: imagePath,
+  check,
+  fail,
+  openWindow,
+  restoreBackup,
+  run,
+  signIn,
+} = prepareCheck({
+  usage:
+    'Aufruf: npm --prefix frontend run check:stockinfo-proxy -- <data_dir>/demo-accounts.json [Bilddatei der Ausfallmeldung] [--unreachable]',
+  origin: process.env.STOCKPORTFOLIO_ORIGIN,
+  watchRequests: true,
+})
 const stockInfoUrl = process.env.STOCKINFO_URL ?? testStackStockInfoUrl
-const chromePath =
-  process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const viewport = { width: 1440, height: 1000 }
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const backupPath = resolve(scriptDir, '../tests/fixtures/browser/stockinfo-routes.backup.json')
 const proxySource = resolve(scriptDir, '../../api/src/stockinfo/proxy.ts')
 const expectUnreachable = process.argv.includes('--unreachable')
-const [credentialsPath, imagePath] = process.argv
-  .slice(2)
-  .filter((argument) => !argument.startsWith('--'))
-if (!credentialsPath) {
-  console.error(
-    'Aufruf: npm --prefix frontend run check:stockinfo-proxy -- <data_dir>/demo-accounts.json [Bilddatei der Ausfallmeldung] [--unreachable]',
-  )
-  process.exit(2)
-}
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
 const proxyPrefix = `${origin}/api/stockinfo/`
 const targetUrl = `${origin}/api/stockinfo-target`
 
@@ -97,46 +97,16 @@ function allowedRoutes() {
   return routes
 }
 
-const failures = []
-function fail(label, message) {
-  failures.push(`${label}: ${message}`)
-}
-function passed(label) {
-  return !failures.some((failure) => failure.startsWith(`${label}:`))
-}
-/** Führt einen Prüfschritt aus; ein Ablauffehler ist ein Befund, kein Abbruch. */
-async function check(label, run) {
-  try {
-    const summary = await run()
-    if (passed(label)) console.log(`OK  ${label}: ${summary}`)
-  } catch (error) {
-    fail(label, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
-  }
-}
-
-/** Anfragen an andere Herkünfte als StockPortfolio. */
-const foreignRequests = new Set()
 /** Antworten der Weiterleitung: Methode, Pfad ohne Präfix und Abfrage, Status. */
 const proxyResponses = []
 /** Statuscodes von `GET /api/stockinfo-target`. */
 const targetStatuses = []
 
-let page
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run'],
-})
-try {
-  const context = await browser.newContext({ viewport, locale: 'de-AT' })
-  await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
-  page = await context.newPage()
-  page.on('request', (request) => {
-    const url = new URL(request.url())
-    if ((url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== origin) {
-      foreignRequests.add(`${request.method()} ${url.origin}${url.pathname}`)
-    }
-  })
+const success = expectUnreachable
+  ? 'StockInfo-Ausfall wird über den Server gemeldet.'
+  : 'StockInfo läuft über den eigenen Server; alle Routen geprüft.'
+await run(success, async () => {
+  const { page } = await openWindow()
   page.on('response', (response) => {
     if (response.url() === targetUrl) targetStatuses.push(response.status())
     if (!response.url().startsWith(proxyPrefix)) return
@@ -163,49 +133,11 @@ try {
     return (await outageToast.innerText()).replace(/\s+/g, ' ').trim()
   }
 
-  const session = await context.newCDPSession(page)
-  const { windowId } = await session.send('Browser.getWindowForTarget')
-  await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
-
-  // Anmelden; ein erzwungener Passwortwechsel wird erledigt.
-  await page.goto(origin)
-  await page.locator('form [role="checkbox"]').waitFor({ timeout: 20000 })
-  await page.locator('input[type="text"]').first().fill(credentials.admin.username)
-  await page.locator('input[type="password"]').first().fill(credentials.admin.password)
-  await page.locator('form [role="checkbox"]').click()
-  await page
-    .locator('form')
-    .first()
-    .evaluate((form) => form.requestSubmit())
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.dashboard__kpis, .dashboard__empty') ||
-      document.body.textContent?.includes('Passwort speichern'),
-    undefined,
-    { timeout: 20000 },
-  )
-  const changeButton = page.getByRole('button', { name: 'Passwort speichern' })
-  if (await changeButton.isVisible()) {
-    const nextPassword = `${credentials.admin.password}2`
-    await page.locator('input[type="password"]').first().fill(nextPassword)
-    await changeButton.click()
-    credentials.admin.password = nextPassword
-    writeFileSync(credentialsPath, JSON.stringify(credentials))
-  }
-  await page.locator('.dashboard__kpis, .dashboard__empty').first().waitFor({ timeout: 20000 })
+  await signIn(page)
 
   if (!expectUnreachable) {
     // Routen-Testdepot einspielen; das braucht StockInfo nicht.
-    await page.goto(`${origin}/#/settings?tab=backup`)
-    await page.locator('.backup input[type="file"]').setInputFiles(backupPath)
-    await page.getByRole('button', { name: 'Jetzt ersetzen' }).click()
-    await Promise.all([
-      page.waitForEvent('framenavigated', { timeout: 30000 }),
-      page.locator('.ux-confirm__confirm').click(),
-    ])
-    // Erst wenn die neu geladene App das eingespielte Depot nennt, ist das
-    // Neuladen durch; ein früherer Seitenwechsel ginge darin unter.
-    await page.waitForLoadState('load')
+    await restoreBackup(page, backupPath)
     await page.getByText('Routen-Testdepot').first().waitFor({ timeout: 20000 })
     await page.goto(`${origin}/#/`)
     await page.locator('.dashboard__kpis').waitFor({ timeout: 20000 })
@@ -213,11 +145,16 @@ try {
     // 1 · Kurse und Verlaufslinien in der Tabelle.
     await check('Verlauf in der Tabelle', async () => {
       await page.locator('td .badge__pill').first().waitFor({ timeout: 30000 })
-      await page.waitForLoadState('networkidle')
       const rows = page.locator('.n-data-table-tr').filter({ has: page.locator('.spark') })
       const count = await rows.count()
       if (count === 0) fail('Verlauf in der Tabelle', 'keine Zeile mit Verlaufsspalte')
-      const drawn = await rows.locator('.spark .spark__chart').count()
+      // Die Verläufe kommen nach den Kursen; bleibt einer aus, zählt der Befund darunter.
+      const charts = rows.locator('.spark .spark__chart')
+      await charts
+        .nth(count - 1)
+        .waitFor({ timeout: 20000 })
+        .catch(() => undefined)
+      const drawn = await charts.count()
       if (drawn !== count) fail('Verlauf in der Tabelle', `${drawn} von ${count} Linien gezeichnet`)
       return `${drawn} von ${count} Linien gezeichnet`
     })
@@ -411,7 +348,7 @@ try {
       for (const [path, status] of Object.entries(outside)) {
         if (status !== 404) fail('Abweisungen', `${path} → ${status} statt 404`)
       }
-      const anonymous = await browser.newContext()
+      const { context: anonymous } = await openWindow()
       const statuses = {}
       for (const path of ['/api/stockinfo/health', '/api/stockinfo-target']) {
         statuses[path] = (await anonymous.request.get(`${origin}${path}`)).status()
@@ -453,34 +390,4 @@ try {
       return 'Meldung bleibt stehen, führt zur Statusseite und geht mit deren Prüfung weg'
     })
   }
-} catch (error) {
-  fail('Ablauf', String(error.message).split('\n')[0])
-  const path = join(tmpdir(), `stockinfo-proxy-check${expectUnreachable ? '-unreachable' : ''}.png`)
-  if (
-    page &&
-    (await page.screenshot({ path }).then(
-      () => true,
-      () => false,
-    ))
-  ) {
-    console.error(`Bildschirmfoto: ${path}`)
-  }
-  console.error(error.stack?.split('\n').slice(0, 4).join('\n'))
-} finally {
-  await browser.close()
-}
-
-// Nur Anfragen an StockPortfolio — auch nach einem Abbruch ausgewertet.
-const requestLabel = 'Anfragen des Browsers'
-for (const entry of foreignRequests) fail(requestLabel, `nicht an StockPortfolio: ${entry}`)
-if (passed(requestLabel)) console.log(`OK  ${requestLabel}: nur ${origin}`)
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log(
-  expectUnreachable
-    ? 'StockInfo-Ausfall wird über den Server gemeldet.'
-    : 'StockInfo läuft über den eigenen Server; alle Routen geprüft.',
-)
+})

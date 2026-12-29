@@ -13,13 +13,12 @@
 //   npm --prefix frontend run check:setup-dialog
 //
 // Der Browser läuft sichtbar auf dem Hauptmonitor; links bleiben 100 px frei.
-import { chromium } from 'playwright-core'
-import { testStackOrigin } from './teststack/address.mjs'
+import { prepareCheck } from './teststack/check.mjs'
 
-const origin = testStackOrigin
-const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const viewport = { width: 1280, height: 900 }
-const dockSpace = 100
+const { origin, fail, openWindow, report, run } = prepareCheck({
+  viewport: { width: 1280, height: 900 },
+  needsAccounts: false,
+})
 
 /** Erwartete und ausgeschlossene Wortlaute im Hinweis am Einrichtungscode. */
 const expectations = {
@@ -44,33 +43,19 @@ const expectations = {
 }
 const forbidden = ['make dev-up', 'overmind', 'Ctrl-B']
 
-const failures = []
-
-function fail(label, message) {
-  failures.push(`${label}: ${message}`)
-}
-
 function verifyText(label, text, required) {
-  const before = failures.length
   for (const phrase of required) {
     if (!text.includes(phrase)) fail(label, `erwarteter Text fehlt: „${phrase}“`)
   }
   for (const phrase of forbidden) {
     if (text.includes(phrase)) fail(label, `ausgeschlossener Text gefunden: „${phrase}“`)
   }
-  if (failures.length === before) console.log(`OK  ${label}`)
+  report(label)
 }
 
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run', `--window-position=${dockSpace},0`, `--window-size=${viewport.width},${viewport.height + 100}`],
-})
-try {
+await run('Info-Fenster am Einrichtungscode geprüft.', async () => {
   for (const [locale, expected] of Object.entries(expectations)) {
-    const context = await browser.newContext({ viewport, locale: locale === 'de' ? 'de-AT' : 'en-US' })
-    await context.addInitScript((value) => localStorage.setItem('stockportfolio.locale', value), locale)
-    const page = await context.newPage()
+    const { context, page } = await openWindow({ language: locale })
     await page.goto(origin)
     try {
       await page.getByRole('heading', { name: expected.title }).waitFor({ timeout: 15000 })
@@ -89,12 +74,4 @@ try {
     await page.waitForTimeout(1500)
     await context.close()
   }
-} finally {
-  await browser.close()
-}
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log('Info-Fenster am Einrichtungscode geprüft.')
+})

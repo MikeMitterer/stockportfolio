@@ -28,31 +28,21 @@
 //
 // Ohne Bildordner entstehen keine Bilder. Deutsche Oberfläche; der Browser
 // läuft sichtbar auf dem Hauptmonitor, links bleiben 100 px frei.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
-import { testStackOrigin } from './teststack/address.mjs'
+import { prepareCheck } from './teststack/check.mjs'
 
-const origin = testStackOrigin
-const chromePath =
-  process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const { origin, capture, fail, openWindow, report, restoreBackup, run, signIn } = prepareCheck({
+  usage:
+    'Aufruf: npm --prefix frontend run check:status-labels -- <data_dir>/demo-accounts.json [Bildordner]',
+})
 const viewport = { width: 1440, height: 1000 }
 /** Mobile Breiten: übliches Telefon und die schmalste unterstützte. */
 const mobileWidths = [390, 320]
 /** Angabe der Statusleiste, die auf keinem Telefon in eine Zeile passt. */
 const longContext = 'Altersvorsorge der ganzen Familie samt Enkelkindern (EUR), 10 Positionen'
-const scriptDir = dirname(fileURLToPath(import.meta.url))
-const backupPath = resolve(scriptDir, '../tests/fixtures/browser/demo-details.backup.json')
-const credentialsPath = process.argv[2]
-const imageDir = process.argv[3] ? resolve(process.argv[3]) : undefined
-if (!credentialsPath) {
-  console.error(
-    'Aufruf: npm --prefix frontend run check:status-labels -- <data_dir>/demo-accounts.json [Bildordner]',
-  )
-  process.exit(2)
-}
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
+const backupPath = fileURLToPath(
+  new URL('../tests/fixtures/browser/demo-details.backup.json', import.meta.url),
+)
 
 /** Feld je Richtung und die Symbole, die hinter seinem Wort stehen dürfen. */
 const fields = [
@@ -74,26 +64,8 @@ const widestWords = ['价格低于目标建议买入', 'WWWWWWWWWW', 'Verkaufen'
 const mustReject = ['NACHKAUFEN', '价格低于目标建议买入', 'WWWWWWWWWW']
 const mustAccept = [...exampleWords, 'Verkaufen']
 
-const failures = []
-function fail(label, message) {
-  failures.push(`${label}: ${message}`)
-}
-function report(label) {
-  if (!failures.some((failure) => failure.startsWith(`${label}:`))) console.log(`OK  ${label}`)
-}
-
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run'],
-})
-try {
-  const context = await browser.newContext({ viewport, locale: 'de-AT' })
-  await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
-  const page = await context.newPage()
-  const session = await context.newCDPSession(page)
-  const { windowId } = await session.send('Browser.getWindowForTarget')
-  await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
+await run('Statusbadge und Statusleiste wie erwartet.', async () => {
+  const { page } = await openWindow()
 
   /** Öffnet die Übersicht und wartet auf die Badges der Tabelle. */
   async function openDashboard() {
@@ -233,12 +205,7 @@ try {
     }
     await checkAlignment(label)
     report(label)
-    if (imageDir && image) {
-      await page
-        .locator('.n-data-table')
-        .first()
-        .screenshot({ path: resolve(imageDir, image) })
-    }
+    if (image) await capture(page.locator('.n-data-table').first(), image)
   }
 
   /** Mobil: Karten mit Wörtern im Rahmen, Statusleiste einzeilig. */
@@ -258,7 +225,7 @@ try {
     const longLines = await countStatusbarLines()
     if (longLines !== 1) fail(label, `Statusleiste mit langem Depotnamen hat ${longLines} Zeilen`)
     report(label)
-    if (imageDir && image) await page.screenshot({ path: resolve(imageDir, image) })
+    if (image) await capture(page, image)
   }
 
   /** Zeilen der Statusleiste, gezählt an den senkrechten Mitten ihrer Angaben. */
@@ -299,42 +266,10 @@ try {
     }
   }
 
-  // Anmelden als synthetischer Admin; ein erzwungener Passwortwechsel wird erledigt.
-  await page.goto(origin)
-  await page.locator('form [role="checkbox"]').waitFor({ timeout: 20000 })
-  await page.locator('input[type="text"]').first().fill(credentials.admin.username)
-  await page.locator('input[type="password"]').first().fill(credentials.admin.password)
-  await page.locator('form [role="checkbox"]').click()
-  await page
-    .locator('form')
-    .first()
-    .evaluate((form) => form.requestSubmit())
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.dashboard__kpis, .dashboard__empty') ||
-      document.body.textContent?.includes('Passwort speichern'),
-    undefined,
-    { timeout: 20000 },
-  )
-  const changeButton = page.getByRole('button', { name: 'Passwort speichern' })
-  if (await changeButton.isVisible()) {
-    const nextPassword = `${credentials.admin.password}2`
-    await page.locator('input[type="password"]').first().fill(nextPassword)
-    await changeButton.click()
-    credentials.admin.password = nextPassword
-    writeFileSync(credentialsPath, JSON.stringify(credentials))
-  }
-  await page.locator('.dashboard__kpis, .dashboard__empty').first().waitFor({ timeout: 20000 })
+  await signIn(page)
 
   // 1 · Backup-Testdepot einspielen und Wörter leeren.
-  await page.goto(`${origin}/#/settings?tab=backup`)
-  await page.locator('.backup input[type="file"]').setInputFiles(backupPath)
-  await page.getByRole('button', { name: 'Jetzt ersetzen' }).click()
-  await Promise.all([
-    page.waitForEvent('framenavigated', { timeout: 30000 }),
-    page.locator('.ux-confirm__confirm').click(),
-  ])
-  await page.waitForLoadState('networkidle')
+  await restoreBackup(page, backupPath)
   await setWords('Ausgangszustand')
 
   // 2 · Ohne Wörter: Punkt wie bisher.
@@ -360,12 +295,7 @@ try {
   }
   const exampleSaved = await setWords(settingsLabel, exampleWords)
   report(settingsLabel)
-  if (imageDir) {
-    await page
-      .locator('.n-tab-pane')
-      .first()
-      .screenshot({ path: resolve(imageDir, 'settings.png') })
-  }
+  await capture(page.locator('.n-tab-pane').first(), 'settings.png')
 
   // 4 und 5 · Buy, Sell, Hold in Tabelle und mobil.
   await checkTable('Tabelle mit Wörtern', exampleSaved, 'table.png')
@@ -398,14 +328,4 @@ try {
   await openDashboard()
   checkWords(resetLabel, await readBadges('td .badge__pill'), ['', '', ''])
   report(resetLabel)
-} catch (error) {
-  fail('Ablauf', String(error.message).split('\n')[0])
-} finally {
-  await browser.close()
-}
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log('Statusbadge und Statusleiste wie erwartet.')
+})

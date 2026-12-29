@@ -15,32 +15,15 @@
 //   npm --prefix frontend run check:own-password -- <Testverzeichnis>/demo-accounts.json
 //
 // Der Browser läuft sichtbar auf dem Hauptmonitor; links bleiben 100 px frei.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { chromium, request } from 'playwright-core'
-import { testStackOrigin } from './teststack/address.mjs'
+import { request } from 'playwright-core'
+import { prepareCheck } from './teststack/check.mjs'
 
-const credentialsPath = process.argv[2]
-if (!credentialsPath) {
-  console.error('Aufruf: npm --prefix frontend run check:own-password -- <demo-accounts.json>')
-  process.exit(2)
-}
-const origin = testStackOrigin
-const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const viewport = { width: 1280, height: 900 }
-const dockSpace = 100
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
-
-const failures = []
-
-function fail(label, message) {
-  failures.push(`${label}: ${message}`)
-}
-
-function check(label, condition, message) {
-  if (condition) console.log(`OK  ${label}`)
-  else fail(label, message)
-}
+const { origin, credentials, credentialsPath, expect: check, openWindow, run, signIn } = prepareCheck({
+  usage: 'Aufruf: npm --prefix frontend run check:own-password -- <demo-accounts.json>',
+  viewport: { width: 1280, height: 900 },
+})
 
 /** Ein neues Passwort, das die Regeln der Konto-API erfüllt. */
 function freshPassword() {
@@ -87,24 +70,10 @@ async function fillOwnPassword(page, current, next, repeat) {
   await form.evaluate((element) => element.requestSubmit())
 }
 
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run', `--window-position=${dockSpace},0`, `--window-size=${viewport.width},${viewport.height + 100}`],
-})
-try {
-  const context = await browser.newContext({ viewport, locale: 'de-AT' })
-  await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
-  const page = await context.newPage()
+await run('Eigener Kennwortwechsel geprüft.', async () => {
+  const { context, page } = await openWindow()
 
-  // Anmelden als synthetischer Admin.
-  await page.goto(origin)
-  await page.locator('form [role="checkbox"]').waitFor({ timeout: 20000 })
-  await page.locator('input[type="text"]').first().fill(credentials.admin.username)
-  await page.locator('input[type="password"]').first().fill(credentials.admin.password)
-  await page.locator('form [role="checkbox"]').click()
-  await page.locator('form').first().evaluate((form) => form.requestSubmit())
-  await page.locator('.dashboard__kpis, .dashboard__empty').first().waitFor({ timeout: 20000 })
+  await signIn(page)
 
   // 1 · Beim eigenen Konto steht nur „Passwort ändern“.
   await page.goto(`${origin}/#/admin/users`)
@@ -197,15 +166,4 @@ try {
   )
   await userApi.dispose()
   await context.close()
-} catch (error) {
-  // Ein Schritt, der nicht weiterkommt, ist eine Abweichung wie jede andere.
-  fail('Ablauf', error instanceof Error ? error.message.split('\n')[0] : String(error))
-} finally {
-  await browser.close()
-}
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log('Eigener Kennwortwechsel geprüft.')
+})

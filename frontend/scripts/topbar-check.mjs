@@ -29,24 +29,16 @@
 // Ohne Bildordner entstehen keine Bilder. Der Browser läuft sichtbar auf dem
 // Hauptmonitor, links bleiben 100 px frei.
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { chromium } from 'playwright-core'
-import { testStackOrigin } from './teststack/address.mjs'
-import { signIn } from './teststack/session.mjs'
-
-const chromePath =
-  process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const credentialsPath = process.argv[2]
-const imageDir = process.argv[3] ? resolve(process.argv[3]) : undefined
-if (!credentialsPath) {
-  console.error(
-    'Aufruf: npm --prefix frontend run check:topbar -- <data_dir>/demo-accounts.json [Bildordner]',
-  )
-  process.exit(2)
-}
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
+import { prepareCheck } from './teststack/check.mjs'
+import { loadSamplePortfolio } from './teststack/session.mjs'
 
 const height = 900
+const { origin, capture, check, fail, openWindow, run, signIn } = prepareCheck({
+  usage:
+    'Aufruf: npm --prefix frontend run check:topbar -- <data_dir>/demo-accounts.json [Bildordner]',
+  viewport: { width: 1440, height },
+})
+
 const widths = [390, 430, 640, 768, 900, 1024, 1152, 1279, 1280, 1366, 1440]
 const longName = 'maximiliane.musterfrau'
 const minimumContrast = 4.5
@@ -65,20 +57,6 @@ const themes = [
     .matchAll(/^ {2}'?([a-z][\w-]*)'?: \{/gm),
 ].map((match) => match[1])
 if (themes.length < 4) throw new Error(`nur ${themes.length} Themes gefunden`)
-
-const failures = []
-const fail = (label, message) => failures.push(`${label}: ${message}`)
-const passed = (label) => !failures.some((failure) => failure.startsWith(`${label}:`))
-
-/** Führt einen Prüfschritt aus; ein Ablauffehler ist ein Befund, kein Abbruch. */
-async function check(label, run) {
-  try {
-    const summary = await run(label)
-    if (passed(label)) console.log(`OK  ${label}: ${summary}`)
-  } catch (error) {
-    fail(label, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
-  }
-}
 
 /** Sichtbare Teile der Kopfzeile von links nach rechts, mit Rändern in Pixeln. */
 function readParts(page) {
@@ -141,21 +119,15 @@ function readContrast(page, foreground, surface) {
   )
 }
 
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run'],
-})
-try {
-  const context = await browser.newContext({ viewport: { width: 1440, height }, locale: 'de-AT' })
-  await context.addInitScript(() => {
-    localStorage.setItem('stockportfolio.locale', localStorage.getItem('check.locale') ?? 'de')
-    localStorage.setItem('stockportfolio.theme', localStorage.getItem('check.theme') ?? 'mangolila')
+await run('Kopfzeile wie erwartet.', async () => {
+  const { page } = await openWindow({
+    prepare: (context) =>
+      context.addInitScript(() => {
+        const wanted = (key, fallback) => localStorage.getItem(`check.${key}`) ?? fallback
+        localStorage.setItem('stockportfolio.locale', wanted('locale', 'de'))
+        localStorage.setItem('stockportfolio.theme', wanted('theme', 'mangolila'))
+      }),
   })
-  const page = await context.newPage()
-  const session = await context.newCDPSession(page)
-  const { windowId } = await session.send('Browser.getWindowForTarget')
-  await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
 
   /** Lädt die Seite mit anderer Sprache oder anderem Theme neu. */
   async function reloadWith(settings) {
@@ -167,11 +139,8 @@ try {
     await page.evaluate(() => document.fonts.ready)
   }
 
-  await signIn(page, credentials, 'admin', credentialsPath)
-  if (await page.locator('.dashboard__empty').isVisible()) {
-    await page.getByRole('button', { name: 'Beispiel-Depot laden' }).click()
-    await page.locator('.dashboard__kpis').waitFor({ timeout: 30000 })
-  }
+  await signIn(page)
+  await loadSamplePortfolio(page)
   await page.locator('.topbar__age').waitFor({ timeout: 30000 })
 
   // 1 · Nichts überdeckt sich. Der lange Name kommt nur im Browser dazu.
@@ -229,11 +198,7 @@ try {
             fail(label, `${width} px: Symbol von „${title}“ nicht mittig, links/rechts ${gaps} px`)
           iconGaps.add(gaps)
         }
-        if (imageDir) {
-          await page
-            .locator('.ux-topbar')
-            .screenshot({ path: resolve(imageDir, `topbar-${variantRole}-${locale}-${width}.png`) })
-        }
+        await capture(page.locator('.ux-topbar'), `topbar-${variantRole}-${locale}-${width}.png`)
       }
       return `${widths.join(', ')} px; Symbolabstand links/rechts ${[...iconGaps].join(', ')} px`
     })
@@ -261,11 +226,7 @@ try {
         if (value < minimumContrast) fail(label, `${theme}: ${what} nur ${value.toFixed(2)}:1`)
       }
       measured.push(`${theme} ${account.toFixed(1)}`)
-      if (imageDir) {
-        await page
-          .locator('.ux-topbar')
-          .screenshot({ path: resolve(imageDir, `topbar-theme-${theme}.png`) })
-      }
+      await capture(page.locator('.ux-topbar'), `topbar-theme-${theme}.png`)
     }
     return measured.join(', ')
   })
@@ -301,8 +262,7 @@ try {
         ))
       )
         fail(label, 'Link ist nicht als Link erkennbar')
-      if (imageDir)
-        await page.screenshot({ path: resolve(imageDir, `assets-origin-${locale}.png`) })
+      await capture(page, `assets-origin-${locale}.png`)
 
       await page.route('**/api/stockinfo-target', (route) => route.abort())
       await reloadWith({ locale })
@@ -330,7 +290,7 @@ try {
     await refresh.click()
     const toast = page.locator('.n-notification').first()
     await toast.waitFor({ timeout: 20000 }).catch(async (error) => {
-      if (imageDir) await page.screenshot({ path: resolve(imageDir, 'topbar-no-toast.png') })
+      await capture(page, 'topbar-no-toast.png')
       throw error
     })
     const gaps = []
@@ -348,9 +308,7 @@ try {
       const gap = Math.round(box.y - lowest)
       if (gap < 0) fail(label, `${width} px: Meldung überdeckt die Kopfzeile um ${-gap} px`)
       gaps.push(`${width}: ${gap}`)
-      if (imageDir && [390, 1440].includes(width)) {
-        await page.screenshot({ path: resolve(imageDir, `topbar-toast-${width}.png`) })
-      }
+      if ([390, 1440].includes(width)) await capture(page, `topbar-toast-${width}.png`)
     }
     const request = page.waitForRequest('**/api/stockinfo/**', { timeout: 10000 })
     await Promise.all([request, refresh.click({ timeout: 5000 })])
@@ -390,7 +348,7 @@ try {
       const expectDetails = async (step, symbols) => {
         const expected = `— ${symbols.join(', ')}: ${shared} · 4GLD.DE: ${other}`
         await toast.waitFor({ timeout: 20000 }).catch(async (error) => {
-          if (imageDir) await page.screenshot({ path: resolve(imageDir, 'no-notice.png') })
+          await capture(page, 'no-notice.png')
           throw error
         })
         await page.waitForTimeout(600)
@@ -399,8 +357,7 @@ try {
       }
       await expectDetails('Sammellauf', ['VGWL.DE', 'EQQQ.DE', 'IUSN.DE', 'IS3M.DE'])
       const size = await toast.boundingBox()
-      if (imageDir)
-        await page.screenshot({ path: resolve(imageDir, `quotes-missing-${locale}.png`) })
+      await capture(page, `quotes-missing-${locale}.png`)
 
       // Den Einzel-Refresh gibt es nur in der Tabelle, also ab der breiten Ansicht.
       await page.setViewportSize({ width: 1440, height })
@@ -430,7 +387,7 @@ try {
       await page.setViewportSize({ width, height })
       const starts = {}
       for (const [name, path] of Object.entries(pages)) {
-        await page.goto(`${testStackOrigin}/#${path}`)
+        await page.goto(`${origin}/#${path}`)
         const root = page.locator(`.${name}`).first()
         await root.waitFor({ timeout: 20000 })
         await page.waitForLoadState('networkidle')
@@ -444,8 +401,7 @@ try {
           const count = await page.locator('.instruments__count').innerText()
           if (!/\d+ von \d+/.test(count)) fail(label, `Anzahl der Assets fehlt: „${count}“`)
         }
-        if (imageDir)
-          await page.screenshot({ path: resolve(imageDir, `start-${name}-${width}.png`) })
+        await capture(page, `start-${name}-${width}.png`)
       }
       if (new Set(Object.values(starts)).size !== 1)
         fail(label, `${width} px: Abstand ${JSON.stringify(starts)}`)
@@ -483,7 +439,7 @@ try {
       if (text !== expected) fail(label, `${width} px: Menü zeigt „${text}“`)
       const box = await page.locator('.n-dropdown-menu').boundingBox()
       if (box.x < 0 || box.x + box.width > width) fail(label, `${width} px: Menü ragt hinaus`)
-      if (imageDir) await page.screenshot({ path: resolve(imageDir, `topbar-menu-${width}.png`) })
+      await capture(page, `topbar-menu-${width}.png`)
     }
     for (const theme of themes) {
       await reloadWith({ locale: 'de', theme })
@@ -501,14 +457,4 @@ try {
     await page.locator('input[type="password"]').first().waitFor({ timeout: 20000 })
     return `${readings.join(', ')}; Abmelden führt zur Anmeldung`
   })
-} catch (error) {
-  fail('Ablauf', String(error.message).split('\n')[0])
-} finally {
-  await browser.close()
-}
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log('Kopfzeile wie erwartet.')
+})
