@@ -395,7 +395,6 @@ export const useQuotesStore = defineStore('quotes', () => {
     forcing,
     busy,
     progressTotal,
-    progressDone,
     progressPercent,
     failures,
     lastRefreshAt,

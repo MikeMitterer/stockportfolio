@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Mapping
+from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -41,6 +43,8 @@ TYPE_FIXTURES = {
 TYPE_FIXTURE_DIR = Path(__file__).resolve().parents[2] / "frontend/tests/fixtures/stockinfo"
 # Kopfzeilen, die nur für eine Verbindung gelten oder sich mit dem Rumpf ändern.
 HOP_HEADERS = {"connection", "content-length", "transfer-encoding", "keep-alive", "date", "server"}
+# Dazu ohne Kompression, damit sich Antworten umschreiben lassen; Host setzt urllib.
+UNFORWARDED_HEADERS = HOP_HEADERS | {"host", "accept-encoding"}
 # Ein Kursabruf fragt erst die Quellen; die Konto-API wartet bis zu 60 s.
 UPSTREAM_TIMEOUT = 60
 
@@ -88,18 +92,23 @@ def answer_without_stockinfo(path: str, state: dict[str, str], cors: dict[str, s
     return None
 
 
+def rewrite_fx(body: bytes, mode: str) -> bytes:
+    """Macht aus einem gültigen Wechselkurs einen ungültigen oder veralteten."""
+    fx = json.loads(body)
+    if mode == "fx-invalid":
+        fx["rate"] = 0
+    else:
+        fx.update(stale=True, cached=True, quote_time="2026-09-01T10:00:00Z")
+    return json.dumps(fx).encode()
+
+
 def rewrite(path: str, status: int, body: bytes, state: dict[str, str]) -> bytes | None:
     """Bricht Devisen-, Kurs- und Katalogantworten; ``None`` heißt unverändert."""
     mode, symbol = state["mode"], state["symbol"]
     if status != 200 or mode == "normal":
         return None
     if path == "/fx" and mode in {"fx-stale", "fx-invalid"}:
-        fx = json.loads(body)
-        if mode == "fx-invalid":
-            fx["rate"] = 0
-        else:
-            fx.update(stale=True, cached=True, quote_time="2026-09-01T10:00:00Z")
-        return json.dumps(fx).encode()
+        return rewrite_fx(body, mode)
     is_quote = path.startswith(("/quote", "/refresh"))
     is_catalog = path == "/instruments"
     if not (is_quote or is_catalog):
@@ -130,64 +139,52 @@ def forward(upstream: str, method: str, target: str, headers: dict[str, str], bo
         return error.code, dict(error.headers.items()), error.read()
 
 
+def change_scenario(scenarios: Scenarios, body: bytes | None, cors: dict[str, str]) -> Answer:
+    """Stellt das gewünschte Szenario ein und antwortet mit dem neuen Stand."""
+    state = scenarios.change(json.loads(body or b"{}"))
+    if state is None:
+        return json_answer({"error": "unknown test mode"}, 400)
+    return json_answer(state, 200, cors)
+
+
+def without_headers(headers: Mapping[str, str] | Message, skipped: set[str]) -> dict[str, str]:
+    """Kopfzeilen ohne die genannten; ``skipped`` steht in Kleinbuchstaben."""
+    return {key: value for key, value in headers.items() if key.lower() not in skipped}
+
+
 def make_handler(upstream: str, scenarios: Scenarios) -> type[BaseHTTPRequestHandler]:
     """Handler-Klasse, die an `upstream` weiterleitet und Szenarien anwendet."""
 
     class FaultProxyHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
-        def do_GET(self) -> None:
-            self.handle_any()
-
-        def do_POST(self) -> None:
-            self.handle_any()
-
-        def do_PATCH(self) -> None:
-            self.handle_any()
-
-        def do_PUT(self) -> None:
-            self.handle_any()
-
-        def do_DELETE(self) -> None:
-            self.handle_any()
-
-        def do_OPTIONS(self) -> None:
-            self.handle_any()
-
         def handle_any(self) -> None:
             length = int(self.headers.get("Content-Length") or 0)
-            body = self.rfile.read(length) if length else None
+            body = self.rfile.read(length) or None
             path = self.path.split("?", 1)[0]
             cors = {"Access-Control-Allow-Origin": scenarios.origin}
             if path == "/__test/scenario" and self.command == "POST":
-                state = scenarios.change(json.loads(body or b"{}"))
-                if state is None:
-                    self.send(*json_answer({"error": "unknown test mode"}, 400))
-                else:
-                    self.send(*json_answer(state, 200, cors))
+                self.send(*change_scenario(scenarios, body, cors))
                 return
             state = scenarios.snapshot()
             fault = answer_without_stockinfo(path, state, cors)
             if fault is not None:
                 self.send(*fault)
                 return
-            # Ohne Kompression, damit sich Antworten umschreiben lassen; Host setzt urllib.
-            headers = {
-                key: value
-                for key, value in self.headers.items()
-                if key.lower() not in HOP_HEADERS | {"host", "accept-encoding"}
-            }
-            status, upstream_headers, payload = forward(upstream, self.command, self.path, headers, body)
+            status, upstream_headers, payload = forward(
+                upstream, self.command, self.path, without_headers(self.headers, UNFORWARDED_HEADERS), body
+            )
             changed = rewrite(path, status, payload, state)
             if changed is not None:
                 upstream_headers["Content-Type"] = "application/json"
             self.send(status, upstream_headers, payload if changed is None else changed)
 
+        do_GET = do_POST = do_PATCH = do_PUT = do_DELETE = do_OPTIONS = handle_any
+
         def send(self, status: int, headers: dict[str, str], payload: bytes) -> None:
             self.send_response(status)
-            for key, value in headers.items():
-                if key.lower() not in HOP_HEADERS:
-                    self.send_header(key, value)
+            for key, value in without_headers(headers, HOP_HEADERS).items():
+                self.send_header(key, value)
             # 204 und 304 tragen keinen Rumpf, auch keine Länge.
             if status not in {204, 304}:
                 self.send_header("Content-Length", str(len(payload)))

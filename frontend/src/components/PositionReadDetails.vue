@@ -380,8 +380,7 @@ watch(
   &__facts--asset > div > dd {
     margin: 0;
   }
-  dt,
-  &__hint {
+  dt {
     @include muted(var(--font-xs));
   }
   dd {

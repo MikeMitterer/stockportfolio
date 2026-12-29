@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { StockInfoClient } from '@/api/stockinfo/client'
 import { ApiError } from '@/api/stockinfo/errors'
 import { translate } from '@/i18n'
-import { cacheKeyOf, instrumentToQuoteCacheEntry, toQuoteCacheEntry } from '@/api/stockinfo/mappers'
+import { cacheKeyOf, toQuoteCacheEntry } from '@/api/stockinfo/mappers'
 import quoteFixture from '../fixtures/stockinfo/quote-200.json'
 import catalogFixture from '../fixtures/stockinfo/instruments-200.json'
 
@@ -52,7 +52,6 @@ describe('StockInfo — gemeinsame Vertragsgrenze', () => {
       expect(entry?.identity).toEqual(identity)
       expect(entry?.listing_id).toBe(instrument.listing_id)
       expect(cacheKeyOf(entry!)).toBe(isin ?? instrument.symbol)
-      expect(instrumentToQuoteCacheEntry(entry!)?.identity).toEqual(identity)
     },
   )
 
@@ -124,7 +123,7 @@ describe('StockInfo — gemeinsame Vertragsgrenze', () => {
       { ...instrument, latest_price: null, latest_currency: null },
     ]).getInstruments()
     expect(entry?.isin).toBe(instrument.identity.isin)
-    expect(instrumentToQuoteCacheEntry(entry!)).toBeNull()
+    expect(entry?.latest_price).toBeNull()
   })
 
   it.each([

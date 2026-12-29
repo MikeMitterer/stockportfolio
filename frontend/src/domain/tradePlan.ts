@@ -16,8 +16,7 @@ import {
   upperBand,
   type PositionResult,
 } from './rebalancing'
-import { marketValue, quoteFor } from './valuation'
-import type { Bands, Portfolio, QuoteMap, RebalancingTrigger, Suggestion } from '@/types/portfolio'
+import type { Bands, RebalancingTrigger, Suggestion } from '@/types/portfolio'
 
 /** Geplante Stückzahlen je Position (`+` kaufen, `−` verkaufen). */
 export type TradeMap = Record<string, number>
@@ -357,16 +356,6 @@ function priceOfRow(row: PositionResult): number {
   return row.basePrice ?? 0
 }
 
-/** Leert den Plan. */
-export function emptyTrades(): TradeMap {
-  return {}
-}
-
-/** Verwirft alle probeweisen Ziele. */
-export function emptyTargets(): TargetMap {
-  return {}
-}
-
 /**
  * Hat der Plan überhaupt Einträge?
  * Nullwerte zählen nicht — sie sind dasselbe wie „nichts geplant".
@@ -393,15 +382,4 @@ export function targetSumState(targetSum: number): TargetSumState {
   // ab, damit etwa 90 % + 10,01 % noch als ausgeglichen gilt.
   if (Math.abs(deviation) <= TARGET_SUM_TOLERANCE + 1e-9) return 'balanced'
   return deviation > 0 ? 'over' : 'under'
-}
-
-/** Marktwert einer Position vor dem Trade — für die Anzeige. */
-export function currentMarketValue(
-  positionId: string,
-  portfolio: Portfolio,
-  quotes: QuoteMap,
-): number {
-  const position = portfolio.positions.find((entry) => entry.id === positionId)
-  if (!position) return 0
-  return marketValue(position, quoteFor(position, quotes))
 }

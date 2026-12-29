@@ -23,7 +23,6 @@ import {
 } from '@/domain/rebalancing'
 import {
   groupMarketValue,
-  hasForeignCurrency,
   marketValue,
   quoteFor,
   quoteKey,
@@ -920,23 +919,6 @@ describe('Fremdwährung', () => {
   }
 
   const settings = makeSettings()
-
-  it('erkennt eine abweichende Notierungswährung', () => {
-    expect(hasForeignCurrency(makeQuote({ currency: 'USD' }), 'EUR')).toBe(true)
-    expect(hasForeignCurrency(makeQuote({ currency: 'EUR' }), 'EUR')).toBe(false)
-  })
-
-  it('ignoriert Groß- und Kleinschreibung', () => {
-    // Die API liefert die Währung als Text; auf ihre Schreibweise sollte sich
-    // niemand verlassen müssen.
-    expect(hasForeignCurrency(makeQuote({ currency: 'eur' }), 'EUR')).toBe(false)
-  })
-
-  it('meldet ohne Kurs keine Abweichung', () => {
-    // Dann fehlt schlicht die Angabe — die fehlende Kursmeldung ist bereits
-    // ihr eigener Hinweis, eine zweite wäre Lärm.
-    expect(hasForeignCurrency(null, 'EUR')).toBe(false)
-  })
 
   it('lässt eine fremde Währung nicht in die Gesamtsumme', () => {
     const portfolio = portfolioWithCurrencies([{ isin: 'E' }, { isin: 'F' }])

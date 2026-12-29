@@ -11,7 +11,6 @@ import type {
   FxHistoryResponse,
   FxResponse,
   InstrumentTypesResponse,
-  InstrumentSummary,
   QuoteResponse,
 } from './types'
 import type { DetailValue, FieldCatalog } from '@/types/details'
@@ -37,33 +36,6 @@ export function toQuoteCacheEntry(response: QuoteResponse): QuoteCacheEntry {
     fetchedAt: response.fetched_at,
     cached: response.cached,
     stale: response.stale,
-  }
-}
-
-/**
- * Mappt einen Instruments-Katalog-Eintrag auf einen Cache-Eintrag.
- * Instrumente ohne `latest_price` liefern `null` — sie haben noch keinen Kurs.
- */
-export function instrumentToQuoteCacheEntry(instrument: InstrumentSummary): QuoteCacheEntry | null {
-  if (instrument.latest_price === null) return null
-  const currency = requireCurrency(instrument.latest_currency, 'latest_currency', 'instruments')
-  if (!instrument.latest_fetched_at) return null
-
-  return {
-    details: mapDetails(instrument.details),
-    identity: instrument.identity,
-    isin: instrument.isin,
-    symbol: instrument.symbol,
-    price: instrument.latest_price,
-    currency,
-    type: instrument.type,
-    volatility: instrument.volatility,
-    name: instrument.name,
-    ter: instrument.ter,
-    accumulating: instrument.accumulating,
-    fetchedAt: instrument.latest_fetched_at,
-    cached: true,
-    stale: false,
   }
 }
 

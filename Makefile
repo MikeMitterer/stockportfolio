@@ -429,14 +429,14 @@ audit: require-setup ## Abhängigkeiten ohne bekannte Lücken: npm (Laufzeit), P
 # nicht, scheitert das Target; ein leerer Bericht wäre sonst ein falsches Grün. Die Schwellen
 # für TypeScript stehen in frontend/scripts/quality-report.mjs.
 quality: require-setup ## Bericht zu Komplexität, Dateigröße und doppeltem Code
-	@echo "Komplexität und Dateigröße TypeScript/Vue (ESLint)"
-	@node frontend/scripts/quality-report.mjs frontend src
+	@echo "Komplexität und Dateigröße TypeScript/Vue und Prüfskripte (ESLint)"
+	@node frontend/scripts/quality-report.mjs frontend src scripts
 	@node frontend/scripts/quality-report.mjs api src
 	@echo "Komplexität und Vereinfachungen Python (ruff C90, SIM, PLR09, RET)"
 	@$(CHECK_PY) $(VENV)/bin/ruff check --select C90,SIM,PLR09,RET --output-format concise --exit-zero
-	@echo "Doppelter Code über TypeScript, Vue und Python (jscpd)"
-	@frontend/node_modules/.bin/jscpd --reporters console --min-tokens 70 \
-		frontend/src frontend/tests api/src api/tests scripts $(wildcard .agents/bin)
+	@echo "Doppelter Code über TypeScript, Vue, Prüfskripte und Python (jscpd)"
+	@frontend/node_modules/.bin/jscpd --reporters console --min-tokens 70 --formats-exts javascript:mjs \
+		frontend/src frontend/tests frontend/scripts api/src api/tests scripts $(wildcard .agents/bin)
 
 # ─── Docker ──────────────────────────────────────────────────────────────────
 
