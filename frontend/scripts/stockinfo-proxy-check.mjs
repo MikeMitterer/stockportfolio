@@ -145,11 +145,16 @@ await run(success, async () => {
     // 1 · Kurse und Verlaufslinien in der Tabelle.
     await check('Verlauf in der Tabelle', async () => {
       await page.locator('td .badge__pill').first().waitFor({ timeout: 30000 })
-      await page.waitForLoadState('networkidle')
       const rows = page.locator('.n-data-table-tr').filter({ has: page.locator('.spark') })
       const count = await rows.count()
       if (count === 0) fail('Verlauf in der Tabelle', 'keine Zeile mit Verlaufsspalte')
-      const drawn = await rows.locator('.spark .spark__chart').count()
+      // Die Verläufe kommen nach den Kursen; bleibt einer aus, zählt der Befund darunter.
+      const charts = rows.locator('.spark .spark__chart')
+      await charts
+        .nth(count - 1)
+        .waitFor({ timeout: 20000 })
+        .catch(() => undefined)
+      const drawn = await charts.count()
       if (drawn !== count) fail('Verlauf in der Tabelle', `${drawn} von ${count} Linien gezeichnet`)
       return `${drawn} von ${count} Linien gezeichnet`
     })

@@ -35,14 +35,9 @@ export async function signIn(
     .locator('form')
     .first()
     .evaluate((form) => form.requestSubmit())
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.dashboard__kpis, .dashboard__empty') ||
-      /Passwort speichern|Save password/.test(document.body.textContent ?? ''),
-    undefined,
-    { timeout: 20000 },
-  )
+  const dashboard = page.locator('.dashboard__kpis, .dashboard__empty')
   const changeButton = page.getByRole('button', { name: /^(Passwort speichern|Save password)$/ })
+  await dashboard.or(changeButton).first().waitFor({ timeout: 20000 })
   if (await changeButton.isVisible()) {
     const nextPassword = `${entry.password}2`
     await page.locator('input[type="password"]').first().fill(nextPassword)
@@ -55,7 +50,7 @@ export async function signIn(
     entry.password = nextPassword
     writeFileSync(credentialsPath, JSON.stringify(credentials))
   }
-  await page.locator('.dashboard__kpis, .dashboard__empty').first().waitFor({ timeout: 20000 })
+  await dashboard.first().waitFor({ timeout: 20000 })
 }
 
 /** Lädt das Beispiel-Depot, falls das Konto noch keines hat; liefert, ob es nötig war. */
