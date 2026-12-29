@@ -119,6 +119,7 @@ export function defaultWithdrawal(): WithdrawalSettings {
     dividendPercent: null,
     dividendIndex: null,
     convertBasis: true,
+    matchVolatility: true,
     baseAmount: null,
     preferredStrategy: null,
     infoLinks: { fixed: null, dynamic: null },
@@ -302,6 +303,8 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
     dividendIndex:
       typeof entry.dividendIndex === 'string' ? entry.dividendIndex : (indexBasis?.symbol ?? null),
     convertBasis: typeof entry.convertBasis === 'boolean' ? entry.convertBasis : base.convertBasis,
+    matchVolatility:
+      typeof entry.matchVolatility === 'boolean' ? entry.matchVolatility : base.matchVolatility,
     baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
     preferredStrategy: STRATEGY_KEYS.find((key) => key === entry.preferredStrategy) ?? null,
     infoLinks: {

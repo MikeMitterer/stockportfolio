@@ -952,6 +952,17 @@ export const en: MessageSchema = {
       'The dots are your portfolio values at the start of each year. After that, the line shows the median and the area shows how far good and bad courses deviate from it.',
     forecastExplainWithdrawal:
       'The dots are your withdrawals; without an entry, the possible amount is shown. After that, the line shows the median and the area shows the withdrawal in good and bad courses.',
+    volatility: 'Match the swings of my portfolio',
+    volatilityOn:
+      'From {from} to {to}, your portfolio swung about {share} as much as {name}. The forecast takes good and bad years from there and adjusts their size by this ratio. The average return remains that of {name}.',
+    volatilityMeasured:
+      'Measured from your imported daily values, with deposits and withdrawals taken out.',
+    volatilityEstimated: "Estimated from past prices of today's holdings.",
+    volatilityCalmer:
+      'A calmer portfolio usually returns less than {name} in the long run. The forecast may therefore be too favourable.',
+    volatilityShort:
+      'Not adjusted: this needs {needed} months shared by your portfolio and {name}, and {count} can be compared. The forecast swings as much as {name}. You can import earlier daily values under Settings → Data.',
+    volatilityOff: 'The forecast swings as much as {name}, not as much as your portfolio.',
     forecastPastValue: 'Portfolio values of the plan',
     forecastPastWithdrawal: 'Withdrawals so far',
     forecastTable: 'Future years',

@@ -563,3 +563,22 @@ describe('Bevorzugte Strategie (T-193)', () => {
     expect(panel.find('.plan__other').exists()).toBe(false)
   })
 })
+
+describe('Überholter Abruf', () => {
+  it('lässt die Schätzung stehen, wenn er verspätet endet', async () => {
+    let finish!: (points: HistoryPoint[]) => void
+    const late = new Promise<HistoryPoint[]>((resolve) => (finish = resolve))
+    const papers = { ...histories, CCC: late as unknown as HistoryPoint[] }
+    const panel = await render('de', [], papers)
+    expect(panel.find('.plan__estimate').exists()).toBe(true)
+    // In einem zweiten Fenster angelegt und gleich wieder gelöscht.
+    const { positions: held } = usePortfolioStore().portfolio!
+    held.push({ ...positions[0]!, id: 'CCC', symbol: 'CCC' })
+    await settle()
+    held.pop()
+    await settle()
+    finish([])
+    await settle()
+    expect(panel.find('.plan__estimate').exists()).toBe(true)
+  })
+})

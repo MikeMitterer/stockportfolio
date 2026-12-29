@@ -252,7 +252,8 @@ Währung, die Beträge gelten in der Basiswährung des aktiven Depots. Weichen
 sie an gemeinsamen Tagen im Mittel um mindestens 5 % von den eigenen Werten ab,
 warnt die Vorschau. Ist eine Zeile unlesbar, wird nichts übernommen. Die
 importierten Werte erscheinen im Wertverlauf und füllen fehlende Januarwerte
-im [Entnahmeplan](#dieses-jahr).
+im [Entnahmeplan](#dieses-jahr). Dessen Prognose misst daran auch, wie stark dein
+Depot schwankt.
 
 **Referenzindex:** Unter _Einstellungen → Daten_ legst du per ISIN oder Ticker
 ein Vergleichspapier fest, etwa einen ETF auf den FTSE All-World. Es muss in
@@ -356,10 +357,24 @@ Lebenserwartung weitergeht, als schlechter, mittlerer und guter Verlauf:
   deines Plans, danach folgt die Spanne. Die Tabelle zeigt zuerst fünf
   künftige Jahre, der Knopf darunter alle. Diese Werte sind berechnet und
   lassen sich nicht ändern.
-- **Woraus gerechnet wird:** Die Schwankungen stammen aus derselben
+- **Woraus gerechnet wird:** Gute und schlechte Jahre stammen aus derselben
   Renditebasis wie in der _Simulation_, die Regeln aus dem Plan. Bei einer
   kurzen Kurshistorie steht derselbe Vorbehalt da. Ein in der Simulation
   gewähltes Endalter gilt hier nicht.
+- **Schwankung an mein Depot anpassen:** Eingeschaltet vergleicht die App, wie
+  stark dein Depot und der Index in den gemeinsamen Monaten geschwankt haben,
+  und macht die Ausschläge der Prognose entsprechend größer oder kleiner. Die
+  Durchschnittsrendite bleibt die des Index. Die Seite nennt Zeitraum und
+  Verhältnis.
+  - Am genauesten sind Tageswerte, die du
+    [aus Portfolio Performance importiert](#wertverlauf-und-kursverlauf) hast;
+    Ein- und Auszahlungen sind herausgerechnet. Sonst schätzt die App aus den
+    früheren Kursen deiner heutigen Bestände. Selbst aufgezeichnete Tageswerte
+    zählen nicht, weil sie keine Einzahlungen nennen.
+  - Unter 24 gemeinsamen Monaten bleibt es bei der Schwankung des Index, und
+    die Seite sagt es.
+  - Bei viel Cash oder Anleihen ist die Prognose eher zu günstig: Sie schwankt
+    dann weniger, rechnet aber weiter mit der Rendite des Index.
 - **Ausgangspunkt:** Es gilt der heutige Depotwert. Ist für das laufende Jahr
   keine Entnahme eingetragen, zieht die Prognose den möglichen Betrag noch ab.
   Hast du schon entnommen, trage es ein, sonst zählt die Entnahme doppelt.

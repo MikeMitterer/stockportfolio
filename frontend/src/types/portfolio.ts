@@ -279,6 +279,8 @@ export interface WithdrawalSettings extends WithdrawalRules {
   dividendIndex: string | null
   /** Renditen einer Basis in fremder Währung in die Depotwährung umrechnen (T-209). */
   convertBasis: boolean
+  /** Prognose mit den Schwankungen des eigenen Depots statt denen des Index (T-223). */
+  matchVolatility: boolean
   /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
   baseAmount: number | null
   /** Strategie, nach der wirklich entnommen wird; `null` heißt: keine festgelegt (T-193). */

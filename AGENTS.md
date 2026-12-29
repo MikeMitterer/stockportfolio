@@ -384,7 +384,7 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Position; bei Cash ohne Zutun aus, im Dialog wie in der Anzeige; aus zeigt ↔
   und neutrales Delta in Tabelle, Gruppenkopf, Plan und Karte; dazu Eingaben
   mit Komma in Positionsdialogen und Berechnung) und
-  `withdrawal-check.mjs` (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219, T-220, T-222, T-225: Seite „Entnahme“ mit Lebensdaten,
+  `withdrawal-check.mjs` (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219, T-220, T-222, T-223, T-225: Seite „Entnahme“ mit Lebensdaten,
   bevorzugter Strategie, Basisbetrag, Renditebasis aus Wertpapier oder
   Index, x%-Strategie, Vanguard Dynamic Spending und
   Vergleich in Banddiagrammen, einzelnem Verlauf und Entnahmeplan samt Prognose; braucht
