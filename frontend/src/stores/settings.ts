@@ -117,6 +117,7 @@ export function defaultWithdrawal(): WithdrawalSettings {
     basis: null,
     indexBasis: null,
     dividendPercent: null,
+    dividendIndex: null,
     convertBasis: true,
     baseAmount: null,
     preferredStrategy: null,
@@ -287,11 +288,15 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
   const base = defaultWithdrawal()
   const entry = readRecord(value)
   const infoLinks = readRecord(entry.infoLinks)
+  const indexBasis = readInstrumentRef(entry.indexBasis)
   return {
     ...readRules(entry),
     basis: readInstrumentRef(entry.basis),
-    indexBasis: readInstrumentRef(entry.indexBasis),
+    indexBasis,
     dividendPercent: numberWithin(entry.dividendPercent, 0, 10),
+    // Vor T-218 stand der Index nicht dabei; der Zuschlag galt dem gewählten.
+    dividendIndex:
+      typeof entry.dividendIndex === 'string' ? entry.dividendIndex : (indexBasis?.symbol ?? null),
     convertBasis: typeof entry.convertBasis === 'boolean' ? entry.convertBasis : base.convertBasis,
     baseAmount: numberWithin(entry.baseAmount, 0, Number.MAX_SAFE_INTEGER),
     preferredStrategy: STRATEGY_KEYS.find((key) => key === entry.preferredStrategy) ?? null,
