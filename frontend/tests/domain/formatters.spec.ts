@@ -12,6 +12,7 @@ import {
   integer,
   money,
   number,
+  numberInput,
   percent,
   percentInt,
   percentSigned,
@@ -162,5 +163,46 @@ describe('counted / pluralize', () => {
     // Für Sätze, in denen die Zahl an anderer Stelle steht.
     expect(pluralize(1, 'zählt', 'zählen')).toBe('zählt')
     expect(pluralize(2, 'zählt', 'zählen')).toBe('zählen')
+  })
+})
+
+describe('numberInput', () => {
+  it.each([
+    ['7,5', 7.5],
+    ['7.5', 7.5],
+    [' −7,5 ', -7.5],
+    ['1234,56', 1234.56],
+    ['1.234,56', 1234.56],
+    ['1,234.56', 1234.56],
+    ['1.234.567', 1234567],
+    ['7.125', 7.125],
+    ['0,125', 0.125],
+    ['', null],
+  ])('liest „%s“ als %s', (text, expected) => {
+    expect(numberInput(2).parse(text)).toBe(expected)
+  })
+
+  it.each([
+    ['1.234', 1234],
+    ['1,234', 1234],
+    ['100.000', 100000],
+    ['0,125', 0.125],
+    ['1234.5', 1234.5],
+  ])('liest „%s“ als Betrag %s', (text, expected) => {
+    expect(numberInput(2, { grouped: true }).parse(text)).toBe(expected)
+  })
+
+  it.each(['abc', '1.23.4', '1,2,3', '1.234,5,6', '12.34,5'])(
+    'erkennt „%s“ nicht als Zahl',
+    (text) => {
+      expect(numberInput(2, { grouped: true }).parse(text)).toBeNaN()
+    },
+  )
+
+  it('zeigt feste oder nur nötige Nachkommastellen, ohne Tausendertrennung', () => {
+    expect(numberInput(2).format(1234.5)).toBe('1234,50')
+    expect(numberInput(2, { minDigits: 0 }).format(170000)).toBe('170000')
+    expect(numberInput(0).format(95)).toBe('95')
+    expect(numberInput(1).format(null)).toBe('')
   })
 })

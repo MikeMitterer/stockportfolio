@@ -6,7 +6,7 @@
  */
 import { onMounted, useId, useTemplateRef } from 'vue'
 import { NInputNumber, NSlider } from 'naive-ui'
-import { decimalInput, parseDecimalInput } from '@/domain/formatters'
+import { numberInput } from '@/domain/formatters'
 
 const props = defineProps<{
   label: string
@@ -32,11 +32,6 @@ onMounted(() => {
   root.value?.querySelector('[role="slider"]')?.setAttribute('aria-labelledby', labelId)
 })
 
-/** Mit Nachkommastelle steht sie auch bei `5,0` da; ein Alter bleibt eine ganze Zahl. */
-function display(value: number | null): string {
-  return props.precision ? decimalInput(value) : String(value ?? '')
-}
-
 /** Ein geleertes Feld behält den alten Wert. */
 function set(value: number | null): void {
   if (value !== null && value !== props.value) emit('update', value)
@@ -54,9 +49,7 @@ function set(value: number | null): void {
           :min="inputMin ?? min"
           :max="inputMax ?? max"
           :step="step"
-          :precision="precision ?? 0"
-          :parse="parseDecimalInput"
-          :format="display"
+          v-bind="numberInput(precision ?? 0)"
           :input-props="{ 'aria-labelledby': labelId }"
           @update:value="set"
         />

@@ -16,6 +16,7 @@ import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { formatAge } from '@/composables/useRelativeTime'
 import { useQuoteIssue } from '@/composables/useQuoteIssue'
 import PositionReadDetails from '@/components/PositionReadDetails.vue'
+import { numberInput } from '@/domain/formatters'
 import { rebalancingDefault, rebalancingEnabled, type PositionResult } from '@/domain/rebalancing'
 import type { AssetGroup, ExternalLink, Position } from '@/types/portfolio'
 import { ASSET_GROUPS } from '@/types/portfolio'
@@ -215,7 +216,7 @@ function updateTargetPercent(value: number | null): void {
               }}</span>
               <NInputNumber
                 :value="draft.units"
-                :precision="isCash ? 2 : 0"
+                v-bind="numberInput(isCash ? 2 : 0, { grouped: true })"
                 :min="0"
                 :step="isCash ? 100 : 1"
                 size="small"
@@ -226,7 +227,7 @@ function updateTargetPercent(value: number | null): void {
               <span>{{ t('table.targetPercent') }}</span>
               <NInputNumber
                 :value="draft.targetPercent"
-                :precision="2"
+                v-bind="numberInput(2)"
                 :min="0"
                 :max="100"
                 :step="0.5"

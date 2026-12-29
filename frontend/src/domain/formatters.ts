@@ -207,15 +207,64 @@ export function percent(value: number, maximumFractionDigits = 1): string {
   return `${percentNumber(maximumFractionDigits).format(value)} %`
 }
 
-/** Zahl mit einer Nachkommastelle für Eingabefelder, etwa `5,9`. */
-export function decimalInput(value: number | null): string {
-  return value === null ? '' : percentNumber(1).format(value)
+/** Zifferngruppen zu je drei Stellen, etwa `1.234` oder `1,234,567.89`; das Dezimalzeichen ist das andere. */
+const GROUPED = /^-?[1-9]\d{0,2}(?:(?:\.\d{3})+(?:,\d*)?|(?:,\d{3})+(?:\.\d*)?)$/
+
+/**
+ * Liest eine eingetippte Zahl; Komma und Punkt gelten beide als Dezimalzeichen.
+ *
+ * Stehen beide darin, trennt das hintere die Nachkommastellen. Ein einzelnes
+ * Zeichen vor genau drei Ziffern ist mehrdeutig: In einem Betrag trennt es
+ * Tausender, in einem Prozentfeld Nachkommastellen.
+ *
+ * @param text    Eingetippter Text.
+ * @param grouped Gilt `1.234` als Tausend, etwa bei Beträgen und Stückzahlen?
+ * @returns Die Zahl, `null` bei leerem Feld, `NaN`, wenn es keine Zahl ist.
+ */
+function parseNumberInput(text: string, grouped: boolean): number | null {
+  const trimmed = text.trim().replace('−', '-')
+  if (trimmed === '') return null
+  const separators = trimmed.match(/[.,]/g) ?? []
+  if (GROUPED.test(trimmed) && (grouped || separators.length > 1)) {
+    const groupSign = separators[0] ?? ''
+    return Number(trimmed.replaceAll(groupSign, '').replace(',', '.'))
+  }
+  return Number(trimmed.replace(',', '.'))
 }
 
-/** Liest eine eingetippte Zahl; Komma und Punkt gelten beide als Dezimalzeichen. */
-export function parseDecimalInput(text: string): number | null {
-  const trimmed = text.trim().replace('−', '-').replace(',', '.')
-  return trimmed === '' ? null : Number(trimmed)
+/** Eigenschaften für `NInputNumber`, damit es Zahlen in der gewählten Sprache liest und zeigt. */
+export interface NumberInputProps {
+  precision: number
+  parse: (text: string) => number | null
+  format: (value: number | null) => string
+}
+
+/**
+ * Ein- und Ausgabe eines Zahlenfelds, als `v-bind` an `NInputNumber` (T-221).
+ *
+ * Naive UI liest von sich aus nur den Punkt und verwirft `7,5` ohne Meldung.
+ * Angezeigt wird ohne Tausendertrennung, damit sich im Feld leicht tippen lässt.
+ *
+ * @param precision         Höchste Zahl der Nachkommastellen.
+ * @param options.grouped   Gilt `1.234` als Tausend? Für Beträge und Stückzahlen.
+ * @param options.minDigits Nachkommastellen, die immer dastehen; ohne Angabe alle.
+ */
+export function numberInput(
+  precision: number,
+  { grouped = false, minDigits = precision }: { grouped?: boolean; minDigits?: number } = {},
+): NumberInputProps {
+  return {
+    precision,
+    parse: (text) => parseNumberInput(text, grouped),
+    format: (value) =>
+      value === null
+        ? ''
+        : formatter(`input-${minDigits}-${precision}`, {
+            useGrouping: false,
+            minimumFractionDigits: minDigits,
+            maximumFractionDigits: precision,
+          }).format(value),
+  }
 }
 
 /** Formatiert eine Prozentzahl ohne Nachkommastelle. */

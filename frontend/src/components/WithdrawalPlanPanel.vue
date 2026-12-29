@@ -22,7 +22,7 @@ import WithdrawalValueNotice from '@/components/WithdrawalValueNotice.vue'
 import WithdrawalPlanRules from '@/components/WithdrawalPlanRules.vue'
 import { STRATEGIES, useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
-import { decimalInput, parseDecimalInput, percent, percentSigned } from '@/domain/formatters'
+import { numberInput, percent, percentSigned } from '@/domain/formatters'
 import type { PositionResult, RebalancingResult } from '@/domain/rebalancing'
 import { INFLATION_RANGE, numberRanges } from '@/domain/withdrawalPlan'
 import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
@@ -434,9 +434,7 @@ function changeStartYear(value: number | null): void {
                     :value="row.inflationPercent"
                     :min="INFLATION_RANGE.min"
                     :max="INFLATION_RANGE.max"
-                    :precision="1"
-                    :parse="parseDecimalInput"
-                    :format="decimalInput"
+                    v-bind="numberInput(1)"
                     :show-button="false"
                     :update-value-on-input="false"
                     :placeholder="
