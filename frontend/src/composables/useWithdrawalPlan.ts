@@ -48,6 +48,7 @@ function rulesOf(settings: WithdrawalRules): WithdrawalRules {
  * @param withdrawal   Annahmen der Seite samt Plan.
  * @param adjust       Schreibt geänderte Annahmen.
  * @param valuation    Aktuelle Bewertung des Depots.
+ * @param incomplete   Fehlen im Depotwert Positionen? Dann hält ihn kein Plan fest.
  * @param baseCurrency Depotwährung.
  * @param client       Liefert die Kursverläufe für die Rückrechnung.
  */
@@ -55,6 +56,7 @@ export function useWithdrawalPlan(
   withdrawal: ComputedRef<WithdrawalSettings>,
   adjust: (changes: Partial<WithdrawalSettings>) => void,
   valuation: ComputedRef<RebalancingResult | null>,
+  incomplete: ComputedRef<boolean>,
   baseCurrency: ComputedRef<string>,
   client: StockInfoClient | null,
 ) {
@@ -160,16 +162,23 @@ export function useWithdrawalPlan(
     if (plan.value) change({ rules: { ...plan.value.rules, ...changes } })
   }
 
+  /**
+   * Beginnt den Plan mit dem heutigen Depotwert. Ist der unvollständig, bleibt
+   * der Startbetrag offen: Festgehalten gälte der Teilbetrag auch dann weiter,
+   * wenn die Kurse wieder da sind (T-216).
+   */
   function createPlan(): void {
     adjust({
       plan: {
         portfolioId: portfolioStore.portfolio?.id ?? null,
         startYear: currentYear,
         rules: rulesOf(withdrawal.value),
-        years: withPlanEntry([], currentYear, {
-          value: Math.round(total.value),
-          source: 'created',
-        }),
+        years: incomplete.value
+          ? []
+          : withPlanEntry([], currentYear, {
+              value: Math.round(total.value),
+              source: 'created',
+            }),
       },
     })
   }

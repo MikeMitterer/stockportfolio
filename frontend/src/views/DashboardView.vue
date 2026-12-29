@@ -27,6 +27,7 @@ import { useAppNotification } from '@/composables/useAppNotification'
 import { useQuotesStore } from '@/stores/quotes'
 import { useApiStatusStore } from '@/stores/apiStatus'
 import { useInstrumentsStore } from '@/stores/instruments'
+import { unvaluedRows } from '@/domain/rebalancing'
 import { quoteKey } from '@/domain/valuation'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import type { Position } from '@/types/portfolio'
@@ -100,9 +101,7 @@ const incompleteCount = computed(
   () =>
     new Set([
       ...failures.value.map((failure) => failure.key),
-      ...(result.value?.rows ?? [])
-        .filter((row) => row.position.enabled && row.excludedReason !== null)
-        .map((row) => quoteKey(row.position)),
+      ...unvaluedRows(result.value).map((row) => quoteKey(row.position)),
     ]).size,
 )
 

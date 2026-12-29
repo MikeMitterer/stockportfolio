@@ -1009,6 +1009,20 @@ export const de = {
     hideParameters: 'Parameter ausblenden',
     baseAmount: 'Basisbetrag',
     baseAmountSuggested: 'Vorschlag: aktueller Depotwert.',
+    baseAmountPartial: 'Vorschlag: aktueller Depotwert, aber unvollständig.',
+    partialTitle: 'Depotwert unvollständig',
+    partialEffect:
+      'Im Depotwert von {amount} fehlen Positionen. Die Entnahme ist deshalb zu niedrig.',
+    partialNoQuote: 'Ohne Kurs: {names}.',
+    partialNoRate: 'Ohne Wechselkurs: {names}.',
+    partialAdvice: 'Aktualisiere die Kurse über das Symbol oben rechts.',
+    partialAdviceBase:
+      'Aktualisiere die Kurse über das Symbol oben rechts oder trage den Basisbetrag selbst ein.',
+    partialAmount: '{amount} (unvollständig)',
+    valueLoading: 'Depotwert wird geladen …',
+    planPartial:
+      'Der heutige Depotwert ist unvollständig. Der Plan beginnt deshalb ohne Startbetrag; du trägst ihn danach selbst ein.',
+    planCreateOpen: 'Plan ohne Startbetrag beginnen',
     baseAmountOverridden: 'Selbst festgelegt. Der aktuelle Depotwert beträgt {amount}.',
     useSuggestion: 'Depotwert übernehmen',
     basis: 'Renditebasis',

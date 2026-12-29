@@ -982,6 +982,20 @@ export const en: MessageSchema = {
     hideParameters: 'Hide parameters',
     baseAmount: 'Starting amount',
     baseAmountSuggested: 'Suggested: current portfolio value.',
+    baseAmountPartial: 'Suggestion: current portfolio value, but incomplete.',
+    partialTitle: 'Portfolio value incomplete',
+    partialEffect:
+      'The portfolio value of {amount} is missing positions. The withdrawal is therefore too low.',
+    partialNoQuote: 'Without a price: {names}.',
+    partialNoRate: 'Without an exchange rate: {names}.',
+    partialAdvice: 'Refresh the prices with the icon at the top right.',
+    partialAdviceBase:
+      'Refresh the prices with the icon at the top right or enter the base amount yourself.',
+    partialAmount: '{amount} (incomplete)',
+    valueLoading: 'Loading portfolio value …',
+    planPartial:
+      'Today’s portfolio value is incomplete. The plan therefore starts without a starting amount; you enter it yourself afterwards.',
+    planCreateOpen: 'Start plan without a starting amount',
     baseAmountOverridden: 'Set by you. The current portfolio value is {amount}.',
     useSuggestion: 'Use portfolio value',
     basis: 'Return basis',

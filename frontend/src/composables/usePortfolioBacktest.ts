@@ -10,7 +10,7 @@ import type { StockInfoClient } from '@/api/stockinfo/client'
 import { fxKey, majorCurrency } from '@/domain/fx'
 import { convertHoldings, type RateCut } from '@/domain/fxHistory'
 import type { BacktestInput } from '@/domain/portfolioHistory'
-import type { PositionResult, RebalancingResult } from '@/domain/rebalancing'
+import { unvaluedRows, type PositionResult, type RebalancingResult } from '@/domain/rebalancing'
 import type { HistoryPoint } from '@/domain/sparkline'
 import { useFxHistoryStore } from '@/stores/fxHistory'
 import { useHistoryStore } from '@/stores/history'
@@ -57,7 +57,7 @@ export function usePortfolioBacktest(
       !!client && fxStates.value.some(({ state }) => state === null || state.status === 'loading'),
   )
   const completeValuation = computed(
-    () => !!result.value && result.value.rows.every((row) => !row.position.enabled || row.isActive),
+    () => !!result.value && unvaluedRows(result.value).length === 0,
   )
 
   /**

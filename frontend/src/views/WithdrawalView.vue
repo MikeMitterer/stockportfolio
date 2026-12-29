@@ -28,6 +28,7 @@ import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
 import WithdrawalSpread from '@/components/WithdrawalSpread.vue'
 import WithdrawalStrategyFields from '@/components/WithdrawalStrategyFields.vue'
+import WithdrawalValueNotice from '@/components/WithdrawalValueNotice.vue'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import { useAppNotification } from '@/composables/useAppNotification'
 import { usePortfolioCurrency } from '@/composables/usePortfolioCurrency'
@@ -52,7 +53,7 @@ const settingsStore = useSettingsStore()
 const quotesStore = useQuotesStore()
 const instrumentsStore = useInstrumentsStore()
 
-const { result: valuation } = usePortfolioValuation()
+const { result: valuation, missing, missingLoading } = usePortfolioValuation()
 const { baseCurrency, formatMoney } = usePortfolioCurrency()
 const total = computed(() => valuation.value?.total ?? 0)
 
@@ -60,6 +61,18 @@ const { withdrawal, adjust } = useWithdrawalSettings()
 const simulation = useWithdrawalSimulation(withdrawal, adjust, client, total, baseCurrency)
 const { lifeIssue, basis, history, series, outcomes, startAge, endAge, spread, course, courses } =
   simulation
+
+/** Beruht das Ergebnis auf dem Depotwert und fehlen darin Positionen? */
+const partialBase = computed(() => !simulation.baseOverridden.value && missing.value.length > 0)
+
+const baseAmountHint = computed(() => {
+  if (!simulation.baseOverridden.value)
+    return t(partialBase.value ? 'withdrawal.baseAmountPartial' : 'withdrawal.baseAmountSuggested')
+  const amount = formatMoney(total.value)
+  return t('withdrawal.baseAmountOverridden', {
+    amount: missing.value.length > 0 ? t('withdrawal.partialAmount', { amount }) : amount,
+  })
+})
 
 /** Bereich der Seite, aus der Adresse; Vorgabe ist die Antwort für dieses Jahr. */
 type PageArea = 'current' | 'simulate'
@@ -107,6 +120,7 @@ function openLifeSettings(): void {
 /** Was im Ergebnisbereich statt der Diagramme steht — oder `null`. */
 const resultNote = computed<string | null>(() => {
   if (lifeIssue.value) return t('withdrawal.needsLife')
+  if (partialBase.value && missingLoading.value) return t('withdrawal.valueLoading')
   if (simulation.baseAmount.value <= 0) return t('withdrawal.needsBase')
   if (simulation.basisPending.value) return t('withdrawal.loading')
   if (!basis.value) return t('withdrawal.basisMissing')
@@ -180,6 +194,8 @@ const courseSeries = computed<CourseSeries[]>(() =>
       v-if="area === 'current'"
       :withdrawal="withdrawal"
       :valuation="valuation"
+      :missing="missing"
+      :missing-loading="missingLoading"
       :currency="baseCurrency"
       :format-money="formatMoney"
       @change="adjust"
@@ -217,6 +233,13 @@ const courseSeries = computed<CourseSeries[]>(() =>
           </NButton>
         </div>
       </NAlert>
+
+      <WithdrawalValueNotice
+        v-if="partialBase && !missingLoading"
+        :missing="missing"
+        :amount="formatMoney(total)"
+        :advice="t('withdrawal.partialAdviceBase')"
+      />
 
       <NCard v-if="resultNote" :bordered="false" class="settings__card withdrawal__result">
         <template #header>
@@ -353,13 +376,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
               >
                 <template #suffix>{{ baseCurrency }}</template>
               </NInputNumber>
-              <span class="settings__hint">
-                {{
-                  simulation.baseOverridden.value
-                    ? t('withdrawal.baseAmountOverridden', { amount: formatMoney(total) })
-                    : t('withdrawal.baseAmountSuggested')
-                }}
-              </span>
+              <span class="settings__hint">{{ baseAmountHint }}</span>
             </div>
 
             <div

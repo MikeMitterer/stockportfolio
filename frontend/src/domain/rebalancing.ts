@@ -538,3 +538,8 @@ export function computeRebalancing(
     computedAt: new Date().toISOString(),
   }
 }
+
+/** Aktive Positionen, denen Kurs oder Wechselkurs fehlt; sie zählen in keine Summe. */
+export function unvaluedRows(result: RebalancingResult | null): PositionResult[] {
+  return (result?.rows ?? []).filter((row) => row.position.enabled && !row.isActive)
+}
