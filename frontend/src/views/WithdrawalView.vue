@@ -38,6 +38,7 @@ import { useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalCharts } from '@/composables/useWithdrawalCharts'
 import { useWithdrawalSettings } from '@/composables/useWithdrawalSettings'
 import { useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
+import { numberInput } from '@/domain/formatters'
 import { SOLID_HISTORY_YEARS } from '@/domain/montecarlo'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -379,7 +380,7 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
                 :value="simulation.baseAmount.value"
                 :min="0"
                 :step="1000"
-                :precision="0"
+                v-bind="numberInput(0, { grouped: true })"
                 :aria-label="t('withdrawal.baseAmount')"
                 @update:value="setBaseAmount"
               >

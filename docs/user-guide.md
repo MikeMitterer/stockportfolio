@@ -119,7 +119,9 @@ neu an: Saldo in der Depotwährung und Zielanteil eingeben. Cash braucht
 keinen Kurs von StockInfo. Die Option erscheint nur, solange das Depot kein
 Verrechnungskonto hat.
 
-In Zahlenfeldern mit Nachkommastellen kannst du `7,5` oder `7.5` eingeben.
+In Zahlenfeldern mit Nachkommastellen kannst du `7,5` oder `7.5` eingeben. In
+Beträgen und Stückzahlen darf ein Tausenderpunkt stehen: `250.000` gilt dort als
+250000.
 
 ## Positionsdetails
 

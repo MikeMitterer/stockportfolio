@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219, T-220).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219, T-220, T-225).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -426,7 +426,8 @@ try {
     if (passed(basisLabel)) console.log(`OK  ${basisLabel}: ${line}`)
 
     // Überschreiben gilt für die Rechnung, „Depotwert übernehmen“ stellt zurück.
-    await fillNumber(base.locator('input'), '500000')
+    // Mit Tausenderpunkt getippt (T-225).
+    await fillNumber(base.locator('input'), '500.000')
     if (!(await base.innerText()).includes('Selbst festgelegt'))
       fail(baseLabel, 'Überschreiben wird nicht genannt')
     await fillNumber(page.locator('.strategy__rate input'), '4')
@@ -1359,7 +1360,7 @@ try {
     await page.locator('.depots__row').nth(1).waitFor({ state: 'detached', timeout: 20000 })
     await openCurrent()
 
-    await fillNumber(cell(year, 'value'), '400000')
+    await fillNumber(cell(year, 'value'), '400.000')
     await expectAmounts('Einbruch', '20.400', '19.890')
     if (await rounded.count()) fail(planLabel, 'eingetippter Depotwert gilt als gerundet')
     if (!(await page.locator('.plan__limit').innerText()).includes('Untergrenze'))
@@ -1373,7 +1374,7 @@ try {
     if (!(await page.locator('.plan__limit').innerText()).includes('nur noch'))
       fail(planLabel, 'Deckelung durch den Depotwert wird nicht genannt')
     await fillNumber(cell(year, 'value'), '700000')
-    await fillNumber(cell(year - 1, 'withdrawn'), '10000')
+    await fillNumber(cell(year - 1, 'withdrawn'), '10.000')
     await expectAmounts('tatsächliche Entnahme', '20.400', '10.710')
 
     // Prognose (T-222): jedes Jahr bis zur Lebenserwartung, in Diagrammen und Tabelle.
@@ -1465,7 +1466,7 @@ try {
         .locator('.withdrawal')
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan-early.png') })
     // 4 % von 250.000, viermal 2 % Inflation.
-    await fillNumber(startAmount, '250000')
+    await fillNumber(startAmount, '250.000')
     const early = await amount('fixed')
     if (!early.includes('10.824')) fail(planLabel, `früher Beginn: x% „${early}“ statt 10.824`)
     await fillNumber(startYear, String(year - 1))
