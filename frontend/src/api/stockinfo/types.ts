@@ -46,9 +46,6 @@ export interface FieldsResponse {
 /** Zeitraum für History-Endpunkte. */
 export type Period = '1w' | '1m' | '3m' | '1y' | 'max'
 
-/** Offene Instrument-Typkennung laut API. */
-export type InstrumentType = string
-
 /** Vollständige Kurs- und Metadaten-Antwort für ein Wertpapier. */
 export interface QuoteResponse {
   details?: Record<string, DetailValueResponse> | null
@@ -112,12 +109,6 @@ export interface DailyPoint {
 export interface HealthResponse {
   status: string
   version: string
-}
-
-/** Antwort von `POST /refresh` (alle Instrumente). */
-export interface RefreshResult {
-  total: number
-  refreshed: number
 }
 /** Devisenkurs gemäß StockInfo Core 5.0.0. */
 export interface FxResponse {

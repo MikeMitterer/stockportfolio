@@ -63,11 +63,6 @@ export function totalValue(
   return roundToPlace(raw, rounding)
 }
 
-/** Notierungswährung und Depotwährung sind unabhängig; GBp ist eine Einheit von GBP. */
-export function hasForeignCurrency(quote: QuoteCacheEntry | null, baseCurrency: string): boolean {
-  return !!quote && quote.currency.toUpperCase() !== baseCurrency.toUpperCase()
-}
-
 /** Nur vollständige Bewertungen zählen; ausgeschlossene Zeilen bleiben sichtbar. */
 function countsIn(
   position: Position,

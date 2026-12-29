@@ -126,7 +126,6 @@ export const useInstrumentsStore = defineStore('instruments', () => {
   return {
     instruments,
     allowlist,
-    allowlistFor,
     hydrateAllowlist,
     allowedInstruments,
     loading,

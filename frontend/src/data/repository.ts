@@ -56,14 +56,6 @@ class ServerAllowlistRepository {
       [key]: enabled,
     }))
   }
-
-  async removeForPortfolio(portfolioId: string): Promise<void> {
-    await activeClient().remove('allowlist', portfolioId)
-  }
-
-  async count(portfolioId: string): Promise<number> {
-    return (await this.loadAll(portfolioId)).size
-  }
 }
 
 class ServerValueSnapshotRepository {
@@ -103,10 +95,6 @@ class ServerValueSnapshotRepository {
         })),
       { conflictRetries: 2 },
     )
-  }
-
-  async clearPortfolio(portfolioId: string): Promise<void> {
-    await activeClient().remove('snapshots', portfolioId)
   }
 }
 

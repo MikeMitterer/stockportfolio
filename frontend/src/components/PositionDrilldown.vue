@@ -23,7 +23,6 @@ import { ASSET_GROUPS } from '@/types/portfolio'
 
 const props = defineProps<{
   row: PositionResult
-  total: number
   links: ExternalLink[]
   visibleStockInfoFields?: readonly string[]
   /** Solange der Kurs dieser Position geholt wird — der Knopf dreht. */

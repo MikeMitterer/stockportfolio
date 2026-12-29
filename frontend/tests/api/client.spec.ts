@@ -83,7 +83,6 @@ describe('StockInfoClient — Fehlerbehandlung', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).status).toBe(404)
     expect((error as ApiError).detail).toBe('Keine Auflösung für ISIN XX0000000000')
-    expect((error as ApiError).isNotFound).toBe(true)
   })
 
   it('wirft ApiError mit status 0 bei Netzwerkfehler', async () => {

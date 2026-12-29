@@ -275,6 +275,28 @@ try {
     if (overflow > 0) fail(label, `${where}: ${overflow} px waagrechtes Scrollen`)
   }
 
+  /**
+   * Zeigt mit der Maus auf das Fragezeichen, bis die Erklärung dasteht.
+   * Rückt die Seite beim Nachladen, liegt es nicht mehr unter dem Zeiger.
+   */
+  async function expectRoundingHint(trigger, label) {
+    const explanation = page.getByText('auf volle Tausender gerundet').last()
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await page.mouse.move(0, 0)
+      await trigger.hover()
+      const shown = await explanation.waitFor({ timeout: 1500 }).then(
+        () => true,
+        () => false,
+      )
+      if (shown) {
+        // Der Hinweis blendet ein; erst danach ist er auf dem Bild lesbar.
+        await page.waitForTimeout(300)
+        return
+      }
+    }
+    fail(label, 'Fragezeichen erklärt die Rundung nicht')
+  }
+
   /** Setzt ein Zahlenfeld und verlässt es, damit der Wert übernommen wird. */
   async function fillNumber(locator, value) {
     await locator.fill(value)
@@ -412,12 +434,7 @@ try {
     if (!suggested || suggested === '0') fail(baseLabel, `Vorschlag „${suggested}“`)
     // Das Fragezeichen erklärt die Rundung (T-220).
     if (Number(suggested.replace(/\D/g, '')) % 1000) fail(baseLabel, `${suggested} nicht gerundet`)
-    await base.locator('.ux-hint__trigger').hover()
-    await page
-      .getByText('auf volle Tausender gerundet')
-      .last()
-      .waitFor({ timeout: 5000 })
-      .catch(() => fail(baseLabel, 'Fragezeichen erklärt die Rundung nicht'))
+    await expectRoundingHint(base.locator('.ux-hint__trigger'), baseLabel)
     if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-rounded-base.png') })
     await page.mouse.move(0, 0)
 
@@ -1282,12 +1299,7 @@ try {
     if (!(await plan.innerText()).includes('Noch kein Plan'))
       fail(planLabel, 'Hinweis ohne Plan fehlt')
     const rounded = page.locator('.plan__value .ux-hint__trigger')
-    await rounded.hover()
-    await page
-      .getByText('auf volle Tausender gerundet')
-      .last()
-      .waitFor({ timeout: 5000 })
-      .catch(() => fail(planLabel, 'Fragezeichen erklärt die Rundung nicht'))
+    await expectRoundingHint(rounded, planLabel)
     if (imageDir)
       await page.screenshot({ path: resolve(imageDir, 'withdrawal-rounded-current.png') })
     await page.mouse.move(0, 0)
