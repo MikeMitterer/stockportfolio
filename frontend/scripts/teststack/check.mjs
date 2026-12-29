@@ -20,6 +20,14 @@ export const dockSpace = 100
 /** Erste Zeile einer Fehlermeldung; Playwright hängt seinen Ablauf darunter an. */
 const firstLine = (error) => String(error?.message ?? error).split('\n')[0]
 
+/** Nennt die Stelle eines Abbruchs: Meldung und die Zeilen des Aufrufwegs in den Prüfskripten. */
+function logPosition(label, error) {
+  const positions = String(error?.stack ?? '')
+    .split('\n')
+    .filter((line) => line.includes('/frontend/scripts/'))
+  console.error([`${label}: ${firstLine(error)}`, ...positions].join('\n'))
+}
+
 /** Sammelt Abweichungen je Prüfschritt und meldet bestandene Schritte. */
 function createFindings() {
   const failures = []
@@ -47,6 +55,7 @@ function createFindings() {
       report(label, await step(label))
     } catch (error) {
       fail(label, `Ablauf abgebrochen: ${firstLine(error)}`)
+      logPosition(label, error)
       await recover?.()
     }
   }
@@ -131,7 +140,7 @@ export function prepareCheck({
 
   /** Hält nach einem Abbruch fest, was die offenen Fenster gerade zeigen. */
   async function captureAbort(error) {
-    console.error(error?.stack?.split('\n').slice(0, 4).join('\n'))
+    logPosition('Ablauf', error)
     const script = basename(process.argv[1], '.mjs')
     for (const [index, page] of pages.entries()) {
       const path = join(tmpdir(), `${script}-${index + 1}.png`)
