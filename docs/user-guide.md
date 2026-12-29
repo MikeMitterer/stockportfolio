@@ -370,8 +370,9 @@ Monat. Fehlen in der Kurshistorie Monate, zieht sie keinen Zeitraum, der
 dort beginnt oder endet, und die Seite nennt die Zahl der fehlenden Monate.
 Es gibt keine angenommene Normalverteilung; Einbrüche und schwache Jahre in
 Folge kommen so vor, wie sie stattgefunden haben. Entnommen wird zu
-Jahresbeginn, danach wirkt die Rendite auf den Rest. Alle Beträge sind
-nominal, also in Geld des jeweiligen Jahres.
+Jahresbeginn, danach wirkt die Rendite auf den Rest. Die Diagramme zeigen
+die Beträge in Geld des jeweiligen Jahres. Nur die Kennzahl _Entnahme im
+Schnitt pro Jahr_ gibt die heutige Kaufkraft an.
 
 **Warum die Verläufe gleich bleiben:** Bei gleichen Angaben zeigt die Seite
 immer dieselben 2.000 Verläufe. Änderst du eine Quote, siehst du so deren
