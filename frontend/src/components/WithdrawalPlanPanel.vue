@@ -155,6 +155,13 @@ const sourceNotes = {
 } as const
 
 /**
+ * Nennt die Kachel „Depotwert“ den heutigen? Ohne Plan ist er es selbst, mit
+ * Plan steht er bei der Herkunft; der eines anderen Depots sagt über den Plan
+ * nichts.
+ */
+const showsToday = computed(() => !plan.value || (!!current.value?.source && !foreign.value))
+
+/**
  * Veränderung zum Vorjahr und, wenn nicht eingetippt, die Herkunft: Er weicht
  * sonst ohne Erklärung vom Dashboard ab.
  */
@@ -164,8 +171,7 @@ const valueHint = computed(() => {
   const parts: string[] = []
   if (before && now)
     parts.push(t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) }))
-  // Der heutige Wert eines anderen Depots sagt über den Plan nichts.
-  if (current.value?.source && !foreign.value)
+  if (current.value?.source && showsToday.value)
     parts.push(t(sourceNotes[current.value.source], { today: todayText.value }))
   return parts.join(' · ') || undefined
 })
@@ -282,6 +288,7 @@ function changeStartYear(value: number | null): void {
             :label="t('withdrawal.valueBefore')"
             :value="amountText(current.value)"
             :hint="valueHint"
+            :explanation="showsToday ? t('withdrawal.roundedValue') : undefined"
           />
         </div>
         <p v-if="missingNote" class="plan__note plan__missing">{{ missingNote }}</p>

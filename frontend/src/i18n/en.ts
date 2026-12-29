@@ -1025,6 +1025,8 @@ export const en: MessageSchema = {
     certaintyHint:
       'This percentage of the runs should reach the goal. The result shows the withdrawal rate that allows it.',
     baseAmount: 'Starting amount',
+    roundedValue:
+      'The current portfolio value is rounded to full thousands, as in rebalancing. An amount you enter yourself applies unchanged.',
     baseAmountSuggested: 'Suggested: current portfolio value.',
     baseAmountPartial: 'Suggestion: current portfolio value, but incomplete.',
     partialTitle: 'Portfolio value incomplete',
