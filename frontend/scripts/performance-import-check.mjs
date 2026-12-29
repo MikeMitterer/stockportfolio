@@ -206,6 +206,14 @@ try {
     shownStart === String(january),
     `Startbetrag ${shownStart} statt ${january}`,
   )
+  const tag = page.locator('.plan__cell-value .plan__limit-tag').first()
+  const source = (await tag.count()) ? (await tag.innerText()).trim() : ''
+  const hint = await page.locator('.plan__hint').innerText()
+  check(
+    'Entnahmeplan · Herkunft',
+    source === 'Tageswert' && hint.includes('Portfolio Performance'),
+    `Kennzeichen „${source}“, Hinweis „${hint}“`,
+  )
 
   // Backup.
   await page.goto(`${origin}/#/settings?tab=backup`)

@@ -214,7 +214,7 @@ export const en: MessageSchema = {
       'Only the daily values actually recorded, from {date} on — what you see here is what stood there. The calculated look back stays out of this view.',
     periodReal: 'Real',
     periodRealDisabled:
-      'This view shows only daily values that were actually recorded. It needs at least two — a single one makes no line. The app records one each day from now on.',
+      'This view shows only daily values that were actually recorded. It needs at least two — a single one makes no line. The app records one each day from now on; earlier ones can be imported under Settings → Data.',
   },
 
   referenceIndex: {
@@ -918,7 +918,7 @@ export const en: MessageSchema = {
     tagFloor: 'Floor',
     tagCeiling: 'Ceiling',
     tagValue: 'Entire portfolio',
-    tagRecorded: 'recorded',
+    tagRecorded: 'daily value',
     tagEstimated: 'estimated',
     tagCreated: 'at creation',
     januaryMissing:
@@ -935,7 +935,7 @@ export const en: MessageSchema = {
     withdrawnHintFixed:
       'You can enter what you really withdrew. With the x% strategy, this does not change the amount of the following years.',
     planHint:
-      'The app only fills in missing portfolio values if it recorded a daily value in January.',
+      'The app only fills in missing portfolio values from a daily value of January. You can import earlier daily values from Portfolio Performance under Settings → Data.',
     planRemove: 'Delete plan',
     planRemoveTitle: 'Delete the withdrawal plan?',
     planRemoveText: 'Start year, starting amount and all entered years will be lost.',

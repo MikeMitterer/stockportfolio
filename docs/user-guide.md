@@ -226,7 +226,7 @@ und Tabelle gemeinsam waagrecht, auch per Tastatur.
 
 Ein Klick auf die 90-Tage-Linie in der Gesamtwert-Kachel öffnet den
 **Wertverlauf**. Die kräftige Linie enthält die aufgezeichneten
-Tageswerte des Depots, einschließlich Bestandsänderungen. Die
+und importierten Tageswerte des Depots, einschließlich Bestandsänderungen. Die
 blasse Rückschau bewertet die **heutigen Bestände** zu früheren Kursen;
 sie ist keine historische Wertentwicklung. Die Aufzeichnung beginnt, sobald du
 die App nutzt. Tageswerte sind Teil des Backups.
@@ -304,13 +304,15 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
   Startjahrs vor der ersten Entnahme. Wählst du ein anderes Startjahr, gilt
   dessen Depotwert; kennt der Plan ihn nicht, fragt die Seite danach. Deine
   Einträge bleiben bei ihrem Jahr erhalten.
-- **Depotwert je Jahr:** Es gilt der Stand vom Januar. Hat die App damals
-  einen Tageswert aufgezeichnet, trägt sie ihn ein und hält ihn fest; spätere
-  Käufe und Verkäufe ändern ihn nicht mehr. Du kannst ihn überschreiben;
-  leerst du das Feld, kommt der aufgezeichnete Wert zurück.
+- **Depotwert je Jahr:** Es gilt der Stand vom Januar. Kennt die App
+  einen Tageswert aus diesem Monat, selbst aufgezeichnet oder
+  [importiert](#wertverlauf-und-kursverlauf), trägt sie ihn ein und hält ihn
+  fest; spätere Käufe und Verkäufe ändern ihn nicht mehr. Du kannst ihn
+  überschreiben; leerst du das Feld, kommt der Tageswert zurück.
 - **Jahre ohne Daten:** Dein Depot darf älter sein als deine Daten in
   StockPortfolio. Die Seite nennt die Jahre, deren Depotwert fehlt; du
-  findest ihn im Depotauszug zum Jahreswechsel. Die x%-Strategie braucht nur
+  findest ihn im Depotauszug zum Jahreswechsel oder importierst ihn aus
+  Portfolio Performance. Die x%-Strategie braucht nur
   den Startbetrag, Dynamic Spending den Depotwert jedes Jahres. Der heutige
   Wert springt nicht ein.
 - **Schätzung:** Reichen die Kurse aller Papiere, bei fremder Währung auch

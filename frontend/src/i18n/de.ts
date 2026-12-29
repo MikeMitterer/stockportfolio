@@ -216,7 +216,7 @@ export const de = {
       'Nur die tatsächlich festgehaltenen Tageswerte ab {date} — was hier steht, stand so auch da. Der gerechnete Rückblick bleibt in diesem Ausschnitt außen vor.',
     periodReal: 'Echt',
     periodRealDisabled:
-      'Dieser Ausschnitt zeigt nur tatsächlich festgehaltene Tageswerte. Dafür braucht es mindestens zwei — aus einem einzigen entsteht keine Linie. Die App hält ab jetzt täglich einen fest.',
+      'Dieser Ausschnitt zeigt nur tatsächlich festgehaltene Tageswerte. Dafür braucht es mindestens zwei — aus einem einzigen entsteht keine Linie. Die App hält ab jetzt täglich einen fest; frühere lassen sich unter Einstellungen → Daten importieren.',
   },
 
   referenceIndex: {
@@ -947,7 +947,7 @@ export const de = {
     tagFloor: 'Untergrenze',
     tagCeiling: 'Obergrenze',
     tagValue: 'ganzer Depotwert',
-    tagRecorded: 'aufgezeichnet',
+    tagRecorded: 'Tageswert',
     tagEstimated: 'geschätzt',
     tagCreated: 'beim Anlegen',
     januaryMissing:
@@ -964,7 +964,7 @@ export const de = {
     withdrawnHintFixed:
       'Du kannst eintragen, was du wirklich entnommen hast. Den Betrag der folgenden Jahre ändert das bei der x%-Strategie nicht.',
     planHint:
-      'Fehlende Depotwerte ergänzt die App nur, wenn sie im Januar einen Tageswert aufgezeichnet hat.',
+      'Fehlende Depotwerte ergänzt die App nur aus einem Tageswert vom Januar. Frühere Tageswerte kannst du unter Einstellungen → Daten aus Portfolio Performance importieren.',
     planRemove: 'Plan löschen',
     planRemoveTitle: 'Entnahmeplan löschen?',
     planRemoveText: 'Startjahr, Startbetrag und alle eingetragenen Jahre gehen verloren.',
