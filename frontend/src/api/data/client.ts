@@ -27,6 +27,8 @@ export class PrivateDataClient {
   private readonly revisions = new Map<string, number>()
   private readonly writtenRevisions = new Map<string, number>()
   private readonly pending = new Map<string, Promise<unknown>>()
+  /** Begonnene Schreibvorgänge je Art; daran erkennt ein Abruf, dass er überholt ist. */
+  private readonly writes = new Map<ResourceKind, number>()
 
   constructor(private readonly fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {}
 
@@ -88,6 +90,7 @@ export class PrivateDataClient {
   private async exclusive<T>(kind: ResourceKind, id: string, action: () => Promise<T>): Promise<T> {
     const key = this.key(kind, id)
     const previous = this.pending.get(key) ?? Promise.resolve()
+    this.writes.set(kind, (this.writes.get(kind) ?? 0) + 1)
     const current = previous.catch(() => undefined).then(action)
     this.pending.set(key, current)
     try {
@@ -97,8 +100,31 @@ export class PrivateDataClient {
     }
   }
 
+  /**
+   * Liest einen Stand, der alle eigenen Änderungen enthält (T-212).
+   *
+   * Schreibt die App während des Abrufs selbst, kennt die Antwort die neue
+   * Eingabe womöglich nicht. Sie würde die Anzeige zurücksetzen, und die
+   * nächste Änderung schriebe den alten Wert zurück. Deshalb wartet der Abruf
+   * auf eigene Schreibvorgänge und beginnt neu, wenn einer dazwischenkam.
+   */
+  private async readSettled<T>(kind: ResourceKind, read: () => Promise<T>): Promise<T> {
+    for (;;) {
+      const running = [...this.pending].filter(([key]) => key.startsWith(`${kind}:`))
+      if (running.length > 0) {
+        await Promise.allSettled(running.map(([, write]) => write))
+        continue
+      }
+      const before = this.writes.get(kind)
+      const result = await read()
+      if (this.writes.get(kind) === before) return result
+    }
+  }
+
   async list<T>(kind: ResourceKind): Promise<PrivateResource<T>[]> {
-    const result = await this.request<{ resources: PrivateResource<T>[] }>(`/api/data/${kind}`)
+    const result = await this.readSettled(kind, () =>
+      this.request<{ resources: PrivateResource<T>[] }>(`/api/data/${kind}`),
+    )
     const present = new Set(result.resources.map((resource) => this.key(kind, resource.resourceId)))
     for (const key of this.revisions.keys()) {
       if (key.startsWith(`${kind}:`) && !present.has(key)) this.revisions.delete(key)
@@ -109,17 +135,28 @@ export class PrivateDataClient {
   }
 
   async get<T>(kind: ResourceKind, id: string): Promise<PrivateResource<T> | null> {
+    return this.remember(kind, id, await this.readSettled(kind, () => this.read<T>(kind, id)))
+  }
+
+  /** Einzelner Abruf; `null`, wenn es die Ressource nicht gibt. */
+  private async read<T>(kind: ResourceKind, id: string): Promise<PrivateResource<T> | null> {
     try {
-      const resource = await this.request<PrivateResource<T>>(path(kind, id))
-      this.revisions.set(this.key(kind, id), resource.revision)
-      return resource
+      return await this.request<PrivateResource<T>>(path(kind, id))
     } catch (error) {
-      if (error instanceof PrivateDataError && error.status === 404) {
-        this.revisions.delete(this.key(kind, id))
-        return null
-      }
+      if (error instanceof PrivateDataError && error.status === 404) return null
       throw error
     }
+  }
+
+  /** Merkt sich die Revision, auf der die nächste eigene Änderung aufsetzt. */
+  private remember<T>(
+    kind: ResourceKind,
+    id: string,
+    resource: PrivateResource<T> | null,
+  ): PrivateResource<T> | null {
+    if (resource) this.revisions.set(this.key(kind, id), resource.revision)
+    else this.revisions.delete(this.key(kind, id))
+    return resource
   }
 
   save<T>(kind: ResourceKind, id: string, value: T): Promise<number> {
@@ -143,7 +180,8 @@ export class PrivateDataClient {
   ): Promise<number> {
     return this.exclusive(kind, id, async () => {
       for (let attempt = 0; ; attempt += 1) {
-        const current = await this.get<T>(kind, id)
+        // Nicht über `get`: Das wartete auf genau diesen Schreibvorgang.
+        const current = this.remember(kind, id, await this.read<T>(kind, id))
         try {
           const result = await this.request<{ revision: number }>(
             path(kind, id),
@@ -172,7 +210,7 @@ export class PrivateDataClient {
   remove(kind: ResourceKind, id: string): Promise<void> {
     return this.exclusive(kind, id, async () => {
       const revision =
-        this.revisions.get(this.key(kind, id)) ?? (await this.get(kind, id))?.revision
+        this.revisions.get(this.key(kind, id)) ?? (await this.read(kind, id))?.revision
       if (revision === undefined) return
       await this.request(path(kind, id), 'DELETE', { revision })
       this.revisions.delete(this.key(kind, id))
