@@ -25,6 +25,7 @@ import {
   evaluateStrategy,
   fixedPercentStrategy,
   rankPaths,
+  sameValueLater,
   tracePath,
   type TracedYear,
   type WithdrawalOutcome,
@@ -192,6 +193,20 @@ export function useWithdrawalSimulation(
     }))
   })
 
+  /**
+   * Depotwert je Alter, der die Kaufkraft des Basisbetrags erhält; `null` beim
+   * Depotverzehr. Der letzte Punkt entscheidet, ob ein Durchlauf gelungen ist.
+   */
+  const preserveLine = computed<{ age: number; value: number }[] | null>(() => {
+    const age = startAge.value
+    if (withdrawal.value.goal !== 'preserve' || age === null) return null
+    const inflation = withdrawal.value.inflationPercent / 100
+    return Array.from({ length: horizon.value + 1 }, (_, year) => ({
+      age: age + year,
+      value: sameValueLater(baseAmount.value, inflation, year),
+    }))
+  })
+
   /** Vorgabe ist der schlechte Verlauf: An ihm zeigt sich, was eine Strategie aushält. */
   const course = ref<CourseKey>('poor')
 
@@ -249,6 +264,7 @@ export function useWithdrawalSimulation(
     baseAmount,
     baseOverridden,
     outcomes,
+    preserveLine,
     spread,
     course,
     courses,

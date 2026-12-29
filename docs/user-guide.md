@@ -339,6 +339,12 @@ Datenbasis mit ihren Hinweisen steht immer da.
 
 **Parameter:**
 
+- **Ziel:** Beim _Depotverzehr_ (Vorgabe) soll das Geld bis zum Endalter
+  reichen und darf dann aufgebraucht sein. Beim _Depoterhalt_ sollst du dir mit
+  dem Depot am Ende mindestens so viel kaufen können wie heute mit dem
+  Basisbetrag. Aus 500.000 € werden dafür bei 2 % Inflation in 30 Jahren rund
+  905.700 €. Das Ziel ändert, woran die Durchläufe gemessen werden, nicht die
+  Entnahme selbst.
 - **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
   eigenen Betrag eintragen; dann erscheint neben der Beschriftung ein Pfeil,
   _Depotwert übernehmen_, der den Vorschlag wiederherstellt.
@@ -398,8 +404,11 @@ und der einzelne Verlauf wird passend zu deinen Angaben neu gewählt.
 **Ergebnis:**
 
 - **Hauptaussage:** in wie viel Prozent der Verläufe das Geld bis zum Endalter
-  reicht und in wie vielen es vorher aufgebraucht war. Bei Dynamic Spending
-  kann die Entnahme dabei in schwachen Jahren sinken.
+  reicht und in wie vielen es vorher aufgebraucht war. Beim Ziel _Depoterhalt_
+  steht hier, wie viele Verläufe das Depot erhalten: Jede geplante Entnahme
+  wurde ausgezahlt, und der Endwert hat mindestens die Kaufkraft des
+  Basisbetrags. Bei Dynamic Spending kann die Entnahme dabei in schwachen
+  Jahren sinken.
 - _Entnahme im ersten Jahr_ samt Monatsbetrag und _Depotwert_ am Ende als
   Median.
 - _Entnahme im Schnitt pro Jahr_: was du bis zum Endalter durchschnittlich
@@ -431,7 +440,9 @@ und der einzelne Verlauf wird passend zu deinen Angaben neu gewählt.
 - _Depotwert im Lauf der Jahre_ und _Entnahme pro Jahr_: zwei Diagramme über
   alle Verläufe, mit einer Erklärung unter der Legende. Die Linie zeigt den
   Median, die Fläche gute und schlechte Verläufe (10. bis 90. Perzentil).
-  Die Beträge gelten in Geld des jeweiligen Jahres.
+  Die Beträge gelten in Geld des jeweiligen Jahres. Beim Ziel _Depoterhalt_
+  zeigt eine gepunktete Linie den Wert, der erhalten bleiben soll: den
+  Basisbetrag samt Inflation.
   Im Vergleich liegen beide Strategien im selben Diagramm, Dynamic Spending
   mit gestrichelter Linie, und jede hat ihre eigene Zeile Kennzahlen.
 

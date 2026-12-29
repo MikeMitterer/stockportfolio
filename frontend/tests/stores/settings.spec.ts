@@ -312,6 +312,7 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         preferredStrategy: 'fixed' as const,
         infoLinks: { fixed: 'https://example.org/fix', dynamic: null },
         strategy: 'dynamic' as const,
+        goal: 'preserve' as const,
         ratePercent: 3.5,
         inflationAdjusted: false,
         inflationPercent: 2.5,

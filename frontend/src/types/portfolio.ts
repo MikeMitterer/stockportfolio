@@ -211,6 +211,12 @@ export type WithdrawalStrategyKey = 'fixed' | 'dynamic'
 /** Was die Entnahmeseite zeigt: eine Strategie oder beide im Vergleich. */
 export type WithdrawalSelection = WithdrawalStrategyKey | 'compare'
 
+/**
+ * Wann ein Durchlauf der Simulation gelungen ist (T-217): Das Geld reicht bis
+ * zum Endalter, oder das Depot behält dabei auch seine Kaufkraft.
+ */
+export type WithdrawalGoal = 'deplete' | 'preserve'
+
 /** Rechenregeln beider Strategien. */
 export interface WithdrawalRules {
   /** Entnahmequote der x%-Strategie in Prozent des Basisbetrags. */
@@ -281,6 +287,8 @@ export interface WithdrawalSettings extends WithdrawalRules {
   infoLinks: Record<WithdrawalStrategyKey, string | null>
   /** Gezeigte Strategie oder der Vergleich beider. */
   strategy: WithdrawalSelection
+  /** Ziel, an dem die Durchläufe gemessen werden. */
+  goal: WithdrawalGoal
   /** Durchgespieltes Endalter; `null` heißt: Lebenserwartung aus den Einstellungen. */
   endAge: number | null
   /** Laufender Entnahmeplan; `null`, solange keiner angelegt ist. */

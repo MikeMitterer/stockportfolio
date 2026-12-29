@@ -3,8 +3,9 @@
  * Kennzahlen einer Entnahmestrategie (T-177, T-178): Wahrscheinlichkeit, dass
  * das Depot reicht, erste Entnahme, durchschnittliche Jahresentnahme und Endstand.
  *
- * Die Wahrscheinlichkeit ist die Hauptaussage und steht als Satz über den
- * anderen Zahlen, nicht als Karte zwischen Beschriftung und Erklärung (T-211).
+ * Die Wahrscheinlichkeit gilt für das gewählte Ziel (T-217). Sie ist die
+ * Hauptaussage und steht als Satz über den anderen Zahlen, nicht als Karte
+ * zwischen Beschriftung und Erklärung (T-211).
  *
  * Im Vergleich steht je Strategie eine Zeile mit Überschrift, gleich
  * aufgebaut, damit sich die Zahlen untereinander ablesen lassen.
@@ -20,6 +21,8 @@ const props = defineProps<{
   formatMoney: (value: number) => string
   /** Dynamic Spending: Die Entnahme sinkt in schwachen Jahren. */
   flexible: boolean
+  /** Depotwert am Ende, der die Kaufkraft erhält; `null` beim Ziel Depotverzehr (T-217). */
+  preserveAmount: number | null
   /** Name der Strategie; nur im Vergleich nötig. */
   heading?: string
 }>()
@@ -28,11 +31,27 @@ const { t } = useI18n()
 
 const endYear = computed(() => props.outcome.years[props.outcome.years.length - 1]!)
 
-/** Durchläufe, in denen das Geld nicht bis zum Endalter gereicht hat. */
-const depleted = computed(() => Math.round((1 - props.outcome.successRate) * props.outcome.runs))
+const preserves = computed(() => props.preserveAmount !== null)
+
+/** Anteil der Durchläufe, die das gewählte Ziel erreichen. */
+const reachedRate = computed(() =>
+  preserves.value ? props.outcome.preservedRate : props.outcome.successRate,
+)
+
+/** Durchläufe, die das Ziel verfehlen. */
+const missed = computed(() => Math.round((1 - reachedRate.value) * props.outcome.runs))
+
+const endHint = computed(() => {
+  if (props.preserveAmount !== null)
+    return t('withdrawal.kpiEndHintPreserve', { amount: props.formatMoney(props.preserveAmount) })
+  const { p10 } = endYear.value.value
+  return p10 > 0
+    ? t('withdrawal.kpiEndHint', { amount: props.formatMoney(p10) })
+    : t('withdrawal.kpiEndHintDepleted')
+})
 
 const successTone = computed(() => {
-  const rate = props.outcome.successRate
+  const rate = reachedRate.value
   if (rate >= 0.9) return 'positive'
   return rate >= 0.75 ? 'warning' : 'danger'
 })
@@ -43,15 +62,15 @@ const successTone = computed(() => {
     <h2 v-if="heading" class="withdrawal-kpis__heading">{{ heading }}</h2>
     <p class="withdrawal-kpis__lead">
       <strong :class="['withdrawal-kpis__share', `withdrawal-kpis__share--${successTone}`]">
-        {{ percentInt(outcome.successRate * 100) }}
+        {{ percentInt(reachedRate * 100) }}
       </strong>
-      {{ t('withdrawal.lasts', { age: endYear.age }) }}
+      {{ t(preserves ? 'withdrawal.preserves' : 'withdrawal.lasts', { age: endYear.age }) }}
       <span class="withdrawal-kpis__note">
         {{
           t(
-            'withdrawal.depletedBefore',
-            { count: integer(depleted), runs: integer(outcome.runs) },
-            depleted,
+            preserves ? 'withdrawal.notPreserved' : 'withdrawal.depletedBefore',
+            { count: integer(missed), runs: integer(outcome.runs) },
+            missed,
           )
         }}
         <template v-if="flexible">{{ t('withdrawal.lastsFlexible') }}</template>
@@ -76,11 +95,7 @@ const successTone = computed(() => {
         plain
         :label="t('withdrawal.kpiEnd', { age: endYear.age })"
         :value="formatMoney(endYear.value.p50)"
-        :hint="
-          endYear.value.p10 > 0
-            ? t('withdrawal.kpiEndHint', { amount: formatMoney(endYear.value.p10) })
-            : t('withdrawal.kpiEndHintDepleted')
-        "
+        :hint="endHint"
       />
     </div>
   </section>

@@ -1004,11 +1004,17 @@ export const de = {
     lifeReached:
       'Laut deinen Lebensdaten bist du {age} Jahre alt und hast die Lebenserwartung von {expectancy} Jahren erreicht. Passe sie in den Einstellungen an.',
     parametersHeading: 'Parameter',
-    groupBase: 'Betrag und Zeitraum',
+    groupBase: 'Ziel, Betrag und Zeitraum',
     groupReturns: 'Renditen',
     groupStrategy: 'Strategie und Inflation',
     showParameters: 'Parameter anzeigen',
     hideParameters: 'Parameter ausblenden',
+    goal: 'Ziel',
+    goalDeplete: 'Depotverzehr',
+    goalDepleteHint: 'Das Geld soll bis zum Endalter reichen. Danach darf es aufgebraucht sein.',
+    goalPreserve: 'Depoterhalt',
+    goalPreserveHint:
+      'Mit dem Depot sollst du dir am Ende mindestens so viel kaufen können wie heute mit dem Basisbetrag.',
     baseAmount: 'Basisbetrag',
     baseAmountSuggested: 'Vorschlag: aktueller Depotwert.',
     baseAmountPartial: 'Vorschlag: aktueller Depotwert, aber unvollständig.',
@@ -1110,6 +1116,9 @@ export const de = {
     lasts: 'der Durchläufe reichen bis {age}.',
     depletedBefore:
       'In keinem der {runs} Durchläufe war das Geld vorher aufgebraucht. | In {count} von {runs} Durchläufen war das Geld vorher aufgebraucht. | In {count} von {runs} Durchläufen war das Geld vorher aufgebraucht.',
+    preserves: 'der Durchläufe erhalten das Depot bis {age}.',
+    notPreserved:
+      'In keinem der {runs} Durchläufe hat es am Ende weniger Kaufkraft als heute. | In {count} von {runs} Durchläufen hat es am Ende weniger Kaufkraft als heute. | In {count} von {runs} Durchläufen hat es am Ende weniger Kaufkraft als heute.',
     lastsFlexible: 'Die Entnahme kann dabei in schwachen Jahren sinken.',
     kpiFirst: 'Entnahme im ersten Jahr',
     kpiFirstHint: 'rund {amount} im Monat',
@@ -1119,10 +1128,12 @@ export const de = {
     kpiEnd: 'Depotwert mit {age}',
     kpiEndHint: 'Median; in 10 % der Durchläufe unter {amount}',
     kpiEndHintDepleted: 'Median; in mindestens 10 % der Durchläufe aufgebraucht',
+    kpiEndHintPreserve: 'Median; erhalten ist das Depot ab {amount}',
     chartValue: 'Depotwert im Lauf der Jahre',
     chartWithdrawal: 'Entnahme pro Jahr',
     legendMedian: 'Median',
     legendBand: '80 % der Durchläufe (10. bis 90. Perzentil)',
+    legendPreserve: 'Wert, der erhalten bleiben soll',
     ageAxis: '{age} J.',
     tipAge: 'Mit {age}',
     tipMedian: 'Median {amount}',
@@ -1131,6 +1142,8 @@ export const de = {
       'Beträge gelten in Geld des jeweiligen Jahres, die Inflation ist also enthalten. Nur die Entnahme im Schnitt steht in heutiger Kaufkraft.',
     explainValue:
       'Die Linie zeigt den Depotwert im Median, jeweils am Jahresanfang vor der Entnahme. Die Fläche zeigt, wie weit er in guten und schlechten Verläufen davon abweicht.',
+    explainValuePreserve:
+      'Die Linie zeigt den Depotwert im Median, jeweils am Jahresanfang vor der Entnahme. Die Fläche zeigt, wie weit er in guten und schlechten Verläufen davon abweicht. Die gepunktete Linie ist der Basisbetrag samt Inflation: Erhalten ist das Depot, wenn es am Ende nicht darunter liegt.',
     explainWithdrawal:
       'Die Linie zeigt, wie viel du im Median pro Jahr entnehmen kannst. Die Fläche zeigt die Entnahme in guten und schlechten Verläufen.',
     method:
