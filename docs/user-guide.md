@@ -407,7 +407,7 @@ und der einzelne Verlauf wird passend zu deinen Angaben neu gewählt.
 **Ergebnis:**
 
 - **Hauptaussage:** in wie viel Prozent der Verläufe das Geld bis zum Endalter
-  reicht und in wie vielen es vorher aufgebraucht war. Beim Ziel _Depoterhalt_
+  reicht und in wie vielen es vorher aufgebraucht war. Der Anteil ist abgerundet. Beim Ziel _Depoterhalt_
   steht hier, wie viele Verläufe das Depot erhalten: Jede geplante Entnahme
   wurde ausgezahlt, und der Endwert hat mindestens die Kaufkraft des
   Basisbetrags. Bei Dynamic Spending kann die Entnahme dabei in schwachen

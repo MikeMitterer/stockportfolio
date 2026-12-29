@@ -8,7 +8,7 @@
  * nicht als gemeinsames Objekt.
  */
 import { computed, type ComputedRef } from 'vue'
-import { highestRate, strategyFrom } from '@/domain/withdrawal'
+import { highestRate } from '@/domain/withdrawal'
 import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 /** Gefundene Quote; `ratePercent` ist `null`, wenn keine das Ziel erreicht. */
@@ -41,11 +41,11 @@ export function usePossibleRates(
     }
     const ratePercent = highestRate(
       paths.value,
-      (rate) => strategyFrom(key, rules, rate),
+      key,
+      rules,
       goal.value,
       certainty.value,
       baseAmount.value,
-      inflationPercent.value / 100,
     )
     return { ratePercent, amount: (baseAmount.value * (ratePercent ?? 0)) / 100 }
   }

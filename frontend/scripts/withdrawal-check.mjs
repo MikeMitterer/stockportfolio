@@ -407,7 +407,7 @@ try {
         success,
       ) ?? []
     const missed = depleted === 'keinem' ? 0 : Number((depleted ?? '').replace(' ', ''))
-    if (Math.abs(100 - missed / 20 - Number(share)) > 0.51 || success.includes('ausgezahlt'))
+    if (Math.floor(100 - missed / 20 + 1e-9) !== Number(share) || success.includes('ausgezahlt'))
       fail(basisLabel, `Hauptaussage „${success}“`)
     if (passed(basisLabel)) console.log(`OK  ${basisLabel}: ${line}`)
 

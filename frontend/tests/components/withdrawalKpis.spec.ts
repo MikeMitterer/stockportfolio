@@ -37,7 +37,7 @@ function lead(
 describe('Hauptaussage im Ergebnis', () => {
   it.each<[AppLocale, number, string, string]>([
     ['de', 1, '100 % der Durchläufe reichen bis 95.', 'In keinem der 200 Durchläufe war'],
-    ['de', 0.995, '% der Durchläufe reichen bis 95.', 'In 1 von 200 Durchläufen war'],
+    ['de', 0.995, '99 % der Durchläufe reichen bis 95.', 'In 1 von 200 Durchläufen war'],
     ['de', 0.6, '60 % der Durchläufe reichen bis 95.', 'In 80 von 200 Durchläufen war'],
     ['en', 1, '100 % of the runs last until 95.', 'In none of the 200 runs was'],
     ['en', 0.6, '60 % of the runs last until 95.', 'In 80 of 200 runs the money was'],

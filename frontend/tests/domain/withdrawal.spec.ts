@@ -24,6 +24,7 @@ import {
   highestRate,
   strategyFrom,
 } from '@/domain/withdrawal'
+import type { WithdrawalGoal, WithdrawalRules, WithdrawalStrategyKey } from '@/types/portfolio'
 import type { HistoryPoint } from '@/domain/sparkline'
 
 /** Ein Schlusskurs am 15. jedes Monats ab Januar 2000, aus einer Liste von Kursen. */
@@ -306,33 +307,56 @@ describe('Mögliche Entnahmequote (T-219)', () => {
   }
   const random = seededRandom(5)
   const returns = Array.from({ length: 200 }, () => 0.08 + 0.3 * (random() - 0.5))
-  const paths = sampleReturnPaths(returns, 400, 25, seededRandom(1))
+  const paths = sampleReturnPaths(returns, 80, 20, seededRandom(1))
+
+  /** Alle 1.000 Quoten einzeln ausgewertet, als Gegenprobe zur Suche. */
+  function byExhaustion(
+    key: WithdrawalStrategyKey,
+    goal: WithdrawalGoal,
+    tried: WithdrawalRules,
+  ): number[] {
+    return Array.from({ length: 1000 }, (_, index) => {
+      const strategy = strategyFrom(key, tried, (index + 1) / 10)
+      const inflation = tried.inflationPercent / 100
+      const outcome = evaluateStrategy(paths, strategy, 100_000, inflation, 60)
+      return goal === 'preserve' ? outcome.preservedRate : outcome.successRate
+    })
+  }
 
   it.each([
-    ['fixed', 'deplete', 90],
-    ['fixed', 'preserve', 75],
-    ['dynamic', 'deplete', 100],
-    ['dynamic', 'preserve', 90],
-  ] as const)(
-    '%s, %s, Sicherheit %d: erreicht das Ziel, 0,1 mehr verfehlt es',
-    (key, goal, certainty) => {
-      const share = (rate: number) => {
-        const outcome = evaluateStrategy(paths, strategyFrom(key, rules, rate), 500_000, 0.02, 60)
-        return (goal === 'preserve' ? outcome.preservedRate : outcome.successRate) * 100
-      }
-      const strategyAt = (rate: number) => strategyFrom(key, rules, rate)
-      const rate = highestRate(paths, strategyAt, goal, certainty, 500_000, 0.02)!
-      expect(rate).toBeGreaterThan(0.1)
-      expect(share(rate)).toBeGreaterThanOrEqual(certainty)
-      expect(share((Math.round(rate * 10) + 1) / 10)).toBeLessThan(certainty)
-    },
-  )
+    ['fixed', 'deplete', {}],
+    ['fixed', 'preserve', { inflationAdjusted: false }],
+    ['dynamic', 'deplete', {}],
+    ['dynamic', 'preserve', {}],
+    ['dynamic', 'deplete', { floorPercent: 95 }],
+    ['dynamic', 'preserve', { floorPercent: 95, inflationPercent: -1 }],
+  ] as const)('%s, %s, %o: findet die höchste von allen Quoten', (key, goal, changes) => {
+    const tried = { ...rules, ...changes }
+    const shares = byExhaustion(key, goal, tried)
+    for (let certainty = 50; certainty <= 100; certainty += 1) {
+      const best = shares.map((share) => share * 100 >= certainty - 1e-9).lastIndexOf(true)
+      expect(highestRate(paths, key, tried, goal, certainty, 100_000)).toBe(
+        best < 0 ? null : (best + 1) / 10,
+      )
+    }
+  })
+
+  it('findet die höchste auch über einer Quote, die das Ziel verfehlt', () => {
+    // 93,9 % gehen in diesem Verlauf nicht auf, 93,8 % und 94,0 % schon.
+    const path = [[-0.17, 0.39, 0.11, 0.32, -0.26, 0.14]]
+    const wide = { ...rules, floorPercent: 95 }
+    const reached = [93.8, 93.9, 94, 94.1].map(
+      (rate) =>
+        evaluateStrategy(path, strategyFrom('dynamic', wide, rate), 100_000, 0.02, 60).successRate,
+    )
+    expect(reached).toEqual([1, 0, 1, 0])
+    expect(highestRate(path, 'dynamic', wide, 'deplete', 100, 100_000)).toBe(94)
+  })
 
   it('findet keine, wenn schon die kleinste Quote das Ziel verfehlt', () => {
     const flat = [Array.from({ length: 25 }, () => 0)]
-    const strategyAt = (rate: number) => strategyFrom('fixed', rules, rate)
-    expect(highestRate(flat, strategyAt, 'preserve', 90, 500_000, 0.02)).toBeNull()
-    expect(highestRate(flat, strategyAt, 'deplete', 90, 500_000, 0.02)).toBe(3.1)
+    expect(highestRate(flat, 'fixed', rules, 'preserve', 90, 500_000)).toBeNull()
+    expect(highestRate(flat, 'fixed', rules, 'deplete', 90, 500_000)).toBe(3.1)
   })
 })
 
