@@ -51,21 +51,6 @@ function formatter(name: string, options: Intl.NumberFormatOptions): Intl.Number
   return existing
 }
 
-/**
- * Anzahl mit passender Form: „1 Position", „3 Positionen".
- *
- * Zusammengeschrieben, weil beides zusammengehört — die Zahl bestimmt die
- * Form. Getrennt stand in jeder Ansicht dasselbe `count === 1 ? … : …`, und
- * eine dieser Stellen war irgendwann anders.
- *
- * @param count    Anzahl.
- * @param singular Form für genau eins.
- * @param plural   Form für alles andere; ohne Angabe `singular` + „en".
- */
-export function counted(count: number, singular: string, plural?: string): string {
-  return `${INT().format(count)} ${count === 1 ? singular : (plural ?? `${singular}en`)}`
-}
-
 /** Formatter je Währung — getrennt, weil der Code von außen kommt. */
 const byCurrency = new Map<string, Intl.NumberFormat>()
 

@@ -288,7 +288,11 @@ try {
         () => true,
         () => false,
       )
-      if (shown) return
+      if (shown) {
+        // Der Hinweis blendet ein; erst danach ist er auf dem Bild lesbar.
+        await page.waitForTimeout(300)
+        return
+      }
     }
     fail(label, 'Fragezeichen erklärt die Rundung nicht')
   }

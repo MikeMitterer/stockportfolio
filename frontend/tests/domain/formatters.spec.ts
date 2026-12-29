@@ -5,7 +5,6 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  counted,
   integer,
   money,
   number,
@@ -93,27 +92,6 @@ describe('money', () => {
 
   it('rundet auf ganze Einheiten, wie die Euro-Anzeige', () => {
     expect(money(1234.56, 'USD')).not.toContain(',56')
-  })
-})
-
-describe('counted', () => {
-  it('setzt Zahl und Form zusammen', () => {
-    expect(counted(1, 'Position')).toBe('1 Position')
-    expect(counted(3, 'Position')).toBe('3 Positionen')
-  })
-
-  it('bildet den Plural ohne Angabe mit „en"', () => {
-    expect(counted(0, 'Position')).toBe('0 Positionen')
-  })
-
-  it('nimmt einen abweichenden Plural entgegen', () => {
-    // Nicht jedes Wort geht auf „en": „Assets", „Kurse".
-    expect(counted(2, 'Asset', 'Assets')).toBe('2 Assets')
-    expect(counted(2, 'Kurs', 'Kurse')).toBe('2 Kurse')
-  })
-
-  it('trennt bei großen Zahlen wie sonst auch', () => {
-    expect(counted(1234, 'Position')).toBe('1.234 Positionen')
   })
 })
 

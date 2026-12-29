@@ -44,8 +44,8 @@ export const de = {
   },
   app: {
     /*
-     * Die Wortmarke in zwei Teilen, zusammengesetzt ergeben sie `title`. Der
-     * zweite trägt die Kennfarbe: „Stock" teilen sich beide Apps, farbig gehört
+     * Die Wortmarke in zwei Teilen, zusammengesetzt ergeben sie den Namen der
+     * App. Der zweite trägt die Kennfarbe: „Stock" teilen sich beide Apps, farbig gehört
      * der Teil, der sie unterscheidet. Getrennt im Katalog und nicht im
      * Template zerschnitten, damit die Teilung mit dem Namen wandert.
      */
