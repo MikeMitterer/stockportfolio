@@ -313,7 +313,7 @@ describe('Mögliche Entnahmequote (T-219)', () => {
     ['fixed', 'preserve', 75],
     ['dynamic', 'deplete', 100],
     ['dynamic', 'preserve', 90],
-  ] as const)('%s, %s, %d %%: erreicht das Ziel, 0,1 mehr verfehlt es', (key, goal, certainty) => {
+  ] as const)('%s, %s, Sicherheit %d: erreicht das Ziel, 0,1 mehr verfehlt es', (key, goal, certainty) => {
     const share = (rate: number) => {
       const outcome = evaluateStrategy(paths, strategyFrom(key, rules, rate), 500_000, 0.02, 60)
       return (goal === 'preserve' ? outcome.preservedRate : outcome.successRate) * 100
