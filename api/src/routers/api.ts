@@ -96,9 +96,12 @@ export function createApiRouter(
 
   const limitRequest = limitBody(maxRequestBytes)
   const limitDataRequest = limitBody(maxDataRequestBytes)
-  app.use('/api/*', (context, next) =>
-    (context.req.path.startsWith('/api/data/') ? limitDataRequest : limitRequest)(context, next),
-  )
+  app.use('/api/*', (context, next) => {
+    if (!context.req.path.startsWith('/api/data/')) return limitRequest(context, next)
+    // Erst die Sitzung: Ohne Längenangabe liest die Größenprüfung den Rumpf ein.
+    currentUser(context, service, null)
+    return limitDataRequest(context, next)
+  })
 
   registerAccountRoutes(app, { service, cookie, remoteAddress: options.remoteAddress })
   registerPrivateDataRoutes(app, {

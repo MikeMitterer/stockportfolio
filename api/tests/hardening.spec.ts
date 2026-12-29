@@ -115,6 +115,25 @@ describe('Größe einer Anfrage', () => {
     expect(await response.json()).toEqual({ error: 'request_too_large' })
   })
 
+  it('gibt die große Grenze erst nach geprüfter Sitzung, auch ohne Längenangabe', async () => {
+    let sent = 0
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1
+        if (sent > 40) controller.close()
+        else controller.enqueue(new Uint8Array(1024 * 1024))
+      },
+    })
+    const response = await app.request(`${origin}/api/data/portfolio/depot`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Origin: origin },
+      body: endless,
+      duplex: 'half',
+    } as RequestInit)
+    expect(response.status).toBe(401)
+    expect(sent).toBeLessThan(3)
+  })
+
   it('reicht für ein großes Depot und hat auch dort eine Grenze', async () => {
     const cookie = (await login(password)).headers.get('set-cookie') ?? ''
     const save = (note: string) =>
