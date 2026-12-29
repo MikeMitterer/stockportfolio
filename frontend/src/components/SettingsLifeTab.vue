@@ -12,7 +12,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NCard, NDatePicker, NInputNumber } from 'naive-ui'
 import SettingsWithdrawalCard from '@/components/SettingsWithdrawalCard.vue'
-import { ageOn } from '@/domain/withdrawal'
+import { ageOn } from '@/domain/age'
 import { useSettingsStore } from '@/stores/settings'
 
 const { t } = useI18n()

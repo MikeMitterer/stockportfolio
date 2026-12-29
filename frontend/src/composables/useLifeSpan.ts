@@ -2,7 +2,7 @@
  * Zeitraum bis zur Lebenserwartung, aus den Lebensdaten der Einstellungen (T-177).
  */
 import { computed } from 'vue'
-import { ageOn } from '@/domain/withdrawal'
+import { ageOn } from '@/domain/age'
 import { useSettingsStore } from '@/stores/settings'
 
 /** Was am Zeitraum fehlt oder nicht passt. */

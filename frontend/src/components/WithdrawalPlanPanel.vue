@@ -535,6 +535,7 @@ function changeStartYear(value: number | null): void {
 
 <style scoped lang="scss">
 @use '@/assets/settings-form' as *;
+@use '@/assets/year-table' as *;
 
 @include settings-form;
 
@@ -609,22 +610,9 @@ function changeStartYear(value: number | null): void {
   }
 
   &__table {
-    width: 100%;
+    @include year-table;
+
     margin-top: var(--space-4);
-    border-collapse: collapse;
-    font-size: var(--font-sm);
-
-    th,
-    td {
-      padding: var(--space-2);
-      border-bottom: 1px solid token(--border-subtle);
-      text-align: left;
-      font-weight: 400;
-    }
-
-    thead th {
-      @include muted(null);
-    }
   }
 
   &__limit-tag {

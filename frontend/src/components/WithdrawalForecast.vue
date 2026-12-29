@@ -182,6 +182,7 @@ const startNote = computed(() =>
 
 <style scoped lang="scss">
 @use '@/assets/settings-form' as *;
+@use '@/assets/year-table' as *;
 
 @include settings-form;
 
@@ -208,25 +209,7 @@ const startNote = computed(() =>
   }
 
   &__table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-sm);
-
-    th,
-    td {
-      padding: var(--space-2);
-      border-bottom: 1px solid token(--border-subtle);
-      text-align: left;
-      font-weight: 400;
-    }
-
-    thead th {
-      @include muted(null);
-    }
-
-    tbody th {
-      white-space: nowrap;
-    }
+    @include year-table;
   }
 
   &__median,
