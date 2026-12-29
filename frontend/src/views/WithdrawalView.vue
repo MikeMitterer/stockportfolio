@@ -21,7 +21,7 @@ import CollapsibleSection from '@/components/CollapsibleSection.vue'
 import WithdrawalBasisField from '@/components/WithdrawalBasisField.vue'
 import WithdrawalBasisNotes from '@/components/WithdrawalBasisNotes.vue'
 import WithdrawalCourse from '@/components/WithdrawalCourse.vue'
-import WithdrawalForecast from '@/components/WithdrawalForecast.vue'
+import WithdrawalDepotForecast from '@/components/WithdrawalDepotForecast.vue'
 import WithdrawalGoalField from '@/components/WithdrawalGoalField.vue'
 import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
 import WithdrawalLifeNotice from '@/components/WithdrawalLifeNotice.vue'
@@ -104,10 +104,6 @@ onMounted(async () => {
   await quotesStore.hydrate()
   if (client && !instrumentsStore.loaded) await instrumentsStore.load(client)
 })
-
-function setBaseAmount(value: number | null): void {
-  adjust({ baseAmount: value })
-}
 
 /** Warum aus der Renditebasis noch nicht gerechnet werden kann — oder `null`. */
 const basisNote = computed<string | null>(() => {
@@ -195,20 +191,25 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
       @change="adjust"
     >
       <template #forecast="planState">
-        <WithdrawalForecast
+        <WithdrawalDepotForecast
           v-bind="planState"
           :total="total"
           :incomplete="missing.length > 0"
           :value-loading="missingLoading"
           :annual-returns="basisNote ? null : (history?.annualReturns ?? null)"
           :basis-note="basisNote"
-          :currency="baseCurrency"
+          :basis-name="basis?.name ?? ''"
+          :index-closes="simulation.closes.value"
+          :valuation="valuation"
+          :enabled="withdrawal.matchVolatility"
+          :base-currency="baseCurrency"
           :format-money="formatMoney"
+          @toggle="adjust({ matchVolatility: $event })"
         >
           <template #basis>
             <WithdrawalBasisNotes v-if="basisNotes" v-bind="basisNotes" />
           </template>
-        </WithdrawalForecast>
+        </WithdrawalDepotForecast>
       </template>
     </WithdrawalPlanPanel>
 
@@ -356,7 +357,7 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
                   circle
                   :aria-label="t('withdrawal.useSuggestion')"
                   :title="t('withdrawal.useSuggestion')"
-                  @click="setBaseAmount(null)"
+                  @click="adjust({ baseAmount: null })"
                 >
                   <template #icon>
                     <NIcon>
@@ -382,7 +383,7 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
                 :step="1000"
                 v-bind="numberInput(0, { grouped: true })"
                 :aria-label="t('withdrawal.baseAmount')"
-                @update:value="setBaseAmount"
+                @update:value="adjust({ baseAmount: $event })"
               >
                 <template #suffix>{{ baseCurrency }}</template>
               </NInputNumber>

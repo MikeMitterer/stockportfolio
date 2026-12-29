@@ -308,6 +308,7 @@ describe('withDefaults — Lebensdaten und Entnahme (T-177)', () => {
         dividendPercent: 0,
         dividendIndex: '^GDAXI',
         convertBasis: false,
+        matchVolatility: false,
         baseAmount: 500_000,
         preferredStrategy: 'fixed' as const,
         infoLinks: { fixed: 'https://example.org/fix', dynamic: null },

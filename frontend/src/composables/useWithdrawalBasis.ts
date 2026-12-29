@@ -17,6 +17,7 @@ import { majorCurrency } from '@/domain/fx'
 import { convertCloses, describeConversion, type Conversion } from '@/domain/fxHistory'
 import { indexRank, isIndex, suggestedDividendPercent } from '@/domain/indexInstrument'
 import { returnHistory, type ReturnHistory } from '@/domain/montecarlo'
+import type { HistoryPoint } from '@/domain/sparkline'
 import { useFxHistoryStore } from '@/stores/fxHistory'
 import { useHistoryStore } from '@/stores/history'
 import { useInstrumentsStore } from '@/stores/instruments'
@@ -208,13 +209,21 @@ export function useWithdrawalBasis(
   )
 
   /** Umgerechnete Renditen; `null` ohne genug Wechselkurse. */
-  const converted = computed<{ history: ReturnHistory; conversion: Conversion } | null>(() => {
+  const converted = computed<{
+    closes: HistoryPoint[]
+    history: ReturnHistory
+    conversion: Conversion
+  } | null>(() => {
     if (!series.value || fxState.value?.status !== 'ready') return null
     const { points } = series.value
     const fx = fxState.value.history
-    const history = returnHistory(convertCloses(points, fx))
-    return history && { history, conversion: describeConversion(fx, history, points) }
+    const closes = convertCloses(points, fx)
+    const history = returnHistory(closes)
+    return history && { closes, history, conversion: describeConversion(fx, history, points) }
   })
+
+  /** Kurse, aus denen die Renditen stammen, umgerechnet wie diese. */
+  const closes = computed(() => converted.value?.closes ?? series.value?.points ?? [])
 
   const priceHistory = computed(
     () => converted.value?.history ?? (series.value ? returnHistory(series.value.points) : null),
@@ -308,6 +317,7 @@ export function useWithdrawalBasis(
     suggestedDividend,
     series,
     historySettled,
+    closes,
     history,
     shortage,
     outdatedSince,

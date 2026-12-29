@@ -62,7 +62,10 @@
 //      Die Prognose darunter nennt jedes Jahr bis zur Lebenserwartung, zeichnet
 //      bekannte Jahre und Spanne und misst Dynamic Spending an der
 //      eingetragenen Entnahme dieses Jahres; bei einem anderen Depot steht
-//      statt ihrer ein Hinweis (T-222). Zuletzt wird der Plan gelöscht.
+//      statt ihrer ein Hinweis (T-222). Mit drei Jahren Tageswerten eines
+//      halb so bewegten Depots nennt sie das Verhältnis und wird schmaler;
+//      der Schalter nimmt die Anpassung zurück (T-223). Zuletzt wird der Plan
+//      gelöscht.
 //  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen; die
 //      Warnung steht auch als Toast da. Dann führt StockInfo zwei Indizes
 //      (untergeschoben, der Teststack hat keine): Die Seite rechnet mit dem
@@ -151,6 +154,35 @@ function monthlyCloses({ years, daysAgo }) {
 
 /** Anfragen an andere Herkünfte als StockPortfolio (Schritt 12). */
 const foreignRequests = new Set()
+
+/**
+ * Drei Jahre importierte Tageswerte, die halb so stark schwanken wie diese
+ * Monatskurse. Mittendrin verdoppelt eine Einzahlung das Depot.
+ */
+function calmDays(closes, portfolioId) {
+  const day = 86_400_000
+  const end = Date.now() - 100 * day
+  const days = []
+  let units = 1000
+  let position = 0
+  for (let time = end - 3 * 365 * day; time <= end; time += day) {
+    const date = new Date(time).toISOString().slice(0, 10)
+    while (closes[position + 1]?.date <= date) position += 1
+    const price = Math.sqrt(closes[position].close)
+    const deposit = days.length === 500 ? units * price : 0
+    if (deposit) units *= 2
+    days.push({
+      key: `${portfolioId}::EUR::${date}`,
+      portfolioId,
+      date,
+      currency: 'EUR',
+      total: units * price,
+      transfers: deposit,
+      imported: true,
+    })
+  }
+  return days
+}
 
 const browser = await chromium.launch({
   executablePath: chromePath,
@@ -1430,6 +1462,62 @@ try {
       fail(forecastLabel, `Entnahme ${year + 1} nach 1.000: ${await nextWithdrawal()} statt 1071`)
     await fillNumber(cell(year, 'withdrawn'), '')
     await startText.getByText('noch keine Entnahme').waitFor({ timeout: 5000 })
+    // Schwankung des Depots (T-223): ohne Tageswerte bleibt es bei der des Index,
+    // und die Seite sagt es. Ein zweites Fenster bekommt drei Jahre importierte
+    // Tageswerte, halb so bewegt wie die Langreihe und mit einer Einzahlung.
+    const volatilityLabel = 'Schwankung des Depots'
+    const plainHint = await forecast.locator('.withdrawal__volatility').innerText()
+    if (!plainHint.includes('24 gemeinsame Monate') || !plainHint.includes(longBasis))
+      fail(volatilityLabel, `ohne Tageswerte steht „${plainHint}“`)
+    const calm = await openWindow()
+    await signIn(calm.page, credentials, 'admin', credentialsPath)
+    await calm.page.waitForLoadState('networkidle')
+    const closes = await calm.page.evaluate(async () =>
+      (await fetch('/api/stockinfo/quote/by-symbol/LONG.DE/daily?period=max')).json(),
+    )
+    await calm.page.route(/\/api\/data\/snapshots\//, async (route) => {
+      // Nur lesen: Die erfundenen Werte dürfen nicht auf den Server.
+      if (route.request().method() !== 'GET') return route.abort()
+      const response = await route.fetch()
+      const resource = await response.json()
+      const value = calmDays(closes, resource.resourceId)
+      return route.fulfill({ response, json: { ...resource, value } })
+    })
+    await calm.page.goto(`${origin}/#/withdrawal`)
+    await calm.page.reload()
+    const calmForecast = calm.page.locator('.forecast')
+    const volatility = calmForecast.locator('.withdrawal__volatility')
+    await volatility.waitFor({ timeout: 20000 })
+    const expectHint = (text) =>
+      volatility
+        .getByText(text)
+        .waitFor({ timeout: 10000 })
+        .catch(async () =>
+          fail(volatilityLabel, `„${text}“ fehlt: „${await volatility.innerText()}“`),
+        )
+    await expectHint(`etwa 50 % so stark wie ${longBasis}`)
+    await expectHint('Ein- und Auszahlungen sind herausgerechnet')
+    await expectHint('kann deshalb zu günstig sein')
+    const width = async () => {
+      const cellText = await calmForecast.locator('.forecast__range').first().innerText()
+      const [from, to] = cellText.split(' bis ').map(toNumber)
+      return to - from
+    }
+    const calmWidth = await width()
+    if (imageDir)
+      await calmForecast.screenshot({ path: resolve(imageDir, 'withdrawal-volatility.png') })
+    await volatility.getByRole('switch').click()
+    await expectHint('nicht wie dein Depot')
+    const indexWidth = await width()
+    if (!(calmWidth < indexWidth * 0.7))
+      fail(volatilityLabel, `Spanne ${calmWidth} angepasst, ${indexWidth} wie der Index`)
+    await volatility.getByRole('switch').click()
+    await expectHint('etwa 50 %')
+    await calm.page.waitForTimeout(1000)
+    await calm.context.close()
+    if (passed(volatilityLabel))
+      console.log(`OK  ${volatilityLabel}: Spanne ${calmWidth} statt ${indexWidth}, abschaltbar`)
+
     if (passed(forecastLabel))
       console.log(`OK  ${forecastLabel}: bis ${lastYear}, Depotwert ${year + 2} ${low} bis ${high}`)
     if (imageDir)

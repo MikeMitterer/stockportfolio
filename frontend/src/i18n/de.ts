@@ -981,6 +981,17 @@ export const de = {
       'Die Punkte sind deine Depotwerte vom Jahresanfang. Danach zeigt die Linie den Median und die Fläche, wie weit gute und schlechte Verläufe davon abweichen.',
     forecastExplainWithdrawal:
       'Die Punkte sind deine Entnahmen; ohne Eintrag steht der mögliche Betrag da. Danach zeigt die Linie den Median und die Fläche die Entnahme in guten und schlechten Verläufen.',
+    volatility: 'Schwankung an mein Depot anpassen',
+    volatilityOn:
+      'Dein Depot schwankte von {from} bis {to} etwa {share} so stark wie {name}. Die Prognose übernimmt gute und schlechte Jahre von dort und passt ihre Ausschläge in diesem Verhältnis an. Die Durchschnittsrendite bleibt die von {name}.',
+    volatilityMeasured:
+      'Gemessen an deinen importierten Tageswerten, Ein- und Auszahlungen sind herausgerechnet.',
+    volatilityEstimated: 'Geschätzt aus den früheren Kursen deiner heutigen Bestände.',
+    volatilityCalmer:
+      'Ein ruhigeres Depot bringt auf Dauer meist weniger Rendite als {name}. Die Prognose kann deshalb zu günstig sein.',
+    volatilityShort:
+      'Nicht angepasst: Dafür braucht es {needed} gemeinsame Monate von Depot und {name}, vergleichbar sind {count}. Die Prognose schwankt so stark wie {name}. Frühere Tageswerte kannst du unter Einstellungen → Daten importieren.',
+    volatilityOff: 'Die Prognose schwankt so stark wie {name}, nicht wie dein Depot.',
     forecastPastValue: 'Depotwerte des Plans',
     forecastPastWithdrawal: 'Bisherige Entnahmen',
     forecastTable: 'Künftige Jahre',
