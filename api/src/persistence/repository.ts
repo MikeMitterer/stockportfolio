@@ -3,11 +3,14 @@ import { mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
-import { and, eq, lt } from 'drizzle-orm'
+import { and, eq, isNull, lt, lte, or } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { createPrivateDataRepository, type PrivateDataRepository } from './privateData.js'
 import { loginAttempts, sessions, users } from './schema.js'
+
+/** Zeitfenster, in dem Fehlversuche zusammenzählen, und zugleich Dauer der Sperre. */
+const attemptWindowMs = 15 * 60_000
 
 export interface UserRecord {
   id: string
@@ -65,7 +68,8 @@ export interface AccountRepository extends PrivateDataRepository {
   replaceSession(oldTokenHash: string, successor: SessionRecord, expiredBefore: number): void
   deleteUserSessions(userId: string): void
   getAttempt(key: string): AttemptRecord | null
-  recordFailure(key: string, now: number): AttemptRecord
+  /** Zählt einen Versuch und löscht dabei alle, deren Zeitfenster und Sperre vorbei sind. */
+  recordAttempt(key: string, now: number): AttemptRecord
   clearFailures(key: string): void
   close(): void
 }
@@ -228,18 +232,28 @@ export function createSqliteRepository(filePath: string): AccountRepository {
     getAttempt(key) {
       return database.select().from(loginAttempts).where(eq(loginAttempts.key, key)).get() ?? null
     },
-    recordFailure(key, now) {
+    recordAttempt(key, now) {
       return database.transaction((transaction) => {
+        // Sonst wüchse die Tabelle mit jedem erfundenen Benutzernamen weiter (T-227).
+        transaction
+          .delete(loginAttempts)
+          .where(
+            and(
+              lte(loginAttempts.firstFailedAt, now - attemptWindowMs),
+              or(isNull(loginAttempts.blockedUntil), lte(loginAttempts.blockedUntil, now)),
+            ),
+          )
+          .run()
         const previous = transaction
           .select()
           .from(loginAttempts)
           .where(eq(loginAttempts.key, key))
           .get()
         const firstFailedAt =
-          previous && now - previous.firstFailedAt < 15 * 60_000 ? previous.firstFailedAt : now
+          previous && now - previous.firstFailedAt < attemptWindowMs ? previous.firstFailedAt : now
         const failureCount =
           previous && firstFailedAt === previous.firstFailedAt ? previous.failureCount + 1 : 1
-        const blockedUntil = failureCount >= 5 ? now + 15 * 60_000 : null
+        const blockedUntil = failureCount >= 5 ? now + attemptWindowMs : null
         transaction
           .insert(loginAttempts)
           .values({ key, firstFailedAt, failureCount, blockedUntil })

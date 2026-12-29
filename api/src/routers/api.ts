@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import type { AccountService } from '../auth/service.js'
 import { ServiceError } from '../auth/service.js'
 import type { AccountRepository } from '../persistence/repository.js'
@@ -40,6 +41,21 @@ export interface ApiOptions {
 
 const stockInfoPrefix = '/api/stockinfo'
 
+/** Anmeldung, Einrichtung und Verwaltung brauchen nur ein paar kurze Felder. */
+const maxRequestBytes = 64 * 1024
+/** Private Depotdaten: Tageswerte über Jahrzehnte oder ein ganzer Altbestand. */
+const maxDataRequestBytes = 32 * 1024 * 1024
+
+/** Weist zu große Anfragen ab, bevor sie im Arbeitsspeicher liegen (T-227). */
+function limitBody(maxSize: number) {
+  return bodyLimit({
+    maxSize,
+    onError: () => {
+      throw new ServiceError(413, 'request_too_large')
+    },
+  })
+}
+
 export function createApiRouter(
   service: AccountService,
   repository: AccountRepository,
@@ -56,6 +72,7 @@ export function createApiRouter(
       if (error.retryAfter !== undefined) context.header('Retry-After', String(error.retryAfter))
       return context.json({ error: error.code }, error.status as 400)
     }
+    console.error('Unhandled error', error)
     return context.json({ error: 'internal_error' }, 500)
   })
 
@@ -76,6 +93,12 @@ export function createApiRouter(
     await next()
     renewPendingSession(context, service, cookie)
   })
+
+  const limitRequest = limitBody(maxRequestBytes)
+  const limitDataRequest = limitBody(maxDataRequestBytes)
+  app.use('/api/*', (context, next) =>
+    (context.req.path.startsWith('/api/data/') ? limitDataRequest : limitRequest)(context, next),
+  )
 
   registerAccountRoutes(app, { service, cookie, remoteAddress: options.remoteAddress })
   registerPrivateDataRoutes(app, {

@@ -1,0 +1,132 @@
+/** Schutz der Konto-API gegen Umgehungen, belegt im Sicherheitslauf T-227. */
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import Database from 'better-sqlite3'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { AccountService, hashSetupCode } from '../src/auth/service.js'
+import { createSqliteRepository, type AccountRepository } from '../src/persistence/repository.js'
+import { createApiRouter } from '../src/routers/api.js'
+
+const origin = 'http://portfolio.test'
+const password = 'Test-password-123'
+const quarterHour = 15 * 60_000
+
+let directory: string
+let repository: AccountRepository
+let app: ReturnType<typeof createApiRouter>
+let now: number
+let adminId: string
+
+function post(path: string, body: unknown, cookie = '') {
+  return app.request(`${origin}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: origin, Cookie: cookie },
+    body: JSON.stringify(body),
+  })
+}
+
+const login = (secret: string, username = 'mike') =>
+  post('/api/auth/login', { username, password: secret })
+
+beforeEach(async () => {
+  directory = mkdtempSync(join(tmpdir(), 'stockportfolio-hardening-'))
+  repository = createSqliteRepository(join(directory, 'test.sqlite'))
+  now = 100_000
+  const service = new AccountService(repository, hashSetupCode('setup-code'), () => now)
+  app = createApiRouter(service, repository, {
+    publicOrigin: origin,
+    secureCookies: false,
+    remoteAddress: () => '10.0.0.1',
+  })
+  adminId = (await service.setup('setup-code', 'mike', password, '10.0.0.1')).id
+})
+
+afterEach(() => {
+  repository.close()
+  rmSync(directory, { recursive: true, force: true })
+})
+
+describe('Sperre nach Fehlversuchen', () => {
+  it('gilt auch für gleichzeitig gesendete Anmeldungen', async () => {
+    const guesses = Array.from({ length: 12 }, (_, index) => `Wrong-password-${index}`)
+    const responses = await Promise.all([...guesses, password].map((guess) => login(guess)))
+    // Das richtige Passwort kommt als 13. und darf nicht mehr geprüft werden.
+    expect(responses.at(-1)?.status).toBe(429)
+    expect(responses.filter(({ status }) => status === 401)).toHaveLength(4)
+  })
+
+  it('gilt auch für gleichzeitige Kennwortwechsel', async () => {
+    const cookie = (await login(password)).headers.get('set-cookie') ?? ''
+    const attempts = [...Array.from({ length: 12 }, () => 'Wrong-password-1'), password]
+    const responses = await Promise.all(
+      attempts.map((currentPassword) =>
+        post('/api/auth/password', { currentPassword, password: 'Admin-password-456' }, cookie),
+      ),
+    )
+    expect(responses.at(-1)?.status).toBe(429)
+  })
+
+  it('lässt nach vier Fehlversuchen das richtige Passwort zu und zählt danach neu', async () => {
+    for (let round = 0; round < 2; round += 1) {
+      for (let count = 0; count < 4; count += 1)
+        expect((await login('Wrong-password-1')).status).toBe(401)
+      expect((await login(password)).status).toBe(200)
+    }
+  })
+
+  it('bewahrt abgelaufene Fehlversuche nicht auf', async () => {
+    await login('Wrong-password-1', 'unknown')
+    for (let count = 0; count < 5; count += 1) await login('Wrong-password-1', 'blocked')
+    const stored = () => {
+      const database = new Database(repository.filePath, { readonly: true })
+      const rows = database.prepare('SELECT key FROM login_attempts').all()
+      database.close()
+      return rows.length
+    }
+    expect(stored()).toBe(2)
+    now += quarterHour
+    await login('Wrong-password-1', 'other')
+    expect(stored()).toBe(1)
+  })
+})
+
+describe('eigenes Passwort', () => {
+  it('lässt sich nicht ohne das bisherige über das Zurücksetzen ändern', async () => {
+    const cookie = (await login(password)).headers.get('set-cookie') ?? ''
+    const path = `/api/admin/users/${adminId}/reset-password`
+    const response = await post(path, { password: 'Admin-password-456' }, cookie)
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual({ error: 'forbidden' })
+    expect((await login(password)).status).toBe(200)
+  })
+})
+
+describe('Größe einer Anfrage', () => {
+  const kilobytes = (count: number) => 'x'.repeat(count * 1024)
+
+  it('ist ohne Anmeldung eng begrenzt', async () => {
+    const response = await post('/api/auth/login', {
+      username: 'mike',
+      password,
+      padding: kilobytes(65),
+    })
+    expect(response.status).toBe(413)
+    expect(await response.json()).toEqual({ error: 'request_too_large' })
+  })
+
+  it('reicht für ein großes Depot und hat auch dort eine Grenze', async () => {
+    const cookie = (await login(password)).headers.get('set-cookie') ?? ''
+    const save = (note: string) =>
+      app.request(`${origin}/api/data/portfolio/depot`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Origin: origin, Cookie: cookie },
+        body: JSON.stringify({
+          revision: 0,
+          value: { id: 'depot', name: 'Depot', positions: [], note },
+        }),
+      })
+    expect((await save(kilobytes(33 * 1024))).status).toBe(413)
+    expect((await save(kilobytes(5 * 1024))).status).toBe(200)
+  })
+})
