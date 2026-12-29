@@ -182,6 +182,7 @@ watch(
                   :min="0"
                   :max="120"
                   :step="1"
+                  :precision="0"
                   @update:value="setNotificationSeconds"
                 />
                 <span class="settings__hint">

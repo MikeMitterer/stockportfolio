@@ -152,7 +152,7 @@ hier zur Schranke oder ihr Grund steht unter [Bewusste Ausnahmen](#bewusste-ausn
   ([AGENTS.md](../AGENTS.md#wächter-tests-prüfen-das-muster-nicht-die-fundstelle)).
 - **Wächter-Tests prüfen das Muster** über den ganzen `src/`-Baum; eine
   Fundstelle wird korrigiert, der Riegel nicht gelockert. Durchgesetzt von den
-  fünf Wächtern unter `frontend/tests/` und für den Speicherzugriff von
+  sechs Wächtern unter `frontend/tests/` und für den Speicherzugriff von
   `make lint`.
 - **Neue oder geänderte Prüfungen laufen einmal rot** (Guard
   `failing-check-first`); der rote Lauf steht mit `record_run` im Ticket.

@@ -15,7 +15,7 @@ import {
 import { usePortfolioCurrency } from '@/composables/usePortfolioCurrency'
 import { suggestAssetGroup } from '@/domain/assetGroup'
 import { describeFailure } from '@/api/stockinfo/errors'
-import { money, percent } from '@/domain/formatters'
+import { money, numberInput, percent } from '@/domain/formatters'
 import type { InstrumentSummary } from '@/api/stockinfo/types'
 import type { AssetGroup } from '@/types/portfolio'
 import { ASSET_GROUPS } from '@/types/portfolio'
@@ -242,7 +242,7 @@ watch(
                 v-model:value="units"
                 :disabled="submitting"
                 :min="0"
-                :precision="isCash ? 2 : 0"
+                v-bind="numberInput(isCash ? 2 : 0, { grouped: true })"
                 :step="isCash ? 100 : 1"
               />
             </label>
@@ -254,7 +254,7 @@ watch(
                 :disabled="submitting"
                 :min="0"
                 :max="100"
-                :precision="2"
+                v-bind="numberInput(2)"
                 :step="0.5"
               />
               <span class="addpos__hint">

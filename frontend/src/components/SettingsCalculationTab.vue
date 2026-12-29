@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { NButton, NCard, NDatePicker, NInputNumber, NRadio, NRadioGroup, NSpace } from 'naive-ui'
 import AmountSettingField from '@/components/AmountSettingField.vue'
 import InfoHint from '@/components/InfoHint.vue'
-import { shortDate } from '@/domain/formatters'
+import { numberInput, shortDate } from '@/domain/formatters'
 import {
   REBALANCING_TRIGGERS,
   daysUntilDue,
@@ -139,6 +139,7 @@ async function setMinTradeSize(minTradeSize: AmountSetting): Promise<void> {
               :min="1"
               :max="120"
               :step="1"
+              :precision="0"
               @update:value="setIntervalMonths"
             />
             <span class="settings__hint">{{ t('settings.intervalHint') }}</span>
@@ -185,7 +186,7 @@ async function setMinTradeSize(minTradeSize: AmountSetting): Promise<void> {
             :min="0"
             :max="100"
             :step="1"
-            :precision="1"
+            v-bind="numberInput(1)"
             @update:value="setLowerBand"
           />
           <span class="settings__hint">
@@ -201,7 +202,7 @@ async function setMinTradeSize(minTradeSize: AmountSetting): Promise<void> {
             :min="0"
             :max="100"
             :step="1"
-            :precision="1"
+            v-bind="numberInput(1)"
             @update:value="setUpperBand"
           />
           <span class="settings__hint">
