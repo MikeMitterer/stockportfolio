@@ -11,6 +11,10 @@
 #   2. STOCKINFO_API_URL zeigt auf einen Namen, der nicht auflöst: Der Server
 #      meldet 502 stockinfo_unreachable, die Oberfläche sagt das.
 #
+# In beiden Fällen prüft frontend/scripts/page-protection-check.mjs danach die
+# Schutzregeln des Servers: alle Hauptseiten ohne CSP-Meldung, Einbetten
+# gesperrt (T-232).
+#
 # Voraussetzung: laufender Teststack (StockInfo-Testdienst, Port aus
 # scripts/teststack/ports.json) und ein
 # Image aus `make build`. Aufruf aus dem Repository-Root:
@@ -78,6 +82,10 @@ runCase() {
     printf '{"admin":{"username":"%s","password":"%s"}}' "${USERNAME}" "${PASSWORD}" > "${WORK}/accounts.json"
     if ! STOCKPORTFOLIO_ORIGIN="${ORIGIN}" STOCKINFO_URL="${TARGET_URL}" \
         npm --prefix "${ROOT}/frontend" run -s check:stockinfo-proxy -- "${WORK}/accounts.json" "$@"; then
+        FAILURES=$((FAILURES + 1))
+    fi
+    if ! STOCKPORTFOLIO_ORIGIN="${ORIGIN}" \
+        npm --prefix "${ROOT}/frontend" run -s check:page-protection -- "${WORK}/accounts.json"; then
         FAILURES=$((FAILURES + 1))
     fi
     docker rm -fv "${CONTAINER}" >/dev/null 2>&1

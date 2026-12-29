@@ -5,6 +5,22 @@ import { AccountService } from './auth/service.js'
 import type { AccountRepository } from './persistence/repository.js'
 import { createApiRouter, type ApiOptions } from './routers/api.js'
 
+/**
+ * Was der Browser auf der Seite zulässt. Skripte und Verbindungen gehen nur
+ * zum eigenen Server, einbetten darf die Seite niemand. Eingebettete Stile
+ * bleiben erlaubt: Naive UI setzt sie zur Laufzeit.
+ */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
 export interface ServerOptions extends ApiOptions {
   setupCodeHash: string | null
   publicDirectory: string
@@ -24,6 +40,12 @@ export function createServerApp(
     options.sessionIdleMs,
   )
 
+  app.use('*', async (context, next) => {
+    await next()
+    context.header('Content-Security-Policy', contentSecurityPolicy)
+    context.header('X-Frame-Options', 'DENY')
+    context.header('X-Content-Type-Options', 'nosniff')
+  })
   app.get('/healthz', (context) => context.json({ status: 'ok' }))
   app.get('/admin/users', (context) => context.redirect('/#/admin/users', 302))
   app.route('/', createApiRouter(service, repository, options))
