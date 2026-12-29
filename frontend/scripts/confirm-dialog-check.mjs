@@ -176,9 +176,12 @@ try {
   check('Zweites Depot · Escape bricht ab', restoreRequests === requestsBefore && (await depots.count()) === 2, 'das Backup wurde eingespielt')
 
   // Eigene Freigabeliste: Das Löschen scheiterte daran, obwohl das Depot weg war (T-226).
-  await page.goto(`${origin}/#/instruments`)
+  await page.goto(`${origin}/#/assets`)
+  const allowlistSaved = page.waitForResponse(
+    (response) => response.request().method() === 'PUT' && response.url().includes('/api/data/allowlist/') && response.ok(),
+  )
   await page.locator('.instruments .n-switch').first().click({ timeout: 20000 })
-  await page.waitForTimeout(500)
+  await allowlistSaved
   await page.goto(`${origin}/#/settings?tab=data`)
   await depots.nth(1).waitFor({ timeout: 10000 })
   const failedDeletes = []
