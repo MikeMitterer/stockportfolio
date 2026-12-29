@@ -1,0 +1,27 @@
+/*
+ * Tabelle mit einem Jahr je Zeile, für Plan und Prognose der Entnahme.
+ */
+@use '@mmit/ux-foundation/styles/shared' as *;
+
+@mixin year-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-sm);
+
+  th,
+  td {
+    padding: var(--space-2);
+    border-bottom: 1px solid token(--border-subtle);
+    text-align: left;
+    font-weight: 400;
+  }
+
+  thead th {
+    @include muted(null);
+  }
+
+  // Schmale Spalten brächen die Jahreszahl sonst um.
+  tbody th {
+    white-space: nowrap;
+  }
+}
