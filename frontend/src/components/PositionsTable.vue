@@ -19,7 +19,7 @@ import { useFieldsStore } from '@/stores/fields'
 import { projectDetailFields } from '@/domain/detailFields'
 import { integer, money, percent } from '@/domain/formatters'
 import { rowsByGroup } from '@/domain/positionGroups'
-import type { GroupResult, PositionResult } from '@/domain/rebalancing'
+import type { GroupResult, PositionResult } from '@/domain/rebalancingRows'
 import type { ExternalLink, Position } from '@/types/portfolio'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 

@@ -10,17 +10,16 @@ import {
   actualPercent,
   applyMinTrade,
   combineSuggestion,
-  computeLiquidity,
-  computeRebalancing,
   isNearBand,
   lowerBand,
   relativeDeltaPercent,
   suggestion,
-  targetPercentSum,
   targetValue,
   unitsDelta,
   upperBand,
-} from '@/domain/rebalancing'
+} from '@/domain/rebalancingBands'
+import { computeLiquidity } from '@/domain/liquidity'
+import { computeRebalancing, targetPercentSum } from '@/domain/rebalancing'
 import {
   groupMarketValue,
   marketValue,

@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
 
 import PositionDrilldown from '@/components/PositionDrilldown.vue'
-import type { PositionResult } from '@/domain/rebalancing'
+import type { PositionResult } from '@/domain/rebalancingRows'
 
 function makeRow(): PositionResult {
   return {

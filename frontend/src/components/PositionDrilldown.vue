@@ -17,7 +17,11 @@ import { formatAge } from '@/composables/useRelativeTime'
 import { useQuoteIssue } from '@/composables/useQuoteIssue'
 import PositionReadDetails from '@/components/PositionReadDetails.vue'
 import { numberInput } from '@/domain/formatters'
-import { rebalancingDefault, rebalancingEnabled, type PositionResult } from '@/domain/rebalancing'
+import {
+  rebalancingDefault,
+  rebalancingEnabled,
+  type PositionResult,
+} from '@/domain/rebalancingRows'
 import type { AssetGroup, ExternalLink, Position } from '@/types/portfolio'
 import { ASSET_GROUPS } from '@/types/portfolio'
 

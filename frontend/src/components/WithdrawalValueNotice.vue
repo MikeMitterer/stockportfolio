@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { NAlert } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
-import type { PositionResult } from '@/domain/rebalancing'
+import type { PositionResult } from '@/domain/rebalancingRows'
 
 const props = defineProps<{
   /** Aktive Positionen, die im Depotwert fehlen. */

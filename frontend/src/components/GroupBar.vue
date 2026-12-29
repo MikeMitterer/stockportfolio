@@ -6,7 +6,7 @@ import { percent } from '@/domain/formatters'
 import { assetColor } from '@/domain/assetColors'
 import SuggestionBadge from '@/components/SuggestionBadge.vue'
 import { useStatusLabels } from '@/composables/useStatusLabels'
-import type { GroupResult } from '@/domain/rebalancing'
+import type { GroupResult } from '@/domain/rebalancingRows'
 
 const props = defineProps<{
   group: GroupResult

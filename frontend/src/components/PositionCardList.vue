@@ -6,7 +6,7 @@ import PositionCard from '@/components/PositionCard.vue'
 import { assetColor } from '@/domain/assetColors'
 import { percent } from '@/domain/formatters'
 import { rowsByGroup } from '@/domain/positionGroups'
-import type { GroupResult, PositionResult } from '@/domain/rebalancing'
+import type { GroupResult, PositionResult } from '@/domain/rebalancingRows'
 import type { ExternalLink } from '@/types/portfolio'
 
 /**
