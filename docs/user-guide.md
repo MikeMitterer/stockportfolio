@@ -375,11 +375,15 @@ nominal, also in Geld des jeweiligen Jahres.
 
 **Warum die Verläufe gleich bleiben:** Bei gleichen Angaben zeigt die Seite
 immer dieselben 2.000 Verläufe. Änderst du eine Quote, siehst du so deren
-Wirkung und nicht eine neue Zufallsfolge. Das Aktualisieren-Symbol beim
+Wirkung und nicht eine neue Zufallsfolge. Auch der einzelne Verlauf behält
+seine Börsenjahre, wenn du Dividendenzuschlag oder Inflation änderst. Liegt er
+danach merklich anders unter allen Durchläufen, sagt es ein Hinweis über
+_Schlecht_, _Mittel_ und _Gut_. Das Aktualisieren-Symbol beim
 einzelnen Verlauf, _Neu auslosen_, zieht 2.000 neue; Kennzahlen, Verlauf und
 beide Diagramme rechnen danach mit ihnen. Wie stark sich die Zahlen dabei bewegen, zeigt dir, wie viel
 am Zufall der Auslosung liegt; ob die Börse künftig so läuft wie früher, sagt
-es nicht. Beim nächsten Öffnen der Seite gilt wieder die erste Auslosung.
+es nicht. Beim nächsten Öffnen der Seite gilt wieder die erste Auslosung,
+und der einzelne Verlauf wird passend zu deinen Angaben neu gewählt.
 
 **Ergebnis:**
 
@@ -394,7 +398,7 @@ es nicht. Beim nächsten Öffnen der Seite gilt wieder die erste Auslosung.
   Strategie der Depotwert am Jahresanfang als Fläche (linke Achse) und die
   Entnahme als Linie darüber (rechte Achse). Die Fläche von Dynamic Spending
   ist schraffiert, seine Linie gestrichelt. _Schlecht_, _Mittel_ und _Gut_
-  stehen für das 10., 50. und 90. Perzentil aller Durchläufe, geordnet nach
+  stehen etwa für das 10., 50. und 90. Perzentil aller Durchläufe, geordnet nach
   der Entnahme, die ein Verlauf bis zum Ende trägt. Hier siehst du, wie
   Schwankungen auf Dynamic Spending wirken; die Bänder darunter glätten sie.
   Dreiecke auf der Linie zeigen Jahre, in denen die Ober- oder Untergrenze

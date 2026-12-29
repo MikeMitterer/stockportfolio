@@ -4,11 +4,11 @@
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NRadio, NRadioGroup, NSpace } from 'naive-ui'
+import { NAlert, NButton, NRadio, NRadioGroup, NSpace } from 'naive-ui'
 import { UxIcon } from '@mmit/ux-foundation'
 import WithdrawalCourseChart, { type CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import { RUNS, type CourseKey } from '@/composables/useWithdrawalSimulation'
-import { integer, percent, percentSigned } from '@/domain/formatters'
+import { integer, percent, percentInt, percentSigned } from '@/domain/formatters'
 import { BLOCK_YEARS } from '@/domain/montecarlo'
 import { withdrawalShare, type AmountLimit } from '@/domain/withdrawal'
 import { numberRanges } from '@/domain/withdrawalPlan'
@@ -16,6 +16,8 @@ import type { WithdrawalRules } from '@/types/portfolio'
 
 const props = defineProps<{
   series: CourseSeries[]
+  /** Anteil der Durchläufe, die weniger tragen, wenn er sich merklich verschoben hat. */
+  shift: number | null
   /** Regeln, mit denen der Verlauf gerechnet ist. */
   rules: WithdrawalRules
   currency: string
@@ -103,6 +105,9 @@ const courseNotes = computed(() =>
         <strong>{{ t(texts.label) }}:</strong> {{ t(texts.meaning) }}
       </li>
     </ul>
+    <NAlert v-if="shift !== null" class="course__shift" type="info" :bordered="false">
+      {{ t('withdrawal.courseShift', { share: percentInt(shift * 100) }) }}
+    </NAlert>
     <div class="course__choice">
       <NRadioGroup v-model:value="course" :aria-label="t('withdrawal.courseHeading')">
         <NSpace>

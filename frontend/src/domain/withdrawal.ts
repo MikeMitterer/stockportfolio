@@ -239,18 +239,16 @@ function sustainableRate(path: number[], inflation: number): number {
 }
 
 /**
- * Wählt einen einzelnen Verlauf aus, etwa einen schlechten oder mittleren.
+ * Ordnet die Pfade vom schlechtesten zum besten, als Nummern in `paths`.
  *
  * Geordnet wird nach dem, was ein Pfad tragen könnte, nicht nach dem Ergebnis
  * einer Strategie. So sehen beide Strategien dieselben Börsenjahre.
- *
- * @param rank 0 ist der schlechteste, 1 der beste Pfad.
  */
-export function pickPath(paths: number[][], inflation: number, rank: number): number[] | null {
-  const ordered = paths
-    .map((path) => ({ path, rate: sustainableRate(path, inflation) }))
+export function rankPaths(paths: number[][], inflation: number): number[] {
+  return paths
+    .map((path, index) => ({ index, rate: sustainableRate(path, inflation) }))
     .sort((a, b) => a.rate - b.rate)
-  return ordered[Math.round((ordered.length - 1) * rank)]?.path ?? null
+    .map(({ index }) => index)
 }
 
 /** Ein Jahr eines einzelnen Verlaufs. */

@@ -918,9 +918,12 @@ export const en: MessageSchema = {
     coursePoor: 'Poor',
     courseMiddle: 'Middle',
     courseGood: 'Good',
-    coursePoorMeans: 'Only one in ten runs supports lower withdrawals than this one.',
-    courseMiddleMeans: 'Half of the runs support lower withdrawals, the other half higher ones.',
-    courseGoodMeans: 'Only one in ten runs supports higher withdrawals than this one.',
+    coursePoorMeans: 'About one in ten runs supports lower withdrawals than this one.',
+    courseMiddleMeans:
+      'About half of the runs support lower withdrawals, the other half higher ones.',
+    courseGoodMeans: 'About one in ten runs supports higher withdrawals than this one.',
+    courseShift:
+      'After your change, {share} of the runs support lower withdrawals than this one. The market years stay the same so you can see the effect; the refresh icon draws new ones.',
     courseRedraw: 'Draw again',
     courseChart: 'Market return, portfolio value and withdrawal per year',
     courseNote: '{strategy}: withdrawal between {low} and {high} per year.',

@@ -259,6 +259,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
             <WithdrawalCourse
               v-model:course="course"
               :series="courseSeries"
+              :shift="simulation.courseShift.value"
               :rules="withdrawal"
               :currency="baseCurrency"
               :format-money="formatMoney"

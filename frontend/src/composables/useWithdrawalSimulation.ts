@@ -10,8 +10,12 @@
  * Inflation. Deshalb zwei Stufen: Wer die Quote ändert, bekommt dieselben
  * Pfade neu ausgewertet, statt neu gezogene — die Bänder bewegen sich dann
  * wegen der Quote, nicht wegen des Zufalls. Neue Pfade zieht erst `redraw`.
+ *
+ * Aus demselben Grund merkt sich die Seite, welche Durchläufe sie als schlecht,
+ * mittel und gut zeigt: Zuschlag und Inflation ordnen die Durchläufe neu, und
+ * an derselben Stelle stünde sonst einer mit ganz anderen Börsenjahren (T-213).
  */
-import { computed, ref, type ComputedRef } from 'vue'
+import { computed, ref, watch, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 import { useWithdrawalBasis } from '@/composables/useWithdrawalBasis'
 import { returnSpread, sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
@@ -20,7 +24,7 @@ import {
   dynamicSpendingStrategy,
   evaluateStrategy,
   fixedPercentStrategy,
-  pickPath,
+  rankPaths,
   tracePath,
   type TracedYear,
   type WithdrawalOutcome,
@@ -51,6 +55,9 @@ export type CourseKey = 'poor' | 'middle' | 'good'
 
 /** Rang des Verlaufs unter allen Durchläufen, passend zu den Rändern der Bänder. */
 const COURSE_RANKS: Record<CourseKey, number> = { poor: 0.1, middle: 0.5, good: 0.9 }
+
+/** Ab diesem Abstand zu seinem Rang gilt ein festgehaltener Verlauf als verschoben. */
+const COURSE_DRIFT = 0.05
 
 /** Ein einzelner Verlauf je Strategie, über dieselben Börsenjahre. */
 export interface StrategyCourse {
@@ -135,6 +142,19 @@ export function useWithdrawalSimulation(
     )
   })
 
+  /**
+   * Woran die Börsenjahre der Durchläufe hängen; `null`, solange es keine gibt.
+   *
+   * Von den Renditen zählt nur, wo sie Lücken haben: Der Zuschlag ändert ihre
+   * Höhe, aber nicht, welche Zeiträume gezogen werden.
+   */
+  const drawKey = computed(() => {
+    if (!history.value || paths.value.length === 0) return null
+    const gaps = history.value.annualReturns.map((value) => (value === null ? '-' : '+')).join('')
+    const converted = returnBasis.conversion.value !== null
+    return [seed.value, horizon.value, returnBasis.basis.value?.symbol, converted, gaps].join('|')
+  })
+
   /** Rechenregel je Strategie mit den Annahmen der Seite. */
   const rules = computed<Record<WithdrawalStrategyKey, WithdrawalStrategy>>(() => {
     const settings = withdrawal.value
@@ -175,11 +195,44 @@ export function useWithdrawalSimulation(
   /** Vorgabe ist der schlechte Verlauf: An ihm zeigt sich, was eine Strategie aushält. */
   const course = ref<CourseKey>('poor')
 
+  /** Durchläufe vom schlechtesten zum besten, mit den Annahmen von jetzt. */
+  const ranking = computed(() => rankPaths(paths.value, withdrawal.value.inflationPercent / 100))
+
+  /** Gezeigte Durchläufe, gewählt beim Auslosen; danach bleiben sie stehen. */
+  const picked = ref<Record<CourseKey, number> | null>(null)
+  let pickedFor: string | null = null
+
+  watch(
+    drawKey,
+    (key) => {
+      // Während die Kurse neu laden, gibt es kurz keine Durchläufe.
+      if (key === null || key === pickedFor) return
+      pickedFor = key
+      const at = (rank: number) => ranking.value[Math.round((ranking.value.length - 1) * rank)]!
+      picked.value = {
+        poor: at(COURSE_RANKS.poor),
+        middle: at(COURSE_RANKS.middle),
+        good: at(COURSE_RANKS.good),
+      }
+    },
+    { immediate: true },
+  )
+
+  /**
+   * Anteil der Durchläufe, die weniger tragen als der gezeigte (0 bis 1);
+   * `null`, solange er ungefähr dort liegt, wo er gewählt wurde.
+   */
+  const courseShift = computed<number | null>(() => {
+    if (!picked.value || ranking.value.length < 2) return null
+    const share = ranking.value.indexOf(picked.value[course.value]) / (ranking.value.length - 1)
+    return Math.abs(share - COURSE_RANKS[course.value]) >= COURSE_DRIFT ? share : null
+  })
+
   const courses = computed<StrategyCourse[]>(() => {
     const age = startAge.value
     if (outcomes.value.length === 0 || age === null) return []
     const inflation = withdrawal.value.inflationPercent / 100
-    const path = pickPath(paths.value, inflation, COURSE_RANKS[course.value])
+    const path = picked.value && paths.value[picked.value[course.value]]
     if (!path) return []
     return shown.value.map((strategy) => ({
       strategy,
@@ -199,6 +252,7 @@ export function useWithdrawalSimulation(
     spread,
     course,
     courses,
+    courseShift,
     redraw,
   }
 }
