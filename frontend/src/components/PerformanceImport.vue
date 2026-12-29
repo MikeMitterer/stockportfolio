@@ -185,6 +185,8 @@ async function apply(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/import-preview' as *;
+
 .performance-import {
   @include stack(var(--space-3));
 
@@ -202,20 +204,13 @@ async function apply(): Promise<void> {
   }
 
   &__preview {
-    @include stack(var(--space-3));
-
-    padding: var(--space-4);
-    border: 1px solid token(--border-default);
-    border-radius: var(--radius-lg);
-    background-color: token(--surface-raised);
+    @include import-preview;
   }
 
   &__facts {
-    display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr);
-    gap: 0.375rem var(--space-4);
+    @include import-facts;
+
     margin: 0;
-    font-size: var(--font-sm);
 
     dt {
       @include muted(null);
