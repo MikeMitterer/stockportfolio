@@ -20,25 +20,16 @@
 //
 // Ohne Bildordner entstehen keine Bilder. Deutsche Oberfläche; der Browser
 // läuft sichtbar auf dem Hauptmonitor, links bleiben 100 px frei.
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { chromium } from 'playwright-core'
-import { testStackOrigin as origin } from './teststack/address.mjs'
-import { signIn } from './teststack/session.mjs'
-
-const chromePath =
-  process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const credentialsPath = process.argv[2]
-const imageDir = process.argv[3] ? resolve(process.argv[3]) : undefined
-if (!credentialsPath) {
-  console.error(
-    'Aufruf: npm --prefix frontend run check:mobile-details -- <data_dir>/demo-accounts.json [Bildordner]',
-  )
-  process.exit(2)
-}
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
+import { prepareCheck } from './teststack/check.mjs'
+import { loadSamplePortfolio } from './teststack/session.mjs'
 
 const desktop = { width: 1440, height: 900 }
+const { origin, capture, check, fail, openWindow, run, signIn } = prepareCheck({
+  usage:
+    'Aufruf: npm --prefix frontend run check:mobile-details -- <data_dir>/demo-accounts.json [Bildordner]',
+  viewport: desktop,
+})
+
 const mobileWidths = [390, 320]
 /** Ab etwa 805 px abwärts rollt die Reiterleiste. */
 const tabWidths = [1440, 900, 800]
@@ -47,20 +38,6 @@ const longContext = 'Altersvorsorge der ganzen Familie samt Enkelkindern (EUR), 
 
 /** Name des Punkts, der den Zustand von StockInfo zeigt; er hat keinen Text. */
 const dotName = 'Zustandspunkt'
-
-const failures = []
-const fail = (label, message) => failures.push(`${label}: ${message}`)
-
-/** Führt einen Prüfschritt aus; ein Ablauffehler ist ein Befund, kein Abbruch. */
-async function check(label, run) {
-  try {
-    const summary = await run(label)
-    if (!failures.some((failure) => failure.startsWith(`${label}:`)))
-      console.log(`OK  ${label}: ${summary}`)
-  } catch (error) {
-    fail(label, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
-  }
-}
 
 /** Sichtbare Angaben der Statusleiste mit Lage und Kürzung. */
 function readStatusParts(page) {
@@ -163,28 +140,13 @@ function readFocusRing(page) {
   })
 }
 
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run'],
-})
-try {
-  const context = await browser.newContext({ viewport: desktop, locale: 'de-AT' })
-  await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
-  const page = await context.newPage()
-  const session = await context.newCDPSession(page)
-  const { windowId } = await session.send('Browser.getWindowForTarget')
-  await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
+await run('Mobile Kleinteile wie erwartet.', async () => {
+  const { context, page } = await openWindow()
 
-  const screenshot = async (name) => {
-    if (imageDir) await page.screenshot({ path: resolve(imageDir, `${name}.png`) })
-  }
+  const screenshot = (name) => capture(page, `${name}.png`)
 
-  await signIn(page, credentials, 'admin', credentialsPath)
-  if (await page.locator('.dashboard__empty').isVisible()) {
-    await page.getByRole('button', { name: 'Beispiel-Depot laden' }).click()
-    await page.locator('.dashboard__kpis').waitFor({ timeout: 30000 })
-  }
+  await signIn(page)
+  await loadSamplePortfolio(page)
 
   // 1 · Langer Depotname. Nur der angezeigte Text wird ersetzt.
   await check('Statusleiste einzeilig', async (label) => {
@@ -287,15 +249,13 @@ try {
 
   // 5 · Hinweise antippen, in einem Kontext mit Touch und derselben Sitzung.
   await check('Hinweise antippen', async (label) => {
-    const touch = await browser.newContext({
+    const { context: touch, page: phone } = await openWindow({
       viewport: { width: 390, height: 844 },
-      locale: 'de-AT',
       hasTouch: true,
       isMobile: true,
       storageState: await context.storageState(),
     })
     try {
-      const phone = await touch.newPage()
       const address = `${origin}/#/`
       const triggers = phone.locator('.ux-hint__trigger:visible')
       const hint = phone.locator('.n-tooltip').last()
@@ -323,7 +283,7 @@ try {
           await open(index)
           const link = hint.locator('.ux-hint__link', { hasText: name })
           if (!(await link.count())) continue
-          if (imageDir) await phone.screenshot({ path: resolve(imageDir, 'hint-tapped.png') })
+          await capture(phone, 'hint-tapped.png')
           await link.tap()
           await phone.waitForTimeout(600)
           followed = true
@@ -360,14 +320,4 @@ try {
     }
     return `alle Angaben ganz (${summary.join(', ')})`
   })
-} catch (error) {
-  fail('Ablauf', String(error.message).split('\n')[0])
-} finally {
-  await browser.close()
-}
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log('Mobile Kleinteile wie erwartet.')
+})

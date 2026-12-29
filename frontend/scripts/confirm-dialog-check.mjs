@@ -16,47 +16,19 @@
 //   npm --prefix frontend run check:confirm-dialogs -- <Testverzeichnis>/demo-accounts.json [Bildordner]
 //
 // Der Browser läuft sichtbar auf dem Hauptmonitor; links bleiben 100 px frei.
-import { mkdirSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
-import { testStackOrigin as origin } from './teststack/address.mjs'
-import { signIn } from './teststack/session.mjs'
+import { prepareCheck } from './teststack/check.mjs'
 
-const [credentialsPath, imageDir] = process.argv.slice(2)
-if (!credentialsPath) {
-  console.error('Aufruf: npm --prefix frontend run check:confirm-dialogs -- <demo-accounts.json> [Bildordner]')
-  process.exit(2)
-}
-const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const viewport = { width: 1280, height: 900 }
-const dockSpace = 100
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
-const scriptDir = dirname(fileURLToPath(import.meta.url))
-const backupPath = resolve(scriptDir, '../tests/fixtures/browser/valid-portfolio.backup.json')
-const backup = JSON.parse(readFileSync(backupPath, 'utf8'))
-if (imageDir) mkdirSync(imageDir, { recursive: true })
-
-let failed = false
-
-function check(label, condition, message) {
-  if (condition) console.log(`OK  ${label}`)
-  else {
-    failed = true
-    console.error(`FEHLER  ${label}: ${message}`)
-  }
-}
-
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run', `--window-position=${dockSpace},0`, `--window-size=${viewport.width},${viewport.height + 100}`],
+const { origin, credentials, imageDir, capture, expect: check, openWindow, run, signIn } = prepareCheck({
+  usage: 'Aufruf: npm --prefix frontend run check:confirm-dialogs -- <demo-accounts.json> [Bildordner]',
+  viewport: { width: 1280, height: 900 },
 })
+const backupPath = fileURLToPath(new URL('../tests/fixtures/browser/valid-portfolio.backup.json', import.meta.url))
+const backup = JSON.parse(readFileSync(backupPath, 'utf8'))
 
-try {
-  const context = await browser.newContext({ viewport, locale: 'de-AT' })
-  await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
-  const page = await context.newPage()
+await run('Rückfragen in Ordnung.', async () => {
+  const { page } = await openWindow()
   const confirmButton = page.locator('.ux-confirm__confirm')
 
   async function openSettings(tab) {
@@ -81,7 +53,7 @@ try {
     })
     const expected = { title, action, danger, focus: 'Abbrechen' }
     check(`${label} · Rückfrage`, JSON.stringify(state) === JSON.stringify(expected), JSON.stringify(state))
-    if (imageDir) await page.screenshot({ path: join(imageDir, `${label}.png`) })
+    await capture(page, `${label}.png`)
   }
 
   /** Bricht mit der Taste ab und wartet, bis die Rückfrage weg ist. */
@@ -103,7 +75,7 @@ try {
     return locator.waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false)
   }
 
-  await signIn(page, credentials, 'admin', credentialsPath)
+  await signIn(page)
 
   // 1 · Backup einspielen: erst mit Enter abbrechen, dann ersetzen.
   await openSettings('backup')
@@ -222,11 +194,11 @@ try {
     `${rejectedBefore} Hinweise davor, ${await rejected.count()} danach`,
   )
   if (imageDir) {
-    await page.screenshot({ path: join(imageDir, 'Linkadresse.png') })
+    await capture(page, 'Linkadresse.png')
     const desktop = page.viewportSize()
     await page.setViewportSize({ width: 390, height: 900 })
     await links.first().scrollIntoViewIfNeeded()
-    await page.screenshot({ path: join(imageDir, 'Linkadresse mobil.png') })
+    await capture(page, 'Linkadresse mobil.png')
     await page.setViewportSize(desktop)
   }
   await page.getByRole('button', { name: 'Auf Vorgaben zurücksetzen' }).click()
@@ -279,9 +251,4 @@ try {
     await visible(page.locator('.ux-topbar__actions')),
     'die Übernahme erscheint nach dem Neuladen wieder',
   )
-} finally {
-  await browser.close()
-}
-
-if (failed) process.exit(1)
-console.log('Rückfragen in Ordnung.')
+})

@@ -10,30 +10,16 @@
 // Passwort wird in dieselbe Datei im temporären Testverzeichnis geschrieben.
 // Im Terminal bleiben die Fenster offen, bis Enter gedrückt wird.
 
-import { readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { chromium } from 'playwright-core'
-import { testStackOrigin } from './teststack/address.mjs'
+import { dockSpace, placeWindow, prepareCheck } from './teststack/check.mjs'
 
-const origin = testStackOrigin
-const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const dockSpace = 100
-const credentialsPath = process.argv[2]
-if (!credentialsPath) {
-  console.error('Aufruf: npm --prefix frontend run smoke:live-sync -- <data_dir>/demo-accounts.json')
-  process.exit(2)
-}
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
-const dashboardSelector = '.dashboard__empty,.dashboard__kpis'
-const cashName = (suffix) => `Verrechnungskonto ${suffix}`
-
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
+const { origin, openWindow, run, signIn } = prepareCheck({
+  usage: 'Aufruf: npm --prefix frontend run smoke:live-sync -- <data_dir>/demo-accounts.json',
+  viewport: null,
   slowMo: 300,
-  args: ['--no-first-run'],
 })
+const cashName = (suffix) => `Verrechnungskonto ${suffix}`
 
 function step(message) {
   console.log(`· ${message}`)
@@ -44,29 +30,8 @@ function passed(message) {
 }
 
 async function login(account) {
-  const context = await browser.newContext({ viewport: null })
-  const page = await context.newPage()
-  await page.goto(origin)
-  // Die Anmeldung verlangt den bestätigten Hinweis (Pflicht-Checkbox).
-  await page.locator('form [role="checkbox"]').waitFor({ timeout: 20000 })
-  await page.locator('input[type="text"]').first().fill(credentials[account].username)
-  await page.locator('input[type="password"]').first().fill(credentials[account].password)
-  await page.locator('form [role="checkbox"]').click()
-  await page.locator('form').first().evaluate((form) => form.requestSubmit())
-  await page.waitForFunction((selector) => document.querySelector(selector) ||
-    document.body.textContent?.includes('Neues Passwort'), dashboardSelector, { timeout: 20000 })
-  const changeButton = page.getByRole('button', { name: 'Passwort speichern' })
-  if (await changeButton.isVisible()) {
-    const nextPassword = `${credentials[account].password}2`
-    await page.locator('input[type="password"]').first().fill(nextPassword)
-    const changed = page.waitForResponse((response) => response.url().endsWith('/api/auth/change-password'))
-    await changeButton.click()
-    if ((await changed).status() !== 200) throw new Error(`Konto ${account}: temporäres Passwort wurde nicht ersetzt`)
-    credentials[account].password = nextPassword
-    writeFileSync(credentialsPath, JSON.stringify(credentials))
-    step(`Konto ${account}: erzwungener Passwortwechsel ausgeführt`)
-  }
-  await page.waitForSelector(dashboardSelector, { timeout: 20000 })
+  const { page } = await openWindow()
+  await signIn(page, account)
   return page
 }
 
@@ -104,12 +69,12 @@ async function primaryScreen(page) {
 /** Zwei Hauptfenster 50:50, links 100 Pixel Platz für das Dock. */
 async function place(page, index, screen) {
   const width = Math.floor((screen.width - dockSpace) / 2)
-  const session = await page.context().newCDPSession(page)
-  const { windowId } = await session.send('Browser.getWindowForTarget')
-  await session.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } })
-  await session.send('Browser.setWindowBounds', {
-    windowId,
-    bounds: { left: screen.left + dockSpace + index * width, top: screen.top, width, height: screen.height },
+  await placeWindow(page, { windowState: 'normal' })
+  await placeWindow(page, {
+    left: screen.left + dockSpace + index * width,
+    top: screen.top,
+    width,
+    height: screen.height,
   })
 }
 
@@ -196,8 +161,18 @@ async function openRawStream(page) {
   await page.waitForFunction(() => window.__liveSmoke.frames.join('').includes(': connected'), undefined, { timeout: 10000 })
 }
 
-let pages = {}
-try {
+/** Lässt die Fenster bis Enter offen; ohne Terminal gibt es kein Enter, dann gleich weiter. */
+async function holdWindows() {
+  if (!process.stdin.isTTY) return
+  console.log('Die Fenster bleiben zur Sichtprüfung offen. Enter beendet den Test.')
+  process.stdin.resume()
+  await new Promise((resolve) => process.stdin.once('data', resolve))
+  process.stdin.pause()
+}
+
+/** Meldet A und B mit einem und C mit einem anderen Konto an; A und B stehen nebeneinander. */
+async function openPages() {
+  const pages = {}
   step('Anmeldung: A und B mit Konto admin, C mit Konto user')
   pages.A = await login('admin')
   const screen = await primaryScreen(pages.A)
@@ -221,30 +196,30 @@ try {
   const contextA = (await pages.A.locator('.ux-statusbar__strong').innerText()).trim()
   const contextB = (await pages.B.locator('.ux-statusbar__strong').innerText()).trim()
   if (contextA !== contextB) throw new Error(`A und B zeigen verschiedene Depots: ${contextA} / ${contextB}`)
+  return pages
+}
 
+/** Prüfpunkt 1 und 2: B zeigt die Änderung aus A, das andere Konto erfährt nichts. */
+async function checkRename({ pages, names, reloadsOfB }) {
   const startName = (await pages.A.locator('.n-data-table-tr').filter({ hasText: 'Verrechnungskonto' }).last()
     .locator('td').first().innerText()).trim().split('\n')[0]
-  const run = Date.now().toString(36)
-
-  // ── Prüfpunkt 1 und 2 ──────────────────────────────────────────────────────
   step('Prüfpunkt 1/2: A benennt das Verrechnungskonto um')
-  let navigationsB = 0
-  pages.B.on('framenavigated', () => { navigationsB += 1 })
-  const firstName = cashName(`${run}-1`)
   const readB = pages.B.waitForResponse((response) => response.url().endsWith('/api/data/portfolio') &&
     response.request().method() === 'GET')
-  if (await renameCash(pages.A, startName, firstName) !== 200) throw new Error('Umbenennung in A nicht gespeichert')
+  if (await renameCash(pages.A, startName, names.first) !== 200) throw new Error('Umbenennung in A nicht gespeichert')
   await readB
-  await pages.B.getByText(firstName, { exact: true }).first().waitFor({ timeout: 10000 })
-  if (navigationsB !== 0) throw new Error('B hat die Seite neu geladen')
+  await pages.B.getByText(names.first, { exact: true }).first().waitFor({ timeout: 10000 })
+  if (reloadsOfB() !== 0) throw new Error('B hat die Seite neu geladen')
   passed('B zeigt die Änderung aus A nach REST-Nachladen ohne Seiten-Refresh')
   await pages.C.waitForTimeout(1000)
   const foreignEvents = await pages.C.evaluate(() => window.__foreignEvents)
   const foreignData = await pages.C.evaluate(async () => JSON.stringify(await (await fetch('/api/data/portfolio')).json()))
-  if (foreignEvents.length || foreignData.includes(run)) throw new Error('Konto C erhielt ein fremdes Ereignis oder fremde Daten')
+  if (foreignEvents.length || foreignData.includes(names.run)) throw new Error('Konto C erhielt ein fremdes Ereignis oder fremde Daten')
   passed('Konto C erhielt weder Ereignis noch Daten des anderen Kontos')
+}
 
-  // ── Kurs-Hinweis an andere Fenster ─────────────────────────────────────────
+/** Kurs-Hinweis an andere Fenster: nicht löschbar, und B holt selbst Kurse. */
+async function checkQuoteHint({ pages, reloadsOfB }) {
   step('Kurs-Hinweis: A versucht ihn zu löschen und klickt danach Aktualisieren; B holt selbst Kurse')
   const deleteStatus = await pages.A.evaluate(async () => {
     const current = await (await fetch('/api/data/quote-refresh/current')).json().catch(() => null)
@@ -269,16 +244,18 @@ try {
   for (let waited = 0; quoteRequestsB.length === 0 && waited < 20000; waited += 250) await pages.B.waitForTimeout(250)
   await pages.B.unroute('**/quote/**')
   if (quoteRequestsB.length === 0) throw new Error('B holte nach dem Kurs-Hinweis keine Kurse')
-  if (navigationsB !== 0) throw new Error('B hat die Seite neu geladen')
+  if (reloadsOfB() !== 0) throw new Error('B hat die Seite neu geladen')
   passed(`B holte nach dem Kursabruf in A ${quoteRequestsB.length} Kurse ohne Seiten-Refresh`)
+}
 
-  // ── Backup und Wiederherstellung ───────────────────────────────────────────
+/** Backup und Wiederherstellung kommen in B ohne Neuladen an. */
+async function checkBackup({ pages, names, reloadsOfB }) {
   step('Backup: A sichert das Depot, löscht die Hälfte der Positionen und spielt die Sicherung wieder ein')
   const originalCount = await positionCount(pages.A)
   await openSettingsTab(pages.A, 'backup')
   const download = pages.A.waitForEvent('download')
   await pages.A.getByRole('button', { name: 'Backup', exact: true }).click()
-  const backupPath = join(tmpdir(), `live-sync-smoke-backup-${run}.json`)
+  const backupPath = join(tmpdir(), `live-sync-smoke-backup-${names.run}.json`)
   await (await download).saveAs(backupPath)
   await openDashboard(pages.A)
   // Die Hälfte der vorhandenen Marktpositionen, nicht feste Symbole: Andere
@@ -301,24 +278,28 @@ try {
   if ((await restored).status() !== 200) throw new Error('Wiederherstellung in A fehlgeschlagen')
   await waitForPositions(pages.B, originalCount)
   for (const symbol of removable) await pages.B.getByText(symbol, { exact: true }).first().waitFor({ timeout: 10000 })
-  if (navigationsB !== 0) throw new Error('B hat die Seite neu geladen')
+  if (reloadsOfB() !== 0) throw new Error('B hat die Seite neu geladen')
   passed(`B zeigt nach dem Einspielen wieder alle ${originalCount} Positionen ohne Seiten-Refresh`)
   await openDashboard(pages.A)
+}
 
-  // ── Prüfpunkt 3 ────────────────────────────────────────────────────────────
+/** Prüfpunkt 3: B verbindet sich nach einem Ausfall wieder und holt den Stand nach. */
+async function checkReconnect({ pages, names, reloadsOfB }) {
   step('Prüfpunkt 3: Live-Abgleich von B fällt aus, A ändert währenddessen, B verbindet sich wieder')
   await interruptLiveSync(pages.B)
   passed('B zeigt die unterbrochene Live-Verbindung an')
-  const secondName = cashName(`${run}-2`)
-  if (await renameCash(pages.A, firstName, secondName) !== 200) throw new Error('Zweite Umbenennung in A nicht gespeichert')
+  if (await renameCash(pages.A, names.first, names.second) !== 200) throw new Error('Zweite Umbenennung in A nicht gespeichert')
   await pages.B.waitForTimeout(2000)
-  if (await pages.B.getByText(secondName, { exact: true }).count()) throw new Error('B war nicht wirklich getrennt')
+  if (await pages.B.getByText(names.second, { exact: true }).count()) throw new Error('B war nicht wirklich getrennt')
   await restoreLiveSync(pages.B)
-  await pages.B.getByText(secondName, { exact: true }).first().waitFor({ timeout: 45000 })
+  await pages.B.getByText(names.second, { exact: true }).first().waitFor({ timeout: 45000 })
   await pages.B.locator('.status__sync').waitFor({ state: 'detached', timeout: 20000 })
-  if (navigationsB !== 0) throw new Error('B hat die Seite neu geladen')
+  if (reloadsOfB() !== 0) throw new Error('B hat die Seite neu geladen')
   passed('B verbindet sich selbst wieder und lädt den verpassten Stand ohne Seiten-Refresh')
+}
 
+/** Prüfpunkt 3: Der Ereignisstrom bleibt über den Proxy auch ohne Änderungen offen. */
+async function checkIdleStream({ pages }) {
   step('Prüfpunkt 3: Ereignisstrom über den Proxy 35 Sekunden ohne Änderungen offen halten')
   await openRawStream(pages.C)
   await pages.C.waitForTimeout(35000)
@@ -326,13 +307,14 @@ try {
   const keepAlives = raw.frames.join('').split(': keep-alive').length - 1
   if (raw.ended || keepAlives < 2) throw new Error(`Stream beendet: ${raw.ended}, Keep-Alives: ${keepAlives}`)
   passed(`Stream blieb offen, ${keepAlives} Keep-Alive-Kommentare über den Proxy`)
+}
 
-  // ── Prüfpunkt 4 ────────────────────────────────────────────────────────────
+/** Prüfpunkt 4: Ein veralteter Schreibstand wird sichtbar abgewiesen. */
+async function checkConflict({ pages, names }) {
   step('Prüfpunkt 4: B verliert den Live-Abgleich, A ändert, B speichert mit altem Stand')
   await interruptLiveSync(pages.B)
-  const thirdName = cashName(`${run}-3`)
-  if (await renameCash(pages.A, secondName, thirdName) !== 200) throw new Error('Dritte Umbenennung in A nicht gespeichert')
-  const staleStatus = await renameCash(pages.B, secondName, cashName(`${run}-B`))
+  if (await renameCash(pages.A, names.second, names.third) !== 200) throw new Error('Dritte Umbenennung in A nicht gespeichert')
+  const staleStatus = await renameCash(pages.B, names.second, cashName(`${names.run}-B`))
   if (staleStatus !== 409) throw new Error(`Veralteter Schreibstand in B ergab ${staleStatus} statt 409`)
   const conflict = pages.B.locator('.private-data-alert')
   await conflict.getByText('in einem anderen Browser geändert').waitFor({ timeout: 5000 })
@@ -344,7 +326,10 @@ try {
   await pages.B.waitForTimeout(1000)
   if (!await conflict.isVisible()) throw new Error('Konflikthinweis verschwand nach dem Nachladen')
   passed('Nachladen hebt den sichtbaren Konflikt nicht stillschweigend auf')
+}
 
+/** Prüfpunkt 4: Das Abmelden beendet den offenen Strom. */
+async function checkLogout({ pages }) {
   step('Prüfpunkt 4: C meldet sich bei offenem Stream ab')
   await openRawStream(pages.C)
   const loggedOutAt = await pages.C.evaluate(async () => {
@@ -361,22 +346,31 @@ try {
   const dataStatus = await pages.C.evaluate(async () => (await fetch('/api/data/portfolio')).status)
   if (dataStatus !== 401) throw new Error(`Daten nach Logout: ${dataStatus} statt 401`)
   passed(`Stream endete ${(closedAfter / 1000).toFixed(1)} s nach dem Logout; Datenabruf danach 401`)
-
-  console.log('\nAlle Prüfschritte bestanden.')
-} catch (error) {
-  console.error(error)
-  for (const [label, page] of Object.entries(pages)) {
-    const path = join(tmpdir(), `live-sync-smoke-${label}.png`)
-    if (await page.screenshot({ path }).then(() => true, () => false)) console.error(`Bildschirmfoto: ${path}`)
-  }
-  process.exitCode = 1
-} finally {
-  // Ohne Terminal (Agentenlauf, Umleitung) gibt es kein Enter; dann gleich schließen.
-  if (process.stdin.isTTY) {
-    console.log('Die Fenster bleiben zur Sichtprüfung offen. Enter beendet den Test.')
-    process.stdin.resume()
-    await new Promise((resolve) => process.stdin.once('data', resolve))
-    process.stdin.pause()
-  }
-  await browser.close()
 }
+
+async function checkLiveSync() {
+  const pages = await openPages()
+  let navigationsB = 0
+  pages.B.on('framenavigated', () => { navigationsB += 1 })
+  const run = Date.now().toString(36)
+  const names = { run, first: cashName(`${run}-1`), second: cashName(`${run}-2`), third: cashName(`${run}-3`) }
+  const windows = { pages, names, reloadsOfB: () => navigationsB }
+  await checkRename(windows)
+  await checkQuoteHint(windows)
+  await checkBackup(windows)
+  await checkReconnect(windows)
+  await checkIdleStream(windows)
+  await checkConflict(windows)
+  await checkLogout(windows)
+}
+
+await run('\nAlle Prüfschritte bestanden.', async () => {
+  try {
+    await checkLiveSync()
+  } catch (error) {
+    console.error(error)
+    throw error
+  } finally {
+    await holdWindows()
+  }
+})

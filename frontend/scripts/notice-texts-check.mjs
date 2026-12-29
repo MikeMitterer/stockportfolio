@@ -18,23 +18,15 @@
 //
 // Ohne Bildordner entstehen keine Bilder. Der Browser läuft sichtbar auf dem
 // Hauptmonitor; links bleiben 100 px frei.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { chromium } from 'playwright-core'
-import { testStackOrigin } from './teststack/address.mjs'
+import { prepareCheck } from './teststack/check.mjs'
 
-const origin = testStackOrigin
-const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const viewport = { width: 1440, height: 1000 }
+const { origin, capture, fail, openWindow, report, run, signIn } = prepareCheck({
+  usage: 'Aufruf: npm --prefix frontend run check:notice-texts -- <data_dir>/demo-accounts.json [Bildordner]',
+  viewport,
+})
 // Schmalste unterstützte Breite für das Bild der Handelstabelle.
 const narrowViewport = { width: 360, height: 800 }
-const credentialsPath = process.argv[2]
-const imageDir = process.argv[3] ? resolve(process.argv[3]) : undefined
-if (!credentialsPath) {
-  console.error('Aufruf: npm --prefix frontend run check:notice-texts -- <data_dir>/demo-accounts.json [Bildordner]')
-  process.exit(2)
-}
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
 
 /**
  * Erwartete und ausgeschlossene Wortlaute je Sprache.
@@ -43,7 +35,6 @@ const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
  */
 const expectations = {
   de: {
-    saveLabel: 'Passwort speichern',
     method: {
       required: [
         'Die beiden Bänder sind getrennt einstellbar, weil die beiden Richtungen Verschiedenes auslösen.',
@@ -67,7 +58,6 @@ const expectations = {
     targetSum: { balanced: 'Ziele ergeben 100 %', over: 'zu viel', toast: 'Die Ziele ergeben zusammen', closeName: 'Meldung schließen' },
   },
   en: {
-    saveLabel: 'Save password',
     method: {
       required: [
         'The two bands are set separately because the two directions lead to different steps.',
@@ -92,8 +82,6 @@ const expectations = {
   },
 }
 
-const failures = []
-
 /** Zahlen eines Zellentexts in Reihenfolge; Dezimalkomma im Deutschen, Minus auch als U+2212. */
 function numbersIn(text, locale) {
   const normalized = locale === 'de' ? text.replaceAll('.', '').replaceAll(',', '.') : text.replaceAll(',', '')
@@ -112,6 +100,22 @@ function footerNumbers(text, locale) {
 /** Toleranz der Zielsumme aus T-97, mit Zuschlag für Rundungsreste wie in der App. */
 const targetSumTolerance = 0.01 + 1e-9
 
+/** Fußzeile und Toast bei mehr als 100 %: Abweichung, Zustand und dieselbe Summe. */
+async function verifyOverTarget(page, label, cell, { after, deviation }, expected) {
+  const text = await cell.innerText()
+  const classes = (await cell.getAttribute('class')) ?? ''
+  if (Math.abs(deviation - (after - 100)) > 0.05) fail(label, `Abweichung ${deviation} passt nicht zur Summe ${after}`)
+  if (!text.includes(expected.over)) fail(label, `„${expected.over}“ fehlt in „${text}“`)
+  if (!classes.includes('reb__flow--out')) fail(label, `Zustand „über 100 %“ nicht markiert`)
+  const sumText = text.trim().split('\n')[0].trim()
+  const toast = page.locator('.n-notification', { hasText: expected.toast })
+  await toast.first().waitFor({ timeout: 5000 }).catch(() => {})
+  if (!(await toast.first().innerText().catch(() => '')).includes(sumText)) fail(label, `Toast nennt nicht „${sumText}“`)
+  // Naive benennt das ✕ fest als „close“; die App gibt den Namen in ihrer Sprache vor (T-176).
+  const closeName = await toast.first().locator('button.n-base-close').getAttribute('aria-label', { timeout: 5000 }).catch(() => null)
+  if (closeName !== expected.closeName) fail(label, `✕ am Toast heißt „${closeName}“ statt „${expected.closeName}“`)
+}
+
 /**
  * Hebt das erste Ziel probeweise um einen Prozentpunkt und prüft die
  * Fußzeile: Summe steigt um genau 1, Abweichung passt zur Summe, Zustand
@@ -124,12 +128,12 @@ async function verifyTargetSum(page, locale, expected) {
   const { sum: before } = footerNumbers(await cell.innerText(), locale)
   // Fehlt eine Zahl, wird jede Rechnung NaN und jeder Vergleich falsch; das wäre ein stilles OK.
   if (!Number.isFinite(before)) {
-    failures.push(`${label}: keine Summe in „${await cell.innerText()}“`)
+    fail(label, `keine Summe in „${await cell.innerText()}“`)
     return
   }
   const startsBalanced = Math.abs(before - 100) <= targetSumTolerance
   if (startsBalanced && !(await cell.innerText()).includes(expected.balanced)) {
-    failures.push(`${label}: ausgeglichene Summe ohne „${expected.balanced}“`)
+    fail(label, `ausgeglichene Summe ohne „${expected.balanced}“`)
   }
   const display = page.locator('tbody tr.reb__row .reb__target .inline-number__display').first()
   await display.click()
@@ -141,34 +145,24 @@ async function verifyTargetSum(page, locale, expected) {
     (await cell.innerText()).trim().split(/\s/)[0], { timeout: 5000 }).catch(() => {})
   const text = await cell.innerText()
   const { sum: after, deviation } = footerNumbers(text, locale)
-  const classes = (await cell.getAttribute('class')) ?? ''
-  if (!Number.isFinite(after)) failures.push(`${label}: keine Summe nach der Änderung in „${text}“`)
-  else if (after - 100 > targetSumTolerance && !Number.isFinite(deviation)) failures.push(`${label}: keine Abweichung in „${text}“`)
-  else if (Math.abs(after - before - 1) > 0.05) failures.push(`${label}: Summe ${before} → ${after}, erwartet +1`)
+  if (!Number.isFinite(after)) fail(label, `keine Summe nach der Änderung in „${text}“`)
+  else if (after - 100 > targetSumTolerance && !Number.isFinite(deviation)) fail(label, `keine Abweichung in „${text}“`)
+  else if (Math.abs(after - before - 1) > 0.05) fail(label, `Summe ${before} → ${after}, erwartet +1`)
   else if (after - 100 > targetSumTolerance) {
-    if (Math.abs(deviation - (after - 100)) > 0.05) failures.push(`${label}: Abweichung ${deviation} passt nicht zur Summe ${after}`)
-    if (!text.includes(expected.over)) failures.push(`${label}: „${expected.over}“ fehlt in „${text}“`)
-    if (!classes.includes('reb__flow--out')) failures.push(`${label}: Zustand „über 100 %“ nicht markiert`)
-    const sumText = text.trim().split('\n')[0].trim()
-    const toast = page.locator('.n-notification', { hasText: expected.toast })
-    await toast.first().waitFor({ timeout: 5000 }).catch(() => {})
-    if (!(await toast.first().innerText().catch(() => '')).includes(sumText)) failures.push(`${label}: Toast nennt nicht „${sumText}“`)
-    // Naive benennt das ✕ fest als „close“; die App gibt den Namen in ihrer Sprache vor (T-176).
-    const closeName = await toast.first().locator('button.n-base-close').getAttribute('aria-label', { timeout: 5000 }).catch(() => null)
-    if (closeName !== expected.closeName) failures.push(`${label}: ✕ am Toast heißt „${closeName}“ statt „${expected.closeName}“`)
+    await verifyOverTarget(page, label, cell, { after, deviation }, expected)
   }
-  if (!failures.some((failure) => failure.startsWith(`${label}:`))) console.log(`OK  ${label}: ${before} → ${after}`)
+  report(label, `${before} → ${after}`)
 }
 
 /** Vergleicht einen gelesenen Text mit den Erwartungen und sammelt Abweichungen. */
 function verify(label, text, { required, forbidden }) {
   for (const phrase of required) {
-    if (!text.includes(phrase)) failures.push(`${label}: erwarteter Text fehlt: „${phrase}“`)
+    if (!text.includes(phrase)) fail(label, `erwarteter Text fehlt: „${phrase}“`)
   }
   for (const phrase of forbidden) {
-    if (text.toLowerCase().includes(phrase.toLowerCase())) failures.push(`${label}: ausgeschlossener Text gefunden: „${phrase}“`)
+    if (text.toLowerCase().includes(phrase.toLowerCase())) fail(label, `ausgeschlossener Text gefunden: „${phrase}“`)
   }
-  if (!failures.some((failure) => failure.startsWith(`${label}:`))) console.log(`OK  ${label}`)
+  report(label)
 }
 
 /**
@@ -180,18 +174,18 @@ async function checkTradeTable(page, locale, expected) {
   const label = `${locale} · Handelstabelle`
   // Der Kopf steht per CSS in Großbuchstaben; innerText liefert ihn so.
   const head = await page.locator('.reb__table thead').innerText()
-  if (!head.toLowerCase().includes(expected.tradeHeader.toLowerCase())) failures.push(`${label}: Spaltenkopf „${expected.tradeHeader}“ fehlt`)
+  if (!head.toLowerCase().includes(expected.tradeHeader.toLowerCase())) fail(label, `Spaltenkopf „${expected.tradeHeader}“ fehlt`)
 
   const bands = page.locator('.reb__band-prices')
   await bands.first().waitFor({ timeout: 10000 })
   const texts = await bands.allInnerTexts()
   if (texts.length === 0 || !texts.every((text) => /↓\s*\S.*↑\s*\S/s.test(text))) {
-    failures.push(`${label}: Bandkurse fehlen oder sind unvollständig: ${JSON.stringify(texts)}`)
+    fail(label, `Bandkurse fehlen oder sind unvollständig: ${JSON.stringify(texts)}`)
   }
   const wrapped = await countWrapped(bands)
-  if (wrapped > 0) failures.push(`${label}: ${wrapped} Bandkurs-Zeilen brechen um`)
+  if (wrapped > 0) fail(label, `${wrapped} Bandkurs-Zeilen brechen um`)
   const overflow = await page.locator('.reb__workspace').evaluate((element) => element.scrollWidth - element.clientWidth)
-  if (overflow > 1) failures.push(`${label}: Tabelle scrollt waagrecht um ${overflow} px`)
+  if (overflow > 1) fail(label, `Tabelle scrollt waagrecht um ${overflow} px`)
 
   // Die Erklärung steht als bedienbarer Hinweis (UxInfoHint) im Kopf der Kurs-Spalte:
   // Text im aria-label, der Auslöser ist per Tastatur fokussierbar.
@@ -202,23 +196,23 @@ async function checkTradeTable(page, locale, expected) {
   verify(label, (await hint.getAttribute('aria-label')) ?? '', expected.bandPrices)
   await hint.focus()
   if (!(await hint.evaluate((element) => element === document.activeElement))) {
-    failures.push(`${label}: Hinweis zu den Bandkursen ist nicht fokussierbar`)
+    fail(label, `Hinweis zu den Bandkursen ist nicht fokussierbar`)
   }
   await closeHints(page)
 
-  if (imageDir) await page.locator('.reb__table').screenshot({ path: resolve(imageDir, `trade-table-${locale}.png`) })
+  await capture(page.locator('.reb__table'), `trade-table-${locale}.png`)
 
   // Schmalste Breite: Die Tabelle scrollt dort in ihrem Bereich; die Kurs-Spalte
   // kommt ins Bild, und auch hier bricht kein Bandkurs um.
   await page.setViewportSize(narrowViewport)
   await closeHints(page)
   await hint.scrollIntoViewIfNeeded()
-  if (!(await hint.isVisible())) failures.push(`${label}: Hinweis zu den Bandkursen in schmaler Breite nicht erreichbar`)
+  if (!(await hint.isVisible())) fail(label, `Hinweis zu den Bandkursen in schmaler Breite nicht erreichbar`)
   await bands.first().scrollIntoViewIfNeeded()
   const wrappedNarrow = await countWrapped(bands)
-  if (wrappedNarrow > 0) failures.push(`${label}: ${wrappedNarrow} Bandkurs-Zeilen brechen in schmaler Breite um`)
+  if (wrappedNarrow > 0) fail(label, `${wrappedNarrow} Bandkurs-Zeilen brechen in schmaler Breite um`)
   await closeHints(page)
-  if (imageDir) await page.screenshot({ path: resolve(imageDir, `trade-table-${locale}-narrow.png`) })
+  await capture(page, `trade-table-${locale}-narrow.png`)
   await page.setViewportSize(viewport)
 
   await checkPlanSurvivesHint(page, label, hint, expected)
@@ -237,7 +231,7 @@ async function checkPlanSurvivesHint(page, label, hint, expected) {
   await tradeCell().locator('.inline-number__field').fill('5')
   await tradeCell().locator('.inline-number__field').press('Enter')
   const before = (await tradeCell().locator('.inline-number__display').innerText()).trim()
-  if (before !== '5') failures.push(`${label}: Stückzahl 5 nicht eingetragen („${before}“)`)
+  if (before !== '5') fail(label, `Stückzahl 5 nicht eingetragen („${before}“)`)
 
   await hint.focus()
   await page.keyboard.press('Enter')
@@ -247,7 +241,7 @@ async function checkPlanSurvivesHint(page, label, hint, expected) {
   await page.goBack()
   await page.locator('.reb__band-prices').first().waitFor({ timeout: 10000 })
   const after = (await tradeCell().locator('.inline-number__display').innerText()).trim()
-  if (after !== before) failures.push(`${label}: Plan nach der Methodenseite verloren („${before}“ → „${after}“)`)
+  if (after !== before) fail(label, `Plan nach der Methodenseite verloren („${before}“ → „${after}“)`)
   else console.log(`OK  ${label} · Plan bleibt nach der Methodenseite`)
 }
 
@@ -266,34 +260,11 @@ async function countWrapped(bands) {
   }).length)
 }
 
-const browser = await chromium.launch({ executablePath: chromePath, headless: false, args: ['--no-first-run'] })
-try {
+await run('Alle Hinweistexte wie erwartet.', async () => {
   for (const [locale, expected] of Object.entries(expectations)) {
-    const context = await browser.newContext({ viewport, locale: locale === 'de' ? 'de-AT' : 'en-US' })
-    await context.addInitScript((value) => localStorage.setItem('stockportfolio.locale', value), locale)
-    const page = await context.newPage()
-    const session = await context.newCDPSession(page)
-    const { windowId } = await session.send('Browser.getWindowForTarget')
-    await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
+    const { context, page } = await openWindow({ language: locale })
 
-    // Anmelden als synthetischer Admin; ein erzwungener Passwortwechsel wird erledigt.
-    await page.goto(origin)
-    await page.locator('form [role="checkbox"]').waitFor({ timeout: 20000 })
-    await page.locator('input[type="text"]').first().fill(credentials.admin.username)
-    await page.locator('input[type="password"]').first().fill(credentials.admin.password)
-    await page.locator('form [role="checkbox"]').click()
-    await page.locator('form').first().evaluate((form) => form.requestSubmit())
-    await page.waitForFunction((label) => document.querySelector('.dashboard__kpis, .dashboard__empty') ||
-      document.body.textContent?.includes(label), expected.saveLabel, { timeout: 20000 })
-    const changeButton = page.getByRole('button', { name: expected.saveLabel })
-    if (await changeButton.isVisible()) {
-      const nextPassword = `${credentials.admin.password}2`
-      await page.locator('input[type="password"]').first().fill(nextPassword)
-      await changeButton.click()
-      credentials.admin.password = nextPassword
-      writeFileSync(credentialsPath, JSON.stringify(credentials))
-    }
-    await page.locator('.dashboard__kpis, .dashboard__empty').first().waitFor({ timeout: 20000 })
+    await signIn(page)
     // Leeres Depot: zweite Schaltfläche lädt das Beispiel-Depot.
     const sample = page.locator('.dashboard__empty-buttons button').nth(1)
     if (await sample.isVisible()) await sample.click()
@@ -302,7 +273,7 @@ try {
     await page.goto(`${origin}/#/method`)
     await page.locator('.method').waitFor({ timeout: 20000 })
     verify(`${locale} · Methodenseite`, await page.locator('.method').innerText(), expected.method)
-    if (imageDir) await page.screenshot({ path: resolve(imageDir, `notice-method-${locale}.png`), fullPage: true })
+    await capture(page, `notice-method-${locale}.png`, { fullPage: true })
 
     // Rebalancing: Erklärung zu „Deckung aus“, aufgeklappt.
     await page.goto(`${origin}/#/rebalancing`)
@@ -311,21 +282,13 @@ try {
     verify(`${locale} · Rebalancing-Hinweis`, (await trigger.getAttribute('aria-label')) ?? '', expected.coverHint)
     await trigger.hover()
     await page.locator('.ux-hint__body').first().waitFor({ timeout: 5000 })
-    if (imageDir) await page.screenshot({ path: resolve(imageDir, `notice-rebalancing-${locale}.png`) })
+    await capture(page, `notice-rebalancing-${locale}.png`)
     await page.mouse.move(0, 0)
     await verifyTargetSum(page, locale, expected.targetSum)
-    if (imageDir) await page.locator('tfoot').screenshot({ path: resolve(imageDir, `target-sum-${locale}.png`) })
+    await capture(page.locator('tfoot'), `target-sum-${locale}.png`)
 
     await checkTradeTable(page, locale, expected)
 
     await context.close()
   }
-} finally {
-  await browser.close()
-}
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log('Alle Hinweistexte wie erwartet.')
+})

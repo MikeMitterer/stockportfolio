@@ -34,52 +34,24 @@
 //
 // Ohne Bildordner entstehen keine Bilder. Deutsche Oberfläche; der Browser
 // läuft sichtbar auf dem Hauptmonitor, links bleiben 100 px frei.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
-import { testStackOrigin } from './teststack/address.mjs'
+import { prepareCheck } from './teststack/check.mjs'
 
-const origin = testStackOrigin
-const chromePath =
-  process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const viewport = { width: 1440, height: 1000 }
-const scriptDir = dirname(fileURLToPath(import.meta.url))
-const backupPath = resolve(scriptDir, '../tests/fixtures/browser/demo-details.backup.json')
-const credentialsPath = process.argv[2]
-const imageDir = process.argv[3] ? resolve(process.argv[3]) : undefined
-if (!credentialsPath) {
-  console.error(
+const { origin, capture, fail, openWindow, report, restoreBackup, run, signIn } = prepareCheck({
+  usage:
     'Aufruf: npm --prefix frontend run check:rebalancing-switch -- <data_dir>/demo-accounts.json [Bildordner]',
-  )
-  process.exit(2)
-}
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
+})
+const viewport = { width: 1440, height: 1000 }
+const backupPath = fileURLToPath(
+  new URL('../tests/fixtures/browser/demo-details.backup.json', import.meta.url),
+)
 
 /** Positionen des Backup-Testdepots, die der Lauf anfasst. */
 const cash = { name: 'Verrechnungskonto', group: 'Cash' }
 const bond = { name: 'IS3M.DE', group: 'Anleihen' }
 
-const failures = []
-function fail(label, message) {
-  failures.push(`${label}: ${message}`)
-}
-function report(label) {
-  if (!failures.some((failure) => failure.startsWith(`${label}:`))) console.log(`OK  ${label}`)
-}
-
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run'],
-})
-try {
-  const context = await browser.newContext({ viewport, locale: 'de-AT' })
-  await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'de'))
-  const page = await context.newPage()
-  const session = await context.newCDPSession(page)
-  const { windowId } = await session.send('Browser.getWindowForTarget')
-  await session.send('Browser.setWindowBounds', { windowId, bounds: { left: 100, top: 0 } })
+await run('Schalter „Rebalancing“ und Zahlenfelder wie erwartet.', async () => {
+  const { page } = await openWindow()
 
   /** Tabellenzeile einer Position. */
   function rowOf(entry) {
@@ -189,10 +161,10 @@ try {
     }
     await expectSwitchFirst(label)
     await expectHint(label, on)
-    if (imageDir) {
-      const name = `rebalancing-dialog-${on ? 'on' : 'off'}.png`
-      await page.locator('[data-position-editor]').screenshot({ path: resolve(imageDir, name) })
-    }
+    await capture(
+      page.locator('[data-position-editor]'),
+      `rebalancing-dialog-${on ? 'on' : 'off'}.png`,
+    )
     await page.locator('.n-modal').getByRole('button', { name: 'Abbrechen' }).click()
     await page.locator('.n-modal').waitFor({ state: 'detached', timeout: 10000 })
     await rowOf(entry).locator('.n-data-table-expand-trigger').click()
@@ -212,41 +184,40 @@ try {
     await rowOf(entry).locator('.n-data-table-expand-trigger').click()
   }
 
-  // Anmelden; ein erzwungener Kennwortwechsel des Demo-Admins wird erledigt.
-  await page.goto(`${origin}/`)
-  await page.locator('input[type="text"]').first().fill(credentials.admin.username)
-  await page.locator('input[type="password"]').first().fill(credentials.admin.password)
-  await page.locator('form [role="checkbox"]').click()
-  await page
-    .locator('form')
-    .first()
-    .evaluate((form) => form.requestSubmit())
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.dashboard__kpis, .dashboard__empty') ||
-      document.body.textContent?.includes('Passwort speichern'),
-    undefined,
-    { timeout: 20000 },
-  )
-  const changeButton = page.getByRole('button', { name: 'Passwort speichern' })
-  if (await changeButton.isVisible()) {
-    const nextPassword = `${credentials.admin.password}2`
-    await page.locator('input[type="password"]').first().fill(nextPassword)
-    await changeButton.click()
-    credentials.admin.password = nextPassword
-    writeFileSync(credentialsPath, JSON.stringify(credentials))
+  /** Öffnet den Rebalancing-Plan und liefert die Zeile der Position. */
+  async function openPlanRow(entry) {
+    await page.goto(`${origin}/#/rebalancing`)
+    // Nur ein Hash-Wechsel: Die Übersicht steht noch kurz da, deshalb auf den Plan warten.
+    await page.locator('.reb__band-prices').first().waitFor({ timeout: 20000 })
+    const row = page
+      .locator('tr', { hasText: entry.name })
+      .filter({ has: page.locator('.reb__td') })
+      .first()
+    await row.locator('.badge__arrow').waitFor({ timeout: 20000 })
+    return row
   }
-  await page.locator('.dashboard__kpis, .dashboard__empty').first().waitFor({ timeout: 20000 })
+
+  /** Bewertung im Detail: Delta weder grün noch rot. */
+  async function checkValuation() {
+    const detailsLabel = 'IS3M.DE Bewertung'
+    await rowOf(bond).locator('.n-data-table-expand-trigger').click()
+    const details = page.locator('.position-details').first()
+    await details.getByRole('button', { name: 'Bewertung' }).click()
+    const deltaValue = details
+      .locator('.position-details__facts--valuation > div', { hasText: 'Delta' })
+      .locator('dd')
+    const deltaClass = (await deltaValue.getAttribute('class')) ?? ''
+    if (/position-details__(ok|out)/.test(deltaClass)) {
+      fail(detailsLabel, `Delta gefärbt (${deltaClass})`)
+    }
+    await rowOf(bond).locator('.n-data-table-expand-trigger').click()
+    report(detailsLabel)
+  }
+
+  await signIn(page)
 
   // 1 · Backup-Testdepot einspielen; danach ist der Ausgangszustand bekannt.
-  await page.goto(`${origin}/#/settings?tab=backup`)
-  await page.locator('.backup input[type="file"]').setInputFiles(backupPath)
-  await page.getByRole('button', { name: 'Jetzt ersetzen' }).click()
-  await Promise.all([
-    page.waitForEvent('framenavigated', { timeout: 30000 }),
-    page.locator('.ux-confirm__confirm').click(),
-  ])
-  await page.waitForLoadState('networkidle')
+  await restoreBackup(page, backupPath)
   await page.goto(`${origin}/#/`)
   await page.waitForLoadState('networkidle')
 
@@ -265,7 +236,7 @@ try {
   const farLabel = 'Cash mit Ziel 10 %'
   await setTarget(cash, 10)
   expectState(farLabel, await readState(cash), false)
-  if (imageDir) await page.screenshot({ path: resolve(imageDir, 'rebalancing-off-dashboard.png') })
+  await capture(page, 'rebalancing-off-dashboard.png')
   report(farLabel)
 
   // 4 · Rebalancing bei Cash an und wieder aus.
@@ -284,31 +255,11 @@ try {
   expectState(bondOffLabel, await readState(bond), false)
   report(bondOffLabel)
 
-  // Bewertung im Detail: Delta weder grün noch rot.
-  const detailsLabel = 'IS3M.DE Bewertung'
-  await rowOf(bond).locator('.n-data-table-expand-trigger').click()
-  const details = page.locator('.position-details').first()
-  await details.getByRole('button', { name: 'Bewertung' }).click()
-  const deltaValue = details
-    .locator('.position-details__facts--valuation > div', { hasText: 'Delta' })
-    .locator('dd')
-  const deltaClass = (await deltaValue.getAttribute('class')) ?? ''
-  if (/position-details__(ok|out)/.test(deltaClass)) {
-    fail(detailsLabel, `Delta gefärbt (${deltaClass})`)
-  }
-  await rowOf(bond).locator('.n-data-table-expand-trigger').click()
-  report(detailsLabel)
+  await checkValuation()
 
   // Plan: ↔ und Bandkurse ohne rote Grenze.
   const bondPlanLabel = 'IS3M.DE im Plan'
-  await page.goto(`${origin}/#/rebalancing`)
-  // Nur ein Hash-Wechsel: Die Übersicht steht noch kurz da, deshalb auf den Plan warten.
-  await page.locator('.reb__band-prices').first().waitFor({ timeout: 20000 })
-  const bondPlanRow = page
-    .locator('tr', { hasText: bond.name })
-    .filter({ has: page.locator('.reb__td') })
-    .first()
-  await bondPlanRow.locator('.badge__arrow').waitFor({ timeout: 20000 })
+  const bondPlanRow = await openPlanRow(bond)
   const bondPlanArrow = (await bondPlanRow.locator('.badge__arrow').innerText()).trim()
   if (bondPlanArrow !== '↔') fail(bondPlanLabel, `zeigt „${bondPlanArrow}“ statt ↔`)
   if (await bondPlanRow.locator('.reb__band-price--out').count()) {
@@ -336,20 +287,13 @@ try {
 
   // 7 · Rebalancing-Plan und Positionskarte.
   const planLabel = 'Rebalancing-Plan'
-  await page.goto(`${origin}/#/rebalancing`)
-  // Nur ein Hash-Wechsel: Die Übersicht steht noch kurz da, deshalb auf den Plan warten.
-  await page.locator('.reb__band-prices').first().waitFor({ timeout: 20000 })
-  const planRow = page
-    .locator('tr', { hasText: cash.name })
-    .filter({ has: page.locator('.reb__td') })
-    .first()
-  await planRow.locator('.badge__arrow').waitFor({ timeout: 20000 })
+  const planRow = await openPlanRow(cash)
   const planArrow = (await planRow.locator('.badge__arrow').innerText()).trim()
   if (planArrow !== '↔') fail(planLabel, `Cash zeigt „${planArrow}“ statt ↔`)
   if (!(await planRow.locator('.delta__fill--rebalancing-off').count())) {
     fail(planLabel, 'Delta von Cash nicht neutral')
   }
-  if (imageDir) await page.screenshot({ path: resolve(imageDir, 'rebalancing-off-plan.png') })
+  await capture(page, 'rebalancing-off-plan.png')
   report(planLabel)
 
   const cardLabel = 'Positionskarte 390 px'
@@ -362,7 +306,7 @@ try {
   if (!(await card.locator('.delta__fill--rebalancing-off').count())) {
     fail(cardLabel, 'Delta von Cash nicht neutral')
   }
-  if (imageDir) await card.screenshot({ path: resolve(imageDir, 'rebalancing-off-card.png') })
+  await capture(card, 'rebalancing-off-card.png')
   report(cardLabel)
 
   // 8 · Zahlenfelder mit Komma.
@@ -401,7 +345,7 @@ try {
   const addFields = modal.locator('.addpos__pair input')
   await typeNumber(addLabel, addFields.nth(0), '1.234,56', '1234,56')
   await typeNumber(addLabel, addFields.nth(1), '7,5', '7,50')
-  if (imageDir) await modal.screenshot({ path: resolve(imageDir, 'comma-add.png') })
+  await capture(modal, 'comma-add.png')
   await modal.getByRole('button', { name: 'Position hinzufügen' }).click()
   await modal.waitFor({ state: 'detached', timeout: 10000 })
   const editFields = await expectCash(addLabel, '1234,56', '7,50')
@@ -410,7 +354,7 @@ try {
   const editLabel = 'Position bearbeiten mit Komma'
   await typeNumber(editLabel, editFields.nth(0), '1000,5', '1000,50')
   await typeNumber(editLabel, editFields.nth(1), '12,34', '12,34')
-  if (imageDir) await modal.screenshot({ path: resolve(imageDir, 'comma-edit.png') })
+  await capture(modal, 'comma-edit.png')
   await modal.getByRole('button', { name: 'Speichern' }).click()
   await modal.waitFor({ state: 'detached', timeout: 10000 })
   await expectCash(editLabel, '1000,50', '12,34')
@@ -458,20 +402,8 @@ try {
     if (stored !== shown) {
       fail(settingsLabel, `${name}: gespeichert ist „${stored}“ statt „${shown}“`)
     }
-    if (imageDir) {
-      await page.screenshot({ path: resolve(imageDir, `comma-settings-${text}.png`) })
-    }
+    await capture(page, `comma-settings-${text}.png`)
     await saved(() => typeNumber(settingsLabel, field, before, before))
   }
   report(settingsLabel)
-} catch (error) {
-  fail('Ablauf', String(error.message).split('\n')[0])
-} finally {
-  await browser.close()
-}
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log('Schalter „Rebalancing“ und Zahlenfelder wie erwartet.')
+})

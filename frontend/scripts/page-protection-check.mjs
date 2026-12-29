@@ -15,21 +15,12 @@
 // Der Browser läuft sichtbar auf dem Hauptmonitor; links bleiben 100 px frei.
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { chromium } from 'playwright-core'
-import { signIn } from './teststack/session.mjs'
+import { prepareCheck } from './teststack/check.mjs'
 
-const origin = process.env.STOCKPORTFOLIO_ORIGIN
-const [credentialsPath] = process.argv.slice(2)
-if (!origin || !credentialsPath) {
-  console.error(
-    'Aufruf über ./docker/browser-check.sh (setzt STOCKPORTFOLIO_ORIGIN und Konten-Datei)',
-  )
-  process.exit(2)
-}
-const credentials = JSON.parse(readFileSync(credentialsPath, 'utf8'))
-const chromePath =
-  process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const viewport = { width: 1440, height: 1000 }
+const { origin, fail, openWindow, run, signIn } = prepareCheck({
+  usage: 'Aufruf über ./docker/browser-check.sh (setzt STOCKPORTFOLIO_ORIGIN und Konten-Datei)',
+  origin: process.env.STOCKPORTFOLIO_ORIGIN ?? '',
+})
 
 const settingsTabs = [
   ...readFileSync(new URL('../src/views/SettingsView.vue', import.meta.url), 'utf8')
@@ -49,26 +40,12 @@ const pages = [
   ['/legal.html', 'main'],
 ]
 
-const failures = []
-function fail(label, message) {
-  failures.push(`${label}: ${message}`)
-}
-
-const browser = await chromium.launch({
-  executablePath: chromePath,
-  headless: false,
-  args: ['--no-first-run', '--window-position=100,0'],
-})
 const embedder = createServer((_request, response) => {
   response.setHeader('Content-Type', 'text/html')
   response.end(`<h1>Fremde Seite</h1><iframe src="${origin}/" width="1200" height="700"></iframe>`)
 })
-try {
-  const context = await browser.newContext({ viewport, locale: 'de-AT' })
-  await context.addInitScript(() => {
-    if (window.top === window) localStorage.setItem('stockportfolio.locale', 'de')
-  })
-  const page = await context.newPage()
+await run('Schutzregeln der Seite geprüft.', async () => {
+  const { context, page } = await openWindow()
   /** Meldungen des Browsers über gesperrte Inhalte. */
   const violations = []
   page.on('console', (message) => {
@@ -77,7 +54,7 @@ try {
     }
   })
 
-  await signIn(page, credentials, 'admin', credentialsPath, origin)
+  await signIn(page)
   const demoButton = page.getByRole('button', { name: 'Beispiel-Depot laden' })
   if (await demoButton.isVisible()) await demoButton.click()
   for (const [path, selector] of pages) {
@@ -112,15 +89,5 @@ try {
   if (embedded)
     fail('Einbetten', 'eine Seite auf anderem Port zeigt das Depot der laufenden Sitzung')
   else console.log('OK  Einbetten von einem anderen Port gesperrt')
-} catch (error) {
-  fail('Ablauf', String(error.message).split('\n')[0])
-} finally {
-  embedder.close()
-  await browser.close()
-}
-
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`FEHLER  ${failure}`)
-  process.exit(1)
-}
-console.log('Schutzregeln der Seite geprüft.')
+})
+embedder.close()

@@ -252,6 +252,8 @@ frontend/            Vue-3-App mit Vite
   src/stores/        Anwendungszustand
   src/i18n/          deutsche und englische Texte
   scripts/           sichtbare Playwright-Prüfungen
+    teststack/       gemeinsamer Rahmen: Browserstart, Ergebnis, Anmeldung
+    withdrawal/      Themen von withdrawal-check.mjs, nur importiert
 api/                 Konto-API (Node, SQLite)
   src/routers/       HTTP-Routen
   src/persistence/   SQLite-Zugriff
@@ -375,6 +377,13 @@ scripts/test-stack.py --run --stockinfo-root ../StockInfo
 Browserprüfungen laufen sichtbar gegen den Teststack, nie gegen echte Daten.
 Die Skripte liegen unter `frontend/scripts/`; der genaue Aufruf steht jeweils
 im Kopfkommentar. Prüfskripte enden mit Exit-Code 1 bei Abweichung.
+
+Browserstart, Fensterlage, Ergebnisliste und Exit-Code liegen gemeinsam in
+`frontend/scripts/teststack/check.mjs`. Ein Skript ruft `prepareCheck(…)` auf
+und führt seine Schritte in `run(…)` aus; ein mit `check(…)` ausgeführter
+Schritt hält bei einem Fehler die übrigen nicht auf. Anmelden, Beispiel-Depot
+und Backup stehen in `session.mjs` daneben. Die Themen von `check:withdrawal`
+liegen je Datei unter `frontend/scripts/withdrawal/`.
 
 | npm-Skript | Prüft |
 |---|---|
