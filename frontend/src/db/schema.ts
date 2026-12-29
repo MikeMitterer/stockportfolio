@@ -12,6 +12,7 @@ import {
   type IDBPTransaction,
   type StoreNames,
 } from 'idb'
+import type { ValueSnapshot } from '@/domain/portfolioHistory'
 import type { Portfolio, QuoteCacheEntry, Settings } from '@/types/portfolio'
 
 export const DB_NAME = 'stockportfolio'
@@ -93,13 +94,10 @@ export interface StockPortfolioDB extends DBSchema {
 }
 
 /** Ein Tagesstand, zusammengesetzt aus Depot und Datum. */
-export interface ValueSnapshotEntry {
-  currency: string
+export interface ValueSnapshotEntry extends ValueSnapshot {
   /** `<portfolioId>::<currency>::<YYYY-MM-DD>` — ein Eintrag je Depot, Währung und Tag. */
   key: string
   portfolioId: string
-  date: string
-  total: number
 }
 
 let dbPromise: Promise<IDBPDatabase<StockPortfolioDB>> | null = null

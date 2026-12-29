@@ -1,4 +1,5 @@
 import type { ValueSnapshotEntry } from '@/db/schema'
+import { mergePerformanceDays, type PerformanceDay } from '@/domain/performanceCsv'
 import type { Portfolio, Settings } from '@/types/portfolio'
 import { PrivateDataClient, privateDataClient } from '@/api/data/client'
 
@@ -86,6 +87,21 @@ class ServerValueSnapshotRepository {
         ]
       },
       { conflictRetries: 2, reportConflict: false },
+    )
+  }
+
+  /** Alles in einem Schreibvorgang; eine Aufzeichnung dazwischen geht nicht verloren. */
+  async importDays(portfolioId: string, days: PerformanceDay[], currency: string): Promise<void> {
+    await activeClient().update<ValueSnapshotEntry[]>(
+      'snapshots',
+      portfolioId,
+      (current) =>
+        mergePerformanceDays(current ?? [], days, currency).map((entry) => ({
+          ...entry,
+          portfolioId,
+          key: `${portfolioId}::${entry.currency}::${entry.date}`,
+        })),
+      { conflictRetries: 2 },
     )
   }
 

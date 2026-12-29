@@ -16,6 +16,11 @@ Leere Abschnitte heißen „noch nicht entschieden“; „keine“ ist eine Ents
 - **Entnahmeplan** (Seite „Entnahme“): Depotwerte, Inflation und
   tatsächliche Entnahmen je Jahr. Er liegt in denselben Einstellungen und
   folgt denselben Regeln wie das Geburtsdatum.
+- **Tageswerte des Depots** (Wertverlauf): Gesamtwert je Tag, bei Importen
+  aus Portfolio Performance auch Zugänge minus Abgänge (T-224). Sie liegen je
+  Depot in der SQLite-Datenbank der Konto-API und stehen im JSON-Backup. Die
+  gewählte CSV-Datei liest nur der Browser; an den Server gehen die daraus
+  gelesenen Tage, an StockInfo oder einen anderen Dienst nichts.
 
 ## Speicherorte
 

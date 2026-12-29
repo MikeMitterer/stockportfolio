@@ -1,0 +1,22 @@
+/*
+ * Vorschau einer gewählten Datei vor dem Übernehmen: gerahmter Block und
+ * darin die Angaben als Begriff und Wert. Gemeinsam für das Backup und den
+ * Import der Depotentwicklung (T-224).
+ */
+@use '@mmit/ux-foundation/styles/shared' as *;
+
+@mixin import-preview {
+  @include stack(var(--space-3));
+
+  padding: var(--space-4);
+  border: 1px solid token(--border-default);
+  border-radius: var(--radius-lg);
+  background-color: token(--surface-raised);
+}
+
+@mixin import-facts {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.375rem var(--space-4);
+  font-size: var(--font-sm);
+}

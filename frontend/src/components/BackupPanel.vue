@@ -365,6 +365,8 @@ const pendingCashTotal = computed(() =>
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/import-preview' as *;
+
 .backup {
   @include stack(var(--space-4));
 
@@ -391,11 +393,7 @@ const pendingCashTotal = computed(() =>
    * ohne dass man den Inhalt gesehen und bestätigt hat.
    */
   &__preview {
-    @include stack(var(--space-3));
-    padding: var(--space-4);
-    border: 1px solid token(--border-default);
-    border-radius: var(--radius-lg);
-    background-color: token(--surface-raised);
+    @include import-preview;
   }
 
   &__heading {
@@ -404,10 +402,7 @@ const pendingCashTotal = computed(() =>
   }
 
   &__facts {
-    display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr);
-    gap: 0.375rem var(--space-4);
-    font-size: var(--font-sm);
+    @include import-facts;
   }
 
   &__term {

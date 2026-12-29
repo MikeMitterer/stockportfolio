@@ -214,7 +214,7 @@ export const en: MessageSchema = {
       'Only the daily values actually recorded, from {date} on — what you see here is what stood there. The calculated look back stays out of this view.',
     periodReal: 'Real',
     periodRealDisabled:
-      'This view shows only daily values that were actually recorded. It needs at least two — a single one makes no line. The app records one each day from now on.',
+      'This view shows only daily values that were actually recorded. It needs at least two — a single one makes no line. The app records one each day from now on; earlier ones can be imported under Settings → Data.',
   },
 
   referenceIndex: {
@@ -622,6 +622,35 @@ export const en: MessageSchema = {
     deleteText: '{positions}, settings and daily values will be lost for good.',
   },
 
+  performanceImport: {
+    heading: 'Import portfolio history',
+    intro:
+      'Adds earlier daily values from Portfolio Performance to the active portfolio. In its performance chart, use “Export data as CSV” and choose “Entire portfolio”; the reporting period determines how far back the values go.',
+    choose: 'Choose CSV file …',
+    period: 'Period',
+    periodValue: '{from} to {to}',
+    taken: 'To be added',
+    skipped: 'Skipped',
+    skippedValue: '{days}: recorded by StockPortfolio itself, they stay unchanged.',
+    lastValue: 'Last value',
+    currency:
+      'The file does not name a currency. The amounts are taken as {currency}, the currency of this portfolio.',
+    deviation:
+      'On the days StockPortfolio recorded itself, the file differs by {percent} on average. Check that portfolio and currency match.',
+    apply: 'Add values',
+    done: '{days} added. The value history on the dashboard now shows them.',
+    failed: 'The values could not be added: {reason}',
+    errors: {
+      columns:
+        'This file does not contain the columns Date, Value, Deposits and Withdrawals. Export “Entire portfolio”, not the chart data; Portfolio Performance must be set to English or German.',
+      date: 'Line {line}: “{value}” is not a readable date. Nothing was added.',
+      duplicate: 'Line {line}: the day {value} appears twice in the file. Nothing was added.',
+      amount:
+        'Line {line}: “{value}” is not a readable amount. Nothing was added. If Portfolio Performance hides amounts, turn that off before exporting.',
+      empty: 'The file contains no day with a portfolio value above zero.',
+    },
+  },
+
   backup: {
     heading: 'Backup and restore',
     intro:
@@ -889,7 +918,7 @@ export const en: MessageSchema = {
     tagFloor: 'Floor',
     tagCeiling: 'Ceiling',
     tagValue: 'Entire portfolio',
-    tagRecorded: 'recorded',
+    tagRecorded: 'daily value',
     tagEstimated: 'estimated',
     tagCreated: 'at creation',
     januaryMissing:
@@ -906,7 +935,7 @@ export const en: MessageSchema = {
     withdrawnHintFixed:
       'You can enter what you really withdrew. With the x% strategy, this does not change the amount of the following years.',
     planHint:
-      'The app only fills in missing portfolio values if it recorded a daily value in January.',
+      'The app only fills in missing portfolio values from a daily value of January. You can import earlier daily values from Portfolio Performance under Settings → Data.',
     planRemove: 'Delete plan',
     planRemoveTitle: 'Delete the withdrawal plan?',
     planRemoveText: 'Start year, starting amount and all entered years will be lost.',

@@ -47,7 +47,7 @@ sample portfolio with test prices._
 - **[Safety buffer and investment reserve](#calculation-safety-buffer-and-investment-reserve)** – keep a cash cushion and see how much is free to invest.
 - **Several portfolios** – each with its own base currency, holdings, asset selection and settings.
 - **Currency conversion** – foreign prices are converted with StockInfo exchange rates; stale rates are flagged, missing ones exclude the position.
-- **Value history** – recorded daily portfolio values, a look-back of today's holdings at past prices and an optional reference index, such as a FTSE All-World ETF, as comparison line.
+- **Value history** – recorded daily portfolio values, a look-back of today's holdings at past prices and an optional reference index, such as a FTSE All-World ETF, as comparison line. Earlier daily values can be imported from Portfolio Performance.
 - **Withdrawal planning** – how long a regular withdrawal lasts up to your 90th-percentile life expectancy: x% rule with or without inflation adjustment and Vanguard Dynamic Spending, side by side, simulated many times over the real price history of an index from StockInfo or, without one, of a security you choose. A withdrawal plan tells you the possible amount for the current year and forecasts the years after it.
 - **[Accounts and user management](#accounts-and-user-management)** – each account keeps its own portfolios on your server.
 - **Live sync** – open browsers of the same account update each other without a reload.

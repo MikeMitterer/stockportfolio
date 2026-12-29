@@ -40,6 +40,35 @@ describe('Währung in Tageswerten und Backups', () => {
     expect(store.backtest).toEqual([])
   })
 
+  it('importiert frühere Tage, behält eigene und sichert die Herkunft im Backup (T-224)', async () => {
+    const store = useValueHistoryStore()
+    await store.record('depot', 100, 'EUR', new Date('2026-09-10T12:00:00Z'))
+    await store.importDays(
+      'depot',
+      [
+        { date: '2022-01-01', total: 70, transfers: 20 },
+        { date: '2026-09-10', total: 999, transfers: 0 },
+      ],
+      'EUR',
+    )
+    const expected = [
+      { date: '2022-01-01', total: 70, currency: 'EUR', imported: true, transfers: 20 },
+      { date: '2026-09-10', total: 100, currency: 'EUR' },
+    ]
+    expect(store.snapshots).toEqual(expected)
+
+    const backup = buildBackup(
+      emptyPortfolio('Depot', 'EUR'),
+      defaultSettings('depot'),
+      new Map(),
+      'test',
+      '2026-09-10T12:00:00.000Z',
+      await store.exportAll('depot'),
+    )
+    const restored = parseBackup(JSON.stringify(backup))
+    expect(restored.ok && restored.backup.valueHistory).toEqual(expected)
+  })
+
   it('lädt Tageswerte beim erneuten Aufbau nur für ein anderes Depot oder eine andere Währung', async () => {
     const store = useValueHistoryStore()
     const reads = vi.spyOn(ValueSnapshotRepository.prototype, 'findByPortfolio')
