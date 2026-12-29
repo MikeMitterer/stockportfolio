@@ -426,7 +426,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
               :base-currency="baseCurrency"
               :converts="withdrawal.convertBasis"
               @choose="simulation.chooseBasis"
-              @dividend="adjust({ dividendPercent: $event })"
+              @dividend="simulation.setDividend"
               @convert="adjust({ convertBasis: $event })"
             />
           </CollapsibleSection>

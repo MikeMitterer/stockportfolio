@@ -269,6 +269,8 @@ export interface WithdrawalSettings extends WithdrawalRules {
   indexBasis: InstrumentRef | null
   /** Dividendenzuschlag auf Indexrenditen in Prozent; `null` heißt: Vorschlag je Index. */
   dividendPercent: number | null
+  /** Kürzel des Index, für den der eigene Zuschlag eingetragen wurde (T-218). */
+  dividendIndex: string | null
   /** Renditen einer Basis in fremder Währung in die Depotwährung umrechnen (T-209). */
   convertBasis: boolean
   /** Überschriebener Basisbetrag; `null` heißt: aktueller Depotwert. */
