@@ -9,7 +9,7 @@
  * der Depotwert da.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { deleteDB } from 'idb'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
@@ -228,6 +228,24 @@ describe('Depotwert vor der Entnahme', () => {
     expect(panel.get('.plan__current').text()).not.toContain('700000')
     expect(saved).toEqual([])
   })
+
+  it.each(['250.000', '250000', '250.000,00'])(
+    'liest %s in jedem Betragsfeld des Plans als 250000 (T-225)',
+    async (typed) => {
+      const panel = await render('de', [], { AAA: histories.AAA! })
+      const isCurrent = (row: DOMWrapper<Element>) => row.text().startsWith(String(year))
+      const cells = panel.findAll('.plan__row').find(isCurrent)!
+      const type = async (input: Pick<DOMWrapper<Element>, 'setValue' | 'trigger'>) => {
+        await input.setValue(typed)
+        await input.trigger('blur')
+      }
+      await type(cells.get('.plan__cell-value input'))
+      await type(cells.get('.plan__cell-withdrawn input'))
+      await type(panel.get('.plan__start-amount input'))
+      expect(savedYear(year)).toMatchObject({ value: 250_000, withdrawn: 250_000 })
+      expect(savedYear(startYear)).toMatchObject({ value: 250_000 })
+    },
+  )
 
   it('schreibt mit einer Entnahme keinen Depotwert fest', async () => {
     const panel = await render('de', [], { AAA: histories.AAA! })
