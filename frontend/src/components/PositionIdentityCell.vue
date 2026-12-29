@@ -9,7 +9,7 @@ import {
   positionSymbol,
   positionType,
 } from '@/domain/positionIdentity'
-import type { PositionResult } from '@/domain/rebalancing'
+import type { PositionResult } from '@/domain/rebalancingRows'
 import type { ExternalLink } from '@/types/portfolio'
 
 /**

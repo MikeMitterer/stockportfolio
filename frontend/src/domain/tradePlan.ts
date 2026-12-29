@@ -14,8 +14,8 @@ import {
   lowerBand,
   suggestion,
   upperBand,
-  type PositionResult,
-} from './rebalancing'
+} from './rebalancingBands'
+import { type PositionResult } from './rebalancingRows'
 import type { Bands, RebalancingTrigger, Suggestion } from '@/types/portfolio'
 
 /** Geplante Stückzahlen je Position (`+` kaufen, `−` verkaufen). */

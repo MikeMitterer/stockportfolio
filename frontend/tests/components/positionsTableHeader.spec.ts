@@ -24,7 +24,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
 
 import PositionsTable from '@/components/PositionsTable.vue'
-import type { GroupResult, PositionResult } from '@/domain/rebalancing'
+import type { GroupResult, PositionResult } from '@/domain/rebalancingRows'
 import type { AssetGroup, Position } from '@/types/portfolio'
 import { installFakeStorage } from '../fixtures/storage'
 

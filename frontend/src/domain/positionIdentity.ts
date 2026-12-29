@@ -1,5 +1,5 @@
 import { resolveKind } from './links'
-import type { PositionResult } from './rebalancing'
+import type { PositionResult } from './rebalancingRows'
 
 /** Aktuelle StockInfo-Angabe hat Vorrang; Typkennungen sind ein offener Vertrag. */
 export function positionType(row: PositionResult): string | null {

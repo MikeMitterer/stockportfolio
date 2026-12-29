@@ -1,7 +1,7 @@
 /** Derselbe konkrete Kursfehler in Tabelle, Detail und Mobilansicht. */
 import { useI18n } from 'vue-i18n'
 import { useQuotesStore } from '@/stores/quotes'
-import type { PositionResult } from '@/domain/rebalancing'
+import type { PositionResult } from '@/domain/rebalancingRows'
 import { quoteKey } from '@/domain/valuation'
 
 export function useQuoteIssue(): (row: PositionResult) => string {

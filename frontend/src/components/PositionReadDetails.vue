@@ -12,7 +12,7 @@ import { integer, money, percent } from '@/domain/formatters'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import PositionDetailFields from '@/components/PositionDetailFields.vue'
 import PriceChart from '@/components/PriceChart.vue'
-import type { PositionResult } from '@/domain/rebalancing'
+import type { PositionResult } from '@/domain/rebalancingRows'
 import type { ExternalLink } from '@/types/portfolio'
 
 type DetailSection = 'portfolio' | 'history' | 'asset'

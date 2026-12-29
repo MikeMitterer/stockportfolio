@@ -3,7 +3,7 @@
  * Positionstabelle, Kartenliste und Handelstabelle, damit Reihenfolge und das
  * Weglassen leerer Gruppen überall gleich bleiben.
  */
-import type { GroupResult } from '@/domain/rebalancing'
+import type { GroupResult } from '@/domain/rebalancingRows'
 import type { AssetGroup } from '@/types/portfolio'
 
 export interface RowsOfGroup<R> {
