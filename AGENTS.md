@@ -218,7 +218,7 @@ Vollständige Konventionen samt Namensschema je Sprache: Skill `code-conventions
 
 ## Wächter-Tests prüfen das Muster, nicht die Fundstelle
 
-Fünf Tests unter `frontend/tests/` durchsuchen den gesamten `frontend/src/`-Baum statisch:
+Sechs Tests unter `frontend/tests/` durchsuchen den gesamten `frontend/src/`-Baum statisch:
 
 | Test | Riegel |
 |---|---|
@@ -227,6 +227,7 @@ Fünf Tests unter `frontend/tests/` durchsuchen den gesamten `frontend/src/`-Bau
 | `caretUsage.spec.ts` | Kein handgezeichneter Pfeil; die gemeinsame Komponente verwenden |
 | `designTokens.spec.ts` | Jede verwendete CSS-Variable ist im Fundament oder in `src/` definiert |
 | `networkAccess.spec.ts` | Kein `fetch`, `sendBeacon`, `EventSource`, `XMLHttpRequest`, `WebSocket` und kein `/api/`-Pfad außerhalb von `src/api/`; Suche über die TS-Compiler-API |
+| `numberFields.spec.ts` | Jedes `NInputNumber` bekommt `v-bind="numberInput(…)"` oder `:precision="0"`; Naive UI verwirft Eingaben mit Komma sonst ohne Meldung (T-221) |
 
 Den Speicherzugriff hält ESLint fest (T-36): `frontend/eslint.config.mjs`
 verbietet in `src/` den direkten `localStorage`-Zugriff mit der Mechanik aus
@@ -379,9 +380,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Benutzerverwaltung samt Abweisungen in DE und EN; normale Konten ohne
   eigenen Wechsel) und `status-label-check.mjs` (T-161: eigene Wörter im
   Statusbadge statt des Punkts, einzeilige Statusleiste in der Mobilansicht)
-  und `rebalancing-switch-check.mjs` (T-163, T-164: Schalter „Rebalancing“ je
+  und `rebalancing-switch-check.mjs` (T-163, T-164, T-221: Schalter „Rebalancing“ je
   Position; bei Cash ohne Zutun aus, im Dialog wie in der Anzeige; aus zeigt ↔
-  und neutrales Delta in Tabelle, Gruppenkopf, Plan und Karte) und
+  und neutrales Delta in Tabelle, Gruppenkopf, Plan und Karte; dazu Eingaben
+  mit Komma in Positionsdialogen und Berechnung) und
   `withdrawal-check.mjs` (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219, T-222: Seite „Entnahme“ mit Lebensdaten,
   bevorzugter Strategie, Basisbetrag, Renditebasis aus Wertpapier oder
   Index, x%-Strategie, Vanguard Dynamic Spending und

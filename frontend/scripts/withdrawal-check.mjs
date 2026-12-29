@@ -1220,7 +1220,15 @@ try {
     const cell = (rowYear, name) =>
       page.locator('.plan__row', { hasText: String(rowYear) }).locator(`.plan__cell-${name} input`)
     const expectAmounts = async (when, fixed, dynamic) => {
-      const [shownFixed, shownDynamic] = [await amount('fixed'), await amount('dynamic')]
+      const read = async () => [await amount('fixed'), await amount('dynamic')]
+      const matches = ([a, b]) => a.includes(fixed) && b.includes(dynamic)
+      let shown = await read()
+      // Unter Last steht der neue Betrag erst nach der festen Wartezeit da.
+      for (const end = Date.now() + 3000; !matches(shown) && Date.now() < end;) {
+        await page.waitForTimeout(100)
+        shown = await read()
+      }
+      const [shownFixed, shownDynamic] = shown
       if (!shownFixed.includes(fixed)) fail(planLabel, `${when}: x% „${shownFixed}“ statt ${fixed}`)
       if (!shownDynamic.includes(dynamic))
         fail(planLabel, `${when}: Dynamic „${shownDynamic}“ statt ${dynamic}`)
@@ -1531,8 +1539,14 @@ try {
 
     // „Simulation“ verändert den Plan nicht.
     await openWithdrawal()
+    // Erst nach dem Speichern neu laden, sonst geht die Eingabe unter Last verloren.
+    const rateSaved = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/data/settings') && response.request().method() === 'PUT',
+      { timeout: 10000 },
+    )
     await fillNumber(page.locator('.strategy__rate input'), '6')
-    await page.waitForTimeout(400)
+    await rateSaved
     await openCurrent()
     await page.reload()
     await page.locator('.plan__row').first().waitFor({ timeout: 20000 })

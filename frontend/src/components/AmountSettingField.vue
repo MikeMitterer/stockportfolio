@@ -4,6 +4,7 @@ import { computed, useId } from 'vue'
 import { NInputNumber, NSelect } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import InfoHint from '@/components/InfoHint.vue'
+import { numberInput } from '@/domain/formatters'
 import { convertAmount, resolveAmount } from '@/domain/amount'
 
 import type { AmountSetting } from '@/types/portfolio'
@@ -77,6 +78,7 @@ const { formatMoney, baseCurrency } = usePortfolioCurrency()
         :input-props="{ id: inputId, 'aria-describedby': hintId }"
         :min="0"
         :step="setting.mode === 'percent' ? 1 : (absoluteStep ?? 1000)"
+        v-bind="numberInput(2, { grouped: setting.mode === 'absolute', minDigits: 0 })"
         @update:value="setValue"
       />
       <NSelect

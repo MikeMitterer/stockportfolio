@@ -116,6 +116,7 @@ async function setStaleAfterMinutes(value: number | null): Promise<void> {
             :min="1"
             :max="1440"
             :step="15"
+            :precision="0"
             @update:value="setStaleAfterMinutes"
           />
           <span class="settings__hint">{{ t('settings.staleAfterHint') }}</span>

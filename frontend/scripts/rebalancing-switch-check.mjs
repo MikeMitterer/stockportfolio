@@ -22,6 +22,10 @@
 //      ↔ und die Bandkurse ohne rote Grenze. Wieder an: ↓.
 //   6. Die Legende am Status-Fragezeichen erklärt ↔.
 //   7. Rebalancing-Plan und Positionskarte (390 px) zeigen bei Cash ↔.
+//   8. Zahlenfelder nehmen das Komma an (T-221): Cash löschen und mit 1.234,56
+//      und 7,5 % neu anlegen, im Bearbeiten-Dialog 1000,5 und 12,34 % eingeben,
+//      in „Berechnung“ beide Bänder und den Sicherheitspuffer mit Komma. Geprüft
+//      wird der gespeicherte Wert nach dem Neuladen; danach gilt wieder der alte.
 // Bei jeder Abweichung endet das Skript mit Exit-Code 1.
 //
 // Voraussetzung:
@@ -361,10 +365,105 @@ try {
   if (imageDir) await card.screenshot({ path: resolve(imageDir, 'rebalancing-off-card.png') })
   report(cardLabel)
 
-  // Ziel von Cash wie im Backup.
+  // 8 · Zahlenfelder mit Komma.
   await page.setViewportSize(viewport)
   await page.goto(`${origin}/#/`)
-  await setTarget(cash, 5)
+  const modal = page.locator('.n-modal')
+
+  /** Tippt in ein Zahlenfeld, verlässt es und prüft, was danach dasteht. */
+  async function typeNumber(label, field, text, shown) {
+    await field.fill(text)
+    await field.press('Tab')
+    const value = await field.inputValue()
+    if (value !== shown) fail(label, `„${text}“ steht als „${value}“ da statt „${shown}“`)
+  }
+
+  /** Prüft Betrag und Ziel von Cash, wie sie nach dem Neuladen im Dialog stehen. */
+  async function expectCash(label, units, target) {
+    await page.waitForLoadState('networkidle')
+    await page.reload()
+    await openSwitch(cash)
+    const fields = modal.locator('.n-input-number input')
+    const values = [await fields.nth(0).inputValue(), await fields.nth(1).inputValue()]
+    if (values[0] !== units || values[1] !== target) {
+      fail(label, `gespeichert ist ${values.join(' / ')} statt ${units} / ${target}`)
+    }
+    return fields
+  }
+
+  const addLabel = 'Neue Position mit Komma'
+  await openSwitch(cash)
+  await modal.getByRole('button', { name: 'Löschen' }).click()
+  await page.locator('.ux-confirm__confirm').click()
+  await rowOf(cash).waitFor({ state: 'detached', timeout: 10000 })
+  await page.getByRole('button', { name: 'Position hinzufügen' }).first().click()
+  await modal.getByText('Verrechnungskonto', { exact: true }).click()
+  const addFields = modal.locator('.addpos__pair input')
+  await typeNumber(addLabel, addFields.nth(0), '1.234,56', '1234,56')
+  await typeNumber(addLabel, addFields.nth(1), '7,5', '7,50')
+  if (imageDir) await modal.screenshot({ path: resolve(imageDir, 'comma-add.png') })
+  await modal.getByRole('button', { name: 'Position hinzufügen' }).click()
+  await modal.waitFor({ state: 'detached', timeout: 10000 })
+  const editFields = await expectCash(addLabel, '1234,56', '7,50')
+  report(addLabel)
+
+  const editLabel = 'Position bearbeiten mit Komma'
+  await typeNumber(editLabel, editFields.nth(0), '1000,5', '1000,50')
+  await typeNumber(editLabel, editFields.nth(1), '12,34', '12,34')
+  if (imageDir) await modal.screenshot({ path: resolve(imageDir, 'comma-edit.png') })
+  await modal.getByRole('button', { name: 'Speichern' }).click()
+  await modal.waitFor({ state: 'detached', timeout: 10000 })
+  await expectCash(editLabel, '1000,50', '12,34')
+  // Wieder wie im Backup.
+  await typeNumber(editLabel, editFields.nth(0), '1.000', '1000,00')
+  await typeNumber(editLabel, editFields.nth(1), '5', '5,00')
+  await modal.getByRole('button', { name: 'Speichern' }).click()
+  await modal.waitFor({ state: 'detached', timeout: 10000 })
+  await page.waitForLoadState('networkidle')
+  report(editLabel)
+
+  /** Führt eine Eingabe aus und wartet, bis der Server sie gespeichert hat. */
+  async function saved(action) {
+    const response = page.waitForResponse(
+      (candidate) =>
+        candidate.url().includes('/api/data/') && candidate.request().method() !== 'GET',
+      { timeout: 10000 },
+    )
+    await action()
+    await response
+  }
+
+  const settingsLabel = 'Einstellungen mit Komma'
+  await page.goto(`${origin}/#/settings?tab=calc`)
+  for (const [name, text, shown] of [
+    ['Lower Band', '7,5', '7,5'],
+    ['Upper Band', '8,5', '8,5'],
+    ['Sicherheitspuffer', '2,25', '2,25'],
+  ]) {
+    const field = page
+      .locator('.settings__field, .amount', { hasText: name })
+      .locator('.n-input-number input')
+      .first()
+    await field.waitFor({ timeout: 10000 })
+    const before = await field.inputValue()
+    await saved(() => typeNumber(settingsLabel, field, text, shown))
+    await page.reload()
+    // Bis die Einstellungen geladen sind, stehen kurz die Vorgaben da.
+    await field.waitFor({ timeout: 10000 })
+    const deadline = Date.now() + 5000
+    while ((await field.inputValue()) !== shown && Date.now() < deadline) {
+      await page.waitForTimeout(100)
+    }
+    const stored = await field.inputValue()
+    if (stored !== shown) {
+      fail(settingsLabel, `${name}: gespeichert ist „${stored}“ statt „${shown}“`)
+    }
+    if (imageDir) {
+      await page.screenshot({ path: resolve(imageDir, `comma-settings-${text}.png`) })
+    }
+    await saved(() => typeNumber(settingsLabel, field, before, before))
+  }
+  report(settingsLabel)
 } catch (error) {
   fail('Ablauf', String(error.message).split('\n')[0])
 } finally {
@@ -375,4 +474,4 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`FEHLER  ${failure}`)
   process.exit(1)
 }
-console.log('Schalter „Rebalancing“ wie erwartet.')
+console.log('Schalter „Rebalancing“ und Zahlenfelder wie erwartet.')
