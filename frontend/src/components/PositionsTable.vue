@@ -32,7 +32,6 @@ type PositionColumn = DataTableColumns<PositionResult>[number] & {
 const props = defineProps<{
   rows: PositionResult[]
   groups: GroupResult[]
-  total: number
   /** Summe der Ziel-Anteile über 100 % — färbt die Ziel-Spalte ein. */
   targetsExceeded: boolean
   /** Konfigurierte externe Verweise (fürs Drilldown). */
@@ -141,7 +140,6 @@ const columns: ComputedRef<PositionColumn[]> = computed(() => [
     renderExpand: (row) =>
       h(PositionDrilldown, {
         row,
-        total: props.total,
         links: props.links,
         visibleStockInfoFields: columns.value.flatMap(
           (column) => column.stockInfoFields?.(row) ?? [],

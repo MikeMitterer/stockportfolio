@@ -51,17 +51,6 @@ function formatter(name: string, options: Intl.NumberFormatOptions): Intl.Number
   return existing
 }
 
-const EUR = (): Intl.NumberFormat =>
-  formatter('eur', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
-
-const EUR_CENT = (): Intl.NumberFormat =>
-  formatter('eurCent', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-
 /**
  * Anzahl mit passender Form: „1 Position", „3 Positionen".
  *
@@ -75,17 +64,6 @@ const EUR_CENT = (): Intl.NumberFormat =>
  */
 export function counted(count: number, singular: string, plural?: string): string {
   return `${INT().format(count)} ${count === 1 ? singular : (plural ?? `${singular}en`)}`
-}
-
-/**
- * Nur die Form, ohne Zahl — für Sätze, in denen die Zahl woanders steht.
- *
- * @param count    Anzahl.
- * @param singular Form für genau eins.
- * @param plural   Form für alles andere; ohne Angabe `singular` + „en".
- */
-export function pluralize(count: number, singular: string, plural?: string): string {
-  return count === 1 ? singular : (plural ?? `${singular}en`)
 }
 
 /** Formatter je Währung — getrennt, weil der Code von außen kommt. */
@@ -182,16 +160,6 @@ const INT = (): Intl.NumberFormat =>
     maximumFractionDigits: 0,
   })
 
-/** Formatiert Euro-Beträge — Standard ohne Nachkommastellen. */
-export function eur(value: number): string {
-  return EUR().format(value)
-}
-
-/** Formatiert Euro-Beträge mit Cent-Genauigkeit (für Kurse). */
-export function eurCent(value: number): string {
-  return EUR_CENT().format(value)
-}
-
 /** Zahlformat für Prozentwerte: mindestens eine Nachkommastelle, höchstens die angegebenen. */
 function percentNumber(maximumFractionDigits: number): Intl.NumberFormat {
   return maximumFractionDigits === 1
@@ -281,12 +249,6 @@ export function percentSigned(value: number, maximumFractionDigits = 1): string 
 export function decimalSigned(value: number, maximumFractionDigits = 1): string {
   const sign = value >= 0 ? '+' : '−'
   return `${sign}${percentNumber(maximumFractionDigits).format(Math.abs(value))}`
-}
-
-/** Signed-EUR: `+29.000 €` / `−12.000 €`. */
-export function eurSigned(value: number): string {
-  const sign = value >= 0 ? '+' : '−'
-  return `${sign}${EUR().format(Math.abs(value))}`
 }
 
 /** Ganzzahl mit Tausendertrenner. */

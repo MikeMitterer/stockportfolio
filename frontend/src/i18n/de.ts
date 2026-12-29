@@ -43,7 +43,6 @@ export const de = {
     retry: 'Feldkatalog erneut laden',
   },
   app: {
-    title: 'StockPortfolio',
     /*
      * Die Wortmarke in zwei Teilen, zusammengesetzt ergeben sie `title`. Der
      * zweite trägt die Kennfarbe: „Stock" teilen sich beide Apps, farbig gehört
@@ -81,8 +80,6 @@ export const de = {
     unavailableHint:
       'Die StockPortfolio-API antwortet nicht. Prüfe den Dienst und versuche es erneut.',
     retry: 'Erneut versuchen',
-    adminHint: 'Benutzerkonten und Zugänge dieser Instanz verwalten.',
-    manageUsers: 'Benutzerverwaltung öffnen',
     usersHint: 'Konten dieser Instanz anlegen, Passwörter zurücksetzen und Zugänge deaktivieren.',
     createUserTitle: 'Konto anlegen',
     createUserHint: 'Vergib einen Benutzernamen, ein vorläufiges Passwort und eine Rolle.',
@@ -144,10 +141,7 @@ export const de = {
     cancel: 'Abbrechen',
     delete: 'Löschen',
     close: 'Schließen',
-    toggleTheme: 'Theme wechseln',
     addPosition: 'Position hinzufügen',
-    exportJson: 'JSON exportieren',
-    importJson: 'JSON importieren',
   },
   groups: {
     stocks: 'Aktien',
@@ -164,7 +158,6 @@ export const de = {
     noApiUrlTitle: 'Keine API-Adresse gesetzt',
     noApiUrlBody:
       'StockPortfolio holt seine Kurse von einer StockInfo-Instanz; ohne deren Adresse gibt es nichts zu rechnen. Setze STOCKINFO_API_URL am StockPortfolio-Server: im Container als Umgebungsvariable, in der Entwicklung in der Datei .env im Projektordner. Der Server muss StockInfo unter dieser Adresse erreichen; der Browser braucht sie nicht.',
-    noApiUrlRepo: 'StockInfo: https://github.com/MikeMitterer/stockinfo',
   },
 
   privateData: {
@@ -273,7 +266,6 @@ export const de = {
   table: {
     symbol: 'Symbol',
     position: 'Position',
-    name: 'Bezeichnung',
     units: 'Bestand',
     price: 'Kurs',
     marketValue: 'Marktwert',
@@ -281,8 +273,6 @@ export const de = {
     targetPercent: 'Ziel\u00a0%',
     delta: 'Delta',
     status: 'Status',
-    quoteAge: 'Kurs vor {minutes} Min.',
-    quoteAgeStale: 'Kurs veraltet',
     openDetails: 'Details anzeigen',
     collapseAllGroups: 'Alle Gruppen schließen',
     expandAllGroups: 'Alle Gruppen öffnen',
@@ -296,19 +286,11 @@ export const de = {
     sectionPortfolio: 'Bewertung',
     sectionHistory: 'Kursverlauf',
     sectionAsset: 'Informationen',
-    sectionDetails: 'Zusatzinformationen',
-    tradeSimulator: 'Trade-Simulator',
-    tradeSimulatorHint: 'Positive Anzahl = Kauf, negative = Verkauf',
-    tradeUnits: 'Stück',
-    tradeApply: 'Übernehmen',
-    projectedActual: 'Neues IST',
-    projectedDelta: 'Neues Delta',
     volatility: 'Volatilität',
     optimalUnits: 'Bestand optimal',
     deltaEuro: 'Delta',
     lowerBand: 'Untergrenze',
     upperBand: 'Obergrenze',
-    reportingFundCheck: 'myOEKB — Meldefond-Check',
     notes: 'Notizen',
     displayName: 'Bezeichnung',
     group: 'Gruppe',
@@ -321,7 +303,6 @@ export const de = {
   bands: {
     lower: 'Lower Band',
     upper: 'Upper Band',
-    unit: '%',
   },
   refresh: {
     justNow: 'gerade eben',
@@ -549,7 +530,6 @@ export const de = {
     minTradeUnset: 'Aus — jede Abweichung außerhalb des Bandes wird gemeldet.',
     amountMode: 'Einheit für {label}',
     bufferPercent: '% vom Gesamtwert',
-    bufferAbsolute: 'Fester Betrag (€)',
     bufferUnset: 'Nicht festgelegt — die ganze Liquidität gilt als Reserve.',
     bufferEquals: 'Entspricht derzeit {amount}.',
     notificationsHeading: 'Anzeigedauer',
@@ -782,12 +762,10 @@ export const de = {
     bands: 'Bänder: −{lower} / +{upper}',
     scheduleDue: 'Termin fällig',
     scheduleNext: 'Nächster Termin {date}',
-    emptyTitle: 'Noch keine Wertpapiere im Depot',
     emptyHint:
       'Lege deine erste Position an, lade ein Beispiel-Depot oder spiele ein vorhandenes Backup ein.',
     loadDemo: 'Beispiel-Depot laden',
     reloadQuote: 'Kurs neu laden',
-    noMatchingLinks: 'Keine passenden Links — unter „Einstellungen" konfigurierbar.',
     removeTitle: 'Position „{name}“ löschen?',
     removeText: 'Bestand, Zielanteil und Notiz dieser Position gehen verloren.',
     kind: 'Gattung',
@@ -798,12 +776,9 @@ export const de = {
     kindBond: 'Anleihe',
     kindCrypto: 'Krypto',
     kindIndex: 'Index',
-    isin: 'ISIN',
     quoteAge: 'Kurs-Stand',
-    details: 'Details',
     amountEuro: 'Betrag in {currency}',
     unitsDelta: 'Δ Bestand (Stück)',
-    ter: 'TER',
     targetValue: 'Ziel-Wert',
   },
 
@@ -830,7 +805,6 @@ export const de = {
     searchPlaceholder: 'Symbol, ISIN oder Name',
     group: 'Gruppe',
     targetExceeds: 'Damit liegt die Summe der Ziel-Anteile über 100 %.',
-    add: 'Hinzufügen',
     remaining: 'noch frei: {value}',
     groupHint: 'Vorschlag anhand des Namens — bei Bedarf ändern.',
     volatility: 'Volatilität',
@@ -863,8 +837,6 @@ export const de = {
     enabled: 'Link aktiv',
     add: 'Link hinzufügen',
     reset: 'Auf Vorgaben zurücksetzen',
-    etf: 'ETF',
-    stock: 'Aktie',
     noneConfigured: 'Keine Links konfiguriert — im Drilldown erscheinen dann keine externen Links.',
     resetTitle: 'Links zurücksetzen?',
     resetText: 'Alle Links werden durch die Vorgaben ersetzt. Eigene Links gehen verloren.',
@@ -1339,8 +1311,6 @@ export const de = {
       'Zeitraum der kleinen Linie neben dem Kurs. Ein Monat, eine Woche oder ein Tag — bei „ein Tag" steht dort die Veränderung vom letzten Handelstag auf heute.',
     dataStatus:
       'Vollständig heißt: Für jede Position sind Kurs und nötige Währungsumrechnung verfügbar. Fehlende Kurse oder Devisenkurse machen die Bewertung unvollständig. Betroffene Positionen bleiben sichtbar und werden aus den Summen ausgeschlossen; veraltete verwendbare Kurse sind gewarnt. Ob eine Position unter oder über ihrem Ziel liegt, steht nicht hier, sondern in der Status-Spalte jeder Zeile.',
-    moneymarket:
-      'Geldmarktnahe Papiere schwanken kaum und zählen deshalb zusammen mit Cash zur verfügbaren Liquidität. Laufzeit-Anleihen tun das nicht.',
   },
 
   backupErrors: {

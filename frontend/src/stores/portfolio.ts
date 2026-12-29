@@ -8,11 +8,7 @@
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { consola } from 'consola'
-import {
-  createAllowlistRepository,
-  createPortfolioRepository,
-  createSettingsRepository,
-} from '@/data/repository'
+import { createPortfolioRepository, createSettingsRepository } from '@/data/repository'
 import { cashPosition, demoPortfolio, emptyPortfolio } from '@/db/seed'
 import { baseCurrencyOf, isCurrency } from '@/domain/fx'
 import { upgradeAssetGroups } from '@/domain/assetGroup'
@@ -32,7 +28,6 @@ export interface PortfolioSummary {
 
 export const usePortfolioStore = defineStore('portfolio', () => {
   const repository = createPortfolioRepository()
-  const allowlistRepository = createAllowlistRepository()
 
   const portfolio = ref<Portfolio | null>(null)
   const loaded = ref<boolean>(false)
@@ -253,10 +248,9 @@ export const usePortfolioStore = defineStore('portfolio', () => {
       return null
     }
 
+    // Freigabeliste und Tageswerte löscht die Konto-API mit; ein eigener
+    // Aufruf dafür träfe auf „nicht gefunden“ und bräche hier ab (T-226).
     await repository.remove(id)
-    // Die Whitelist gehört zum Depot — ohne dieses Aufräumen bliebe sie für
-    // immer liegen, sichtbar nie wieder.
-    await allowlistRepository.removeForPortfolio(id)
     await refreshList()
 
     // Wer das aktive Depot löscht, landet beim nächsten in der Liste.
@@ -279,10 +273,7 @@ export const usePortfolioStore = defineStore('portfolio', () => {
     const demo = demoPortfolio()
 
     await repository.save(demo)
-    if (current) {
-      await repository.remove(current.id)
-      await allowlistRepository.removeForPortfolio(current.id)
-    }
+    if (current) await repository.remove(current.id)
 
     portfolio.value = demo
     await refreshList()
@@ -429,7 +420,6 @@ export const usePortfolioStore = defineStore('portfolio', () => {
     loaded,
     load,
     refreshFromServer,
-    refreshList,
     createPortfolio,
     setBaseCurrency,
     setAmountSetting,

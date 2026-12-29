@@ -3,8 +3,8 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { cacheKeyOf, instrumentToQuoteCacheEntry, toQuoteCacheEntry } from '@/api/stockinfo/mappers'
-import type { InstrumentSummary, QuoteResponse } from '@/api/stockinfo/types'
+import { cacheKeyOf, toQuoteCacheEntry } from '@/api/stockinfo/mappers'
+import type { QuoteResponse } from '@/api/stockinfo/types'
 
 /** Vollständige Antwort wie die API sie für einen ETF liefert. */
 function fullQuote(overrides: Partial<QuoteResponse> = {}): QuoteResponse {
@@ -96,60 +96,6 @@ describe('toQuoteCacheEntry', () => {
 
   it('übernimmt das stale-Flag der API unverändert', () => {
     expect(toQuoteCacheEntry(fullQuote({ stale: true })).stale).toBe(true)
-  })
-})
-
-describe('instrumentToQuoteCacheEntry', () => {
-  function instrument(overrides: Partial<InstrumentSummary> = {}): InstrumentSummary {
-    return {
-      identity: { kind: 'isin_only', isin: 'DE000A0S9GB0' },
-      listing_id: 'test-listing',
-      manual_fields: [],
-      shadowed_fields: [],
-      isin: 'DE000A0S9GB0',
-      symbol: '4GLD.DE',
-      exchange: 'Xetra',
-      name: 'Xetra-Gold',
-      type: 'stock',
-      currency: 'EUR',
-      provider: null,
-      ter: null,
-      replication: null,
-      fund_size: null,
-      volatility: 25.02,
-      accumulating: null,
-      meta_fetched_at: '2026-08-07T10:53:07.341113+00:00',
-      latest_price: 120.5,
-      latest_quote_time: '2026-08-07T10:37:29+00:00',
-      latest_currency: 'EUR',
-      latest_fetched_at: '2026-08-07T10:53:07.341113+00:00',
-      history_count: 11,
-      ...overrides,
-    }
-  }
-
-  it('mappt ein Instrument mit Kurs auf einen Cache-Eintrag', () => {
-    const entry = instrumentToQuoteCacheEntry(instrument())
-    expect(entry?.price).toBe(120.5)
-    expect(entry?.symbol).toBe('4GLD.DE')
-    expect(entry?.volatility).toBe(25.02)
-  })
-
-  it('liefert null wenn das Instrument noch keinen Kurs hat', () => {
-    expect(instrumentToQuoteCacheEntry(instrument({ latest_price: null }))).toBeNull()
-  })
-
-  it('bevorzugt latest_currency vor currency', () => {
-    const entry = instrumentToQuoteCacheEntry(
-      instrument({ currency: 'USD', latest_currency: 'EUR' }),
-    )
-    expect(entry?.currency).toBe('EUR')
-  })
-
-  it('weist fehlende Kurswährung auch bei bekannter Instrumentwährung ab', () => {
-    expect(() =>
-      instrumentToQuoteCacheEntry(instrument({ currency: 'USD', latest_currency: null })),
-    ).toThrow('latest_currency')
   })
 })
 

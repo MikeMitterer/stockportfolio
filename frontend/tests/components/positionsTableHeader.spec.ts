@@ -104,7 +104,6 @@ function table() {
     props: {
       rows: GROUPS.map(row),
       groups: GROUPS.map(group),
-      total: 3000,
       targetsExceeded: false,
       links: [],
     },

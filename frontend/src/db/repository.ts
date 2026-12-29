@@ -151,23 +151,6 @@ export class AllowlistRepository {
     await db.put('instrumentAllowlist', entry)
   }
 
-  /**
-   * Entfernt die Whitelist eines Depots — beim Löschen des Depots.
-   *
-   * Ohne das blieben die Einträge für immer liegen; sichtbar wären sie nie
-   * wieder, weil es das Depot nicht mehr gibt.
-   */
-  async removeForPortfolio(portfolioId: string): Promise<void> {
-    const db = await getDb()
-    const tx = db.transaction('instrumentAllowlist', 'readwrite')
-    const index = tx.store.index('byPortfolio')
-
-    for (const key of await index.getAllKeys(portfolioId)) {
-      await tx.store.delete(key)
-    }
-    await tx.done
-  }
-
   /** Anzahl der Einträge eines Depots — um „noch nie befüllt" zu erkennen. */
   async count(portfolioId: string): Promise<number> {
     const db = await getDb()
@@ -219,12 +202,5 @@ export class ValueSnapshotRepository {
       await tx.store.put({ ...entry, portfolioId, key })
     }
     await tx.done
-  }
-
-  /** Verwirft alle Tageswerte eines Depots — für „Depot gelöscht". */
-  async clearPortfolio(portfolioId: string): Promise<void> {
-    const db = await getDb()
-    const keys = await db.getAllKeysFromIndex('valueSnapshots', 'byPortfolio', portfolioId)
-    await Promise.all(keys.map((key) => db.delete('valueSnapshots', key)))
   }
 }

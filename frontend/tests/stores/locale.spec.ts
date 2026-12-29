@@ -14,7 +14,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { DEFAULT_LOCALE, readStoredLocale, useLocaleStore } from '@/stores/locale'
-import { eur, setFormatterLocale } from '@/domain/formatters'
+import { money, setFormatterLocale } from '@/domain/formatters'
 import { i18n } from '@/i18n'
 import { installFakeStorage } from '../fixtures/storage'
 
@@ -107,9 +107,9 @@ describe('useLocaleStore', () => {
     const store = useLocaleStore()
 
     store.setLocale('de')
-    const german = eur(1234)
+    const german = money(1234, 'EUR')
     store.setLocale('en')
-    const english = eur(1234)
+    const english = money(1234, 'EUR')
 
     expect(german).not.toBe(english)
     expect(german).toContain('.')

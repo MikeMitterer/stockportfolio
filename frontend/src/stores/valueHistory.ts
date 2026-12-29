@@ -144,12 +144,6 @@ export const useValueHistoryStore = defineStore('valueHistory', () => {
     return entries.filter((entry) => isCurrency(entry.currency)).map(toSnapshot)
   }
 
-  /** Verwirft die Tageswerte eines gelöschten Depots. */
-  async function forget(portfolioId: string): Promise<void> {
-    await repository.clearPortfolio(portfolioId)
-    snapshots.value = []
-  }
-
   return {
     snapshots,
     snapshotLine,
@@ -162,7 +156,6 @@ export const useValueHistoryStore = defineStore('valueHistory', () => {
     importDays,
     computeBacktest,
     exportAll,
-    forget,
   }
 })
 

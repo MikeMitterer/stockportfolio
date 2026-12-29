@@ -27,11 +27,6 @@ export class ApiError extends Error {
   get isNetworkError(): boolean {
     return this.status === 0
   }
-
-  /** True wenn die Ressource nicht existiert (z.B. unbekannte ISIN). */
-  get isNotFound(): boolean {
-    return this.status === 404
-  }
 }
 
 /**

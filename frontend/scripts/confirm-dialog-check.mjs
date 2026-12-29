@@ -175,6 +175,16 @@ try {
   await depots.first().waitFor({ timeout: 10000 })
   check('Zweites Depot · Escape bricht ab', restoreRequests === requestsBefore && (await depots.count()) === 2, 'das Backup wurde eingespielt')
 
+  // Eigene Freigabeliste: Das Löschen scheiterte daran, obwohl das Depot weg war (T-226).
+  await page.goto(`${origin}/#/instruments`)
+  await page.locator('.instruments .n-switch').first().click({ timeout: 20000 })
+  await page.waitForTimeout(500)
+  await page.goto(`${origin}/#/settings?tab=data`)
+  await depots.nth(1).waitFor({ timeout: 10000 })
+  const failedDeletes = []
+  page.on('response', (response) => {
+    if (response.request().method() === 'DELETE' && !response.ok()) failedDeletes.push(new URL(response.url()).pathname)
+  })
   const depotDialog = { title: 'Depot „Wegwerfdepot“ löschen?', action: 'Löschen', danger: true }
   await depot.getByRole('button', { name: 'Löschen' }).click()
   await checkDialog('Depot', depotDialog)
@@ -183,7 +193,9 @@ try {
   await depot.getByRole('button', { name: 'Löschen' }).click()
   await checkDialog('Depot erneut', depotDialog)
   await confirm()
+  await page.waitForLoadState('networkidle')
   check('Depot · gelöscht', (await depots.count()) === 1, 'das Depot steht noch da')
+  check('Depot · ohne Fehler', failedDeletes.length === 0, `abgewiesen: ${failedDeletes.length}`)
 
   // 5 · Links: einzeln ohne Rückfrage, Zurücksetzen mit.
   await openSettings('links')

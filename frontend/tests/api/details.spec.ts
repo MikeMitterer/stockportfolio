@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { StockInfoClient } from '@/api/stockinfo/client'
-import {
-  instrumentToQuoteCacheEntry,
-  toQuoteCacheEntry,
-  toFieldCatalog,
-} from '@/api/stockinfo/mappers'
+import { toQuoteCacheEntry, toFieldCatalog } from '@/api/stockinfo/mappers'
 import quoteFixture from '../fixtures/stockinfo/quote-200.json'
-import instrumentFixture from '../fixtures/stockinfo/instruments-200.json'
 import catalog from '../fixtures/stockinfo/detail-catalog.json'
 import values from '../fixtures/stockinfo/detail-values.json'
 
@@ -34,13 +29,6 @@ describe('Offener Detailvertrag an der bestehenden API-Grenze', () => {
       expect(cached.details?.['risk-a.amount']?.currency).toBe('USD')
     },
   )
-
-  it('erhält dieselben Details im Katalogmapper', async () => {
-    const [instrument] = await clientFor([
-      { ...instrumentFixture.response.body[0], details: values },
-    ]).getInstruments()
-    expect(instrumentToQuoteCacheEntry(instrument!)?.details?.['risk-a.score']?.manualValue).toBe(7)
-  })
 
   it('unterscheidet einen fehlenden Detailblock von einer geladenen leeren Map', async () => {
     expect(

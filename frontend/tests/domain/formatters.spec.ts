@@ -6,9 +6,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   counted,
-  eur,
-  eurCent,
-  eurSigned,
   integer,
   money,
   number,
@@ -16,50 +13,10 @@ import {
   percent,
   percentInt,
   percentSigned,
-  pluralize,
 } from '@/domain/formatters'
 
 // Non-breaking-space (U+00A0) — Intl fügt ihn vor „€" ein.
 // String-Vergleiche machen wir daher meist über includes/regex.
-
-describe('eur', () => {
-  it('rendert ganze Beträge ohne Nachkommastellen', () => {
-    expect(eur(1234)).toMatch(/^1\.234\s€$/)
-  })
-
-  it('rundet Bruchbeträge', () => {
-    expect(eur(1234.56)).toMatch(/^1\.235\s€$/)
-  })
-
-  it('rendert 0 als „0 €"', () => {
-    expect(eur(0)).toMatch(/^0\s€$/)
-  })
-
-  it('rendert negative Beträge mit Minus', () => {
-    expect(eur(-1234)).toMatch(/^-1\.234\s€$/)
-  })
-})
-
-describe('eurCent', () => {
-  it('rendert immer zwei Nachkommastellen', () => {
-    expect(eurCent(162.4)).toMatch(/^162,40\s€$/)
-    expect(eurCent(0)).toMatch(/^0,00\s€$/)
-  })
-})
-
-describe('eurSigned', () => {
-  it('setzt „+" vor positive Werte', () => {
-    expect(eurSigned(1000)).toMatch(/^\+1\.000\s€$/)
-  })
-
-  it('setzt „−" (Unicode-Minus) vor negative Werte', () => {
-    expect(eurSigned(-1000)).toMatch(/^−1\.000\s€$/)
-  })
-
-  it('setzt „+" auch vor 0', () => {
-    expect(eurSigned(0)).toMatch(/^\+0\s€$/)
-  })
-})
 
 describe('percent', () => {
   it('rendert mit einer Nachkommastelle und Suffix', () => {
@@ -139,7 +96,7 @@ describe('money', () => {
   })
 })
 
-describe('counted / pluralize', () => {
+describe('counted', () => {
   it('setzt Zahl und Form zusammen', () => {
     expect(counted(1, 'Position')).toBe('1 Position')
     expect(counted(3, 'Position')).toBe('3 Positionen')
@@ -157,12 +114,6 @@ describe('counted / pluralize', () => {
 
   it('trennt bei großen Zahlen wie sonst auch', () => {
     expect(counted(1234, 'Position')).toBe('1.234 Positionen')
-  })
-
-  it('liefert mit pluralize nur die Form', () => {
-    // Für Sätze, in denen die Zahl an anderer Stelle steht.
-    expect(pluralize(1, 'zählt', 'zählen')).toBe('zählt')
-    expect(pluralize(2, 'zählt', 'zählen')).toBe('zählen')
   })
 })
 

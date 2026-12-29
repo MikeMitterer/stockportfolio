@@ -17,13 +17,6 @@
 
 import type { AssetGroup } from '@/types/portfolio'
 
-export interface AssetColor {
-  /** Vollton für Balkenfüllungen. */
-  base: string
-  /** Gedämpfte Variante für Flächen hinter Text. */
-  soft: string
-}
-
 /** Farbton je Assetklasse — als CSS-Variablen gesetzt, siehe `style.css`. */
 export const ASSET_COLOR_VAR: Record<AssetGroup, string> = {
   stocks: 'rgb(var(--asset-stocks))',

@@ -255,17 +255,4 @@ describe('AllowlistRepository — je Depot', () => {
     expect(await repository.count('depot-a')).toBe(2)
     expect(await repository.count('depot-b')).toBe(1)
   })
-
-  it('räumt die Whitelist eines gelöschten Depots weg', async () => {
-    // Ohne das bliebe sie für immer liegen — sichtbar nie wieder, weil es
-    // das Depot nicht mehr gibt.
-    const repository = new AllowlistRepository()
-    await repository.setEnabled('depot-a', 'ISIN1', false)
-    await repository.setEnabled('depot-b', 'ISIN2', false)
-
-    await repository.removeForPortfolio('depot-a')
-
-    expect(await repository.count('depot-a')).toBe(0)
-    expect(await repository.count('depot-b')).toBe(1)
-  })
 })

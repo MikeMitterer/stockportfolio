@@ -384,7 +384,6 @@ onMounted(async () => {
             ref="positionsTable"
             :rows="result.rows"
             :groups="result.groups"
-            :total="result.total"
             :targets-exceeded="result.targetsExceeded"
             :links="settingsStore.settings.links"
             :refreshing-ids="quotesStore.refreshing"
