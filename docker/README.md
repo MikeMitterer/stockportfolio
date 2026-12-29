@@ -157,6 +157,11 @@ connection is up, the app relies on these notices and does not poll; while it
 is down, it checks the server every 30 seconds. After reconnecting, and when
 you return to the tab, it fetches the current data once. Concurrent edits
 still use revision conflicts.
+The app tells the browser to run scripts only from its own server and never to
+show it inside another page (`Content-Security-Policy`, `X-Frame-Options`).
+Embedding StockPortfolio in a dashboard as a frame therefore does not work; use
+a link instead. A reverse proxy should pass these headers on unchanged; scripts
+it injects into the page are blocked.
 If a reverse proxy fronts the container, pass the SSE stream without buffering
 and allow an idle timeout longer than its 15-second keep-alive interval.
 The container takes over `/data` on start and then runs the app without root
