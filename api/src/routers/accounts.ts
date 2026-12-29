@@ -96,9 +96,9 @@ export function registerAccountRoutes(
   })
 
   app.post('/api/admin/users/:id/reset-password', async (context) => {
-    requireAdmin(context, service, cookie)
+    const admin = requireAdmin(context, service, cookie)
     const request = await body(context)
-    await service.resetPassword(context.req.param('id'), readString(request.password))
+    await service.resetPassword(admin.id, context.req.param('id'), readString(request.password))
     return context.json({ ok: true })
   })
 

@@ -1,6 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import argon2 from 'argon2'
-import type { AccountRepository, SessionRecord, UserRecord } from '../persistence/repository.js'
+import type {
+  AccountRepository,
+  AttemptRecord,
+  SessionRecord,
+  UserRecord,
+} from '../persistence/repository.js'
 import { parseSessionIdleMs } from '../sessionIdle.js'
 
 /** Ab diesem Alter bekommt die nächste Nutzung ein neues Token; abgemeldet wird nur nach der Leerlauffrist (T-98). */
@@ -94,7 +99,13 @@ export class AccountService {
     return digest(`${kind}\0${username}\0${address}`)
   }
 
-  private checkLimit(key: string): void {
+  /**
+   * Weist gesperrte Schlüssel ab und zählt den Versuch, bevor das Passwort
+   * geprüft wird; ein Erfolg löscht ihn mit `clearFailures` wieder. Zählte erst
+   * das Ergebnis, kämen gleichzeitig gesendete Versuche alle an der Sperre
+   * vorbei, weil die Argon2id-Prüfung dazwischen wartet (T-227).
+   */
+  private beginAttempt(key: string): AttemptRecord {
     const attempt = this.repository.getAttempt(key)
     if (attempt?.blockedUntil && attempt.blockedUntil > this.now()) {
       throw new ServiceError(
@@ -103,17 +114,21 @@ export class AccountService {
         Math.ceil((attempt.blockedUntil - this.now()) / 1000),
       )
     }
+    return this.repository.recordAttempt(key, this.now())
   }
 
   /**
-   * Zählt einen Fehlversuch; ab der Sperre antwortet jeder Versuch mit 429.
+   * Weist einen gezählten Fehlversuch ab; ab der Sperre mit 429.
    *
+   * @param attempt Stand aus `beginAttempt`.
    * @param failure Antwort für einen Fehlversuch vor der Sperre. Der
    *   Kennwortwechsel meldet ein falsches bisheriges Kennwort nicht als 401,
    *   weil die Sitzung dabei gültig bleibt.
    */
-  private failAttempt(key: string, failure = new ServiceError(401, 'invalid_credentials')): never {
-    const attempt = this.repository.recordFailure(key, this.now())
+  private rejectAttempt(
+    attempt: AttemptRecord,
+    failure = new ServiceError(401, 'invalid_credentials'),
+  ): never {
     if (attempt.blockedUntil) {
       throw new ServiceError(
         429,
@@ -132,16 +147,16 @@ export class AccountService {
   ): Promise<PublicUser> {
     if (!this.setupRequired()) throw new ServiceError(409, 'setup_closed')
     const key = this.rateKey('setup', '', address)
-    this.checkLimit(key)
+    const attempt = this.beginAttempt(key)
     if (!this.setupCodeHash || !sameDigest(hashSetupCode(code), this.setupCodeHash))
-      this.failAttempt(key)
+      this.rejectAttempt(attempt)
+    this.repository.clearFailures(key)
     const normalized = normalizeUsername(username)
     validatePassword(password)
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
     const user = this.repository.createFirstAdmin(normalized, passwordHash, this.now())
     if (!user) throw new ServiceError(409, 'setup_closed')
     this.setupCodeHash = null
-    this.repository.clearFailures(key)
     return publicUser(user)
   }
 
@@ -152,11 +167,11 @@ export class AccountService {
   ): Promise<{ user: PublicUser; token: string }> {
     const normalized = username.trim().toLowerCase()
     const key = this.rateKey('login', normalized, address)
-    this.checkLimit(key)
+    const attempt = this.beginAttempt(key)
     const user = this.repository.findUserByName(normalized)
     const passwordHash = user?.active ? user.passwordHash : placeholderPasswordHash
     const passwordValid = await argon2.verify(passwordHash, password)
-    if (!user?.active || !passwordValid) this.failAttempt(key)
+    if (!user?.active || !passwordValid) this.rejectAttempt(attempt)
     this.repository.clearFailures(key)
     return { user: publicUser(user), token: this.issueSession(user.id) }
   }
@@ -299,9 +314,9 @@ export class AccountService {
     if (!user?.active) throw new ServiceError(404, 'user_not_found')
     if (user.role !== 'admin') throw new ServiceError(403, 'forbidden')
     const key = this.rateKey('password', user.id, address)
-    this.checkLimit(key)
+    const attempt = this.beginAttempt(key)
     if (!(await argon2.verify(user.passwordHash, currentPassword)))
-      this.failAttempt(key, new ServiceError(403, 'invalid_current_password'))
+      this.rejectAttempt(attempt, new ServiceError(403, 'invalid_current_password'))
     this.repository.clearFailures(key)
     return this.replaceOwnPassword(user.id, password)
   }
@@ -335,7 +350,13 @@ export class AccountService {
     }
   }
 
-  async resetPassword(userId: string, password: string): Promise<void> {
+  /**
+   * Setzt das Kennwort eines anderen Kontos zurück. Das eigene ändert ein Admin
+   * nur mit `changeOwnPassword`: Sonst reichte eine offene Sitzung, um es ohne
+   * das bisherige zu ersetzen (T-94, T-227).
+   */
+  async resetPassword(adminId: string, userId: string, password: string): Promise<void> {
+    if (adminId === userId) throw new ServiceError(403, 'forbidden')
     validatePassword(password)
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
     if (!this.repository.replacePassword(userId, passwordHash, true))
