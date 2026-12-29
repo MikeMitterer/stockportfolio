@@ -24,8 +24,8 @@ import { STRATEGIES, useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
 import { numberInput, percent, percentSigned } from '@/domain/formatters'
 import type { PositionResult, RebalancingResult } from '@/domain/rebalancing'
-import { INFLATION_RANGE, numberRanges } from '@/domain/withdrawalPlan'
-import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
+import { INFLATION_RANGE, numberRanges, type PlanYear } from '@/domain/withdrawalPlan'
+import type { WithdrawalRules, WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 const props = defineProps<{
   withdrawal: WithdrawalSettings
@@ -39,6 +39,16 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ (event: 'change', changes: Partial<WithdrawalSettings>): void }>()
+
+/** Unter dem Plan: die Prognose (T-222). Sie kennt Renditebasis und Simulation, der Plan nicht. */
+defineSlots<{
+  forecast?: (state: {
+    years: PlanYear[]
+    rules: WithdrawalRules
+    strategies: WithdrawalStrategyKey[]
+    foreign: boolean
+  }) => unknown
+}>()
 
 const { t } = useI18n()
 
@@ -145,6 +155,13 @@ const sourceNotes = {
 } as const
 
 /**
+ * Nennt die Kachel „Depotwert“ den heutigen? Ohne Plan ist er es selbst, mit
+ * Plan steht er bei der Herkunft; der eines anderen Depots sagt über den Plan
+ * nichts.
+ */
+const showsToday = computed(() => !plan.value || (!!current.value?.source && !foreign.value))
+
+/**
  * Veränderung zum Vorjahr und, wenn nicht eingetippt, die Herkunft: Er weicht
  * sonst ohne Erklärung vom Dashboard ab.
  */
@@ -154,8 +171,7 @@ const valueHint = computed(() => {
   const parts: string[] = []
   if (before && now)
     parts.push(t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) }))
-  // Der heutige Wert eines anderen Depots sagt über den Plan nichts.
-  if (current.value?.source && !foreign.value)
+  if (current.value?.source && showsToday.value)
     parts.push(t(sourceNotes[current.value.source], { today: todayText.value }))
   return parts.join(' · ') || undefined
 })
@@ -272,6 +288,7 @@ function changeStartYear(value: number | null): void {
             :label="t('withdrawal.valueBefore')"
             :value="amountText(current.value)"
             :hint="valueHint"
+            :explanation="showsToday ? t('withdrawal.roundedValue') : undefined"
           />
         </div>
         <p v-if="missingNote" class="plan__note plan__missing">{{ missingNote }}</p>
@@ -347,7 +364,7 @@ function changeStartYear(value: number | null): void {
               :value="start?.value ?? null"
               :min="1"
               :step="1000"
-              :precision="0"
+              v-bind="numberInput(0, { grouped: true })"
               :update-value-on-input="false"
               :placeholder="t('withdrawal.valueUnknown')"
               @update:value="setYear(plan.startYear, { value: $event })"
@@ -390,7 +407,7 @@ function changeStartYear(value: number | null): void {
                     size="small"
                     :value="row.value === null ? null : Math.round(row.value)"
                     :min="0"
-                    :precision="0"
+                    v-bind="numberInput(0, { grouped: true })"
                     :show-button="false"
                     :update-value-on-input="false"
                     :placeholder="t('withdrawal.valueUnknown')"
@@ -474,7 +491,7 @@ function changeStartYear(value: number | null): void {
                     size="small"
                     :value="row.withdrawn"
                     :min="0"
-                    :precision="0"
+                    v-bind="numberInput(0, { grouped: true })"
                     :show-button="false"
                     :update-value-on-input="false"
                     :placeholder="t('withdrawal.withdrawnPlaceholder')"
@@ -501,6 +518,16 @@ function changeStartYear(value: number | null): void {
       </template>
     </NCard>
 
+    <div v-if="plan" class="plan__forecast">
+      <slot
+        name="forecast"
+        :years="years"
+        :rules="rules"
+        :strategies="strategies"
+        :foreign="foreign"
+      />
+    </div>
+
     <UxConfirmDialog
       v-model:show="removing"
       :title="t('withdrawal.planRemoveTitle')"
@@ -515,6 +542,7 @@ function changeStartYear(value: number | null): void {
 
 <style scoped lang="scss">
 @use '@/assets/settings-form' as *;
+@use '@/assets/year-table' as *;
 
 @include settings-form;
 
@@ -525,7 +553,7 @@ function changeStartYear(value: number | null): void {
   &--ruled {
     @include up(xl) {
       display: grid;
-      grid-template-rows: auto 1fr;
+      grid-template-rows: auto auto 1fr;
       grid-template-columns: minmax(0, 1fr) 21rem;
       align-items: start;
     }
@@ -533,7 +561,7 @@ function changeStartYear(value: number | null): void {
 
   &__own-rules {
     @include up(xl) {
-      grid-row: 1 / span 2;
+      grid-row: 1 / span 3;
       grid-column: 2;
     }
   }
@@ -589,22 +617,9 @@ function changeStartYear(value: number | null): void {
   }
 
   &__table {
-    width: 100%;
+    @include year-table;
+
     margin-top: var(--space-4);
-    border-collapse: collapse;
-    font-size: var(--font-sm);
-
-    th,
-    td {
-      padding: var(--space-2);
-      border-bottom: 1px solid token(--border-subtle);
-      text-align: left;
-      font-weight: 400;
-    }
-
-    thead th {
-      @include muted(null);
-    }
   }
 
   &__limit-tag {

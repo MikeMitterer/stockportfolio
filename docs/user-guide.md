@@ -119,7 +119,9 @@ neu an: Saldo in der Depotwährung und Zielanteil eingeben. Cash braucht
 keinen Kurs von StockInfo. Die Option erscheint nur, solange das Depot kein
 Verrechnungskonto hat.
 
-In Zahlenfeldern mit Nachkommastellen kannst du `7,5` oder `7.5` eingeben.
+In Zahlenfeldern mit Nachkommastellen kannst du `7,5` oder `7.5` eingeben. In
+Beträgen und Stückzahlen darf ein Tausenderpunkt stehen: `250.000` gilt dort als
+250000.
 
 ## Positionsdetails
 
@@ -291,6 +293,11 @@ zu einem Artikel, der sie erklärt. Er steht dann in beiden Bereichen bei der
 Strategie und öffnet einen neuen Reiter. Die Adresse muss vollständig sein und
 mit `https://` oder `http://` beginnen.
 
+**Gerundeter Depotwert:** Die Seite rechnet wie das Rebalancing mit dem
+aktuellen Depotwert, gerundet auf volle Tausender. Daran erinnert ein
+Fragezeichen am Basisbetrag, am Depotwert unter _Dieses Jahr_ und in der
+Prognose. Beträge, die du selbst einträgst, gelten unverändert.
+
 **Unvollständiger Depotwert:** Fehlt einer aktiven Position der Kurs oder der
 Wechselkurs, zählt sie nicht in den Depotwert, und die Entnahme fällt zu
 niedrig aus. Ein Hinweis über dem Ergebnis nennt dann in beiden Bereichen die
@@ -338,6 +345,29 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
   Werte in die Simulation. Dort kannst du sie ändern, ohne dass sich der Plan
   ändert. Sonst berühren sich Plan und Simulation nicht.
 
+Unter dem Plan zeigt die **Prognose**, wie es nach dem laufenden Jahr bis zur
+Lebenserwartung weitergeht, als schlechter, mittlerer und guter Verlauf:
+
+- **Zeitraum:** Sie endet mit dem Kalenderjahr, in dem du die Lebenserwartung
+  erreichst. Ist das schon das laufende, steht statt der Prognose ein Hinweis.
+- **Aussage:** Oben steht, wie viele Durchläufe bis zur Lebenserwartung
+  reichen und welche Entnahme in fünf Jahren zu erwarten ist.
+- **Diagramme und Tabelle:** Die Punkte sind die Depotwerte und Entnahmen
+  deines Plans, danach folgt die Spanne. Die Tabelle zeigt zuerst fünf
+  künftige Jahre, der Knopf darunter alle. Diese Werte sind berechnet und
+  lassen sich nicht ändern.
+- **Woraus gerechnet wird:** Die Schwankungen stammen aus derselben
+  Renditebasis wie in der _Simulation_, die Regeln aus dem Plan. Bei einer
+  kurzen Kurshistorie steht derselbe Vorbehalt da. Ein in der Simulation
+  gewähltes Endalter gilt hier nicht.
+- **Ausgangspunkt:** Es gilt der heutige Depotwert. Ist für das laufende Jahr
+  keine Entnahme eingetragen, zieht die Prognose den möglichen Betrag noch ab.
+  Hast du schon entnommen, trage es ein, sonst zählt die Entnahme doppelt.
+  Daran misst Dynamic Spending dann auch das nächste Jahr.
+
+Fehlen Lebensdaten, Renditebasis, ein Depotwert oder Kurse, steht statt der
+Prognose da, was fehlt. Gehört der Plan zu einem anderen Depot, wähle dieses.
+
 Der Plan gehört zu deinem Konto und ist im Backup enthalten. Es gibt einen
 Plan je Konto, und er gehört fest zu dem Depot, mit dem du ihn begonnen hast.
 Ist ein anderes gewählt, sagt die Seite das und ergänzt keine Januarwerte;
@@ -373,9 +403,10 @@ Datenbasis mit ihren Hinweisen steht immer da.
 - **Verlangte Sicherheit:** So viel Prozent der Durchläufe sollen das Ziel
   erreichen, voreingestellt 90 %. Daraus berechnet die Seite die mögliche
   Entnahmequote.
-- **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
-  eigenen Betrag eintragen; dann erscheint neben der Beschriftung ein Pfeil,
-  _Depotwert übernehmen_, der den Vorschlag wiederherstellt.
+- **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert, auf volle
+  Tausender gerundet. Du kannst einen eigenen Betrag eintragen; dann erscheint
+  neben der Beschriftung ein Pfeil, _Depotwert übernehmen_, der den Vorschlag
+  wiederherstellt.
 - **Rechnen bis Alter:** Vorgeschlagen ist die Lebenserwartung. Ein anderes
   Alter gilt nur hier; die Lebensdaten in den Einstellungen bleiben gleich.
 - **Renditebasis:** ein Wertpapier aus deinen Assets, Papiere im Depot stehen

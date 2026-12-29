@@ -182,6 +182,19 @@ interface PathOutcome {
  */
 const CENT_TOLERANCE = 0.005
 
+/** Womit ein Pfad beginnt. */
+export interface PathStart {
+  /** Depotwert zu Beginn des ersten Jahres, vor der Entnahme. */
+  value: number
+  /** Betrag, an dem x % der x%-Strategie hängen. */
+  base: number
+  /** Entnahme im Jahr davor; `null`, wenn die Entnahme erst beginnt. */
+  previous: number | null
+}
+
+/** Die Entnahme beginnt mit dem ersten Jahr des Pfads. */
+const freshStart = (base: number): PathStart => ({ value: base, base, previous: null })
+
 /**
  * Geht einen Renditepfad Jahr für Jahr durch.
  *
@@ -191,15 +204,15 @@ const CENT_TOLERANCE = 0.005
  * @param visit Bekommt jedes Jahr; `false` bricht ab.
  * @returns Endwert, oder `null` nach einem Abbruch.
  */
-function walkPath(
+export function walkPath(
   path: number[],
   strategy: WithdrawalStrategy,
-  base: number,
+  { value: startValue, base, previous: startPrevious }: PathStart,
   inflation: number,
   visit: (step: SpendingStep, paid: number, short: boolean, value: number) => boolean,
 ): number | null {
-  let value = base
-  let previous: number | null = null
+  let value = startValue
+  let previous = startPrevious
   for (let year = 0; year < path.length; year += 1) {
     const step = strategy({ year, value, previous, base, inflation })
     const planned = Math.max(0, step.amount)
@@ -225,7 +238,7 @@ function runPath(
     steps: [],
     covered: true,
   }
-  walkPath(path, strategy, base, inflation, (step, paid, short, value) => {
+  walkPath(path, strategy, freshStart(base), inflation, (step, paid, short, value) => {
     if (short) outcome.covered = false
     outcome.steps.push(step)
     outcome.limits.push(short ? 'value' : step.limit)
@@ -360,11 +373,17 @@ export function highestRate(
       const candidate = candidates[index]!
       const { path, remaining } = candidate
       let year = 0
-      const end = walkPath(path, strategy, base, inflation, (_step, _paid, short, value) => {
-        const reachable = value * remaining[year]! * (1 + 1e-9)
-        year += 1
-        return !short && reachable >= required
-      })
+      const end = walkPath(
+        path,
+        strategy,
+        freshStart(base),
+        inflation,
+        (_step, _paid, short, value) => {
+          const reachable = value * remaining[year]! * (1 + 1e-9)
+          year += 1
+          return !short && reachable >= required
+        },
+      )
       if (end !== null && end >= required) continue
       candidates[index] = candidates[misses]!
       candidates[misses] = candidate
@@ -476,22 +495,4 @@ export function tracePath(
     origin: steps[year]!.origin,
     limit: limits[year]!,
   }))
-}
-
-/**
- * Vollendete Lebensjahre an einem Tag.
- *
- * @param birthDate ISO-Datum `YYYY-MM-DD`.
- * @param today     Stichtag.
- * @returns `null` bei ungültigem Datum oder einem Geburtstag in der Zukunft.
- */
-export function ageOn(birthDate: string, today: Date): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate)
-  if (!match) return null
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
-  let age = today.getFullYear() - year
-  const beforeBirthday =
-    today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)
-  if (beforeBirthday) age -= 1
-  return age >= 0 ? age : null
 }

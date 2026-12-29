@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219, T-220, T-225).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -13,7 +13,8 @@
 //      noch da.
 //   4. Der Basisbetrag schlägt den Depotwert vor; ein überschriebener Betrag
 //      gilt (erste Entnahme 4 % davon), das Symbol „Depotwert übernehmen“ stellt den
-//      Vorschlag wieder her.
+//      Vorschlag wieder her. Ein Fragezeichen erklärt dort und unter „Dieses
+//      Jahr“, dass der aktuelle Depotwert auf Tausender gerundet ist.
 //   5. Ohne Renditebasis bittet die Seite um eine Wahl; mit der Langreihe
 //      erscheinen Kennzahlen, Datenbasis und beide Banddiagramme, ohne Warnung
 //      zu kurzer Geschichte. Der eine fehlende Monat der Langreihe wird
@@ -58,7 +59,10 @@
 //      „Simulation“ kennzeichnet die bevorzugte. Ein Info-Link je
 //      Strategie wird nur als Webadresse angenommen, steht nach dem
 //      Neuladen in beiden Bereichen und verschwindet mit der Adresse.
-//      Zuletzt wird der Plan gelöscht.
+//      Die Prognose darunter nennt jedes Jahr bis zur Lebenserwartung, zeichnet
+//      bekannte Jahre und Spanne und misst Dynamic Spending an der
+//      eingetragenen Entnahme dieses Jahres; bei einem anderen Depot steht
+//      statt ihrer ein Hinweis (T-222). Zuletzt wird der Plan gelöscht.
 //  10. Ein Papier mit 60 Tagen Geschichte wird als zu kurz abgewiesen; die
 //      Warnung steht auch als Toast da. Dann führt StockInfo zwei Indizes
 //      (untergeschoben, der Teststack hat keine): Die Seite rechnet mit dem
@@ -374,6 +378,16 @@ try {
       fail(baseLabel, 'kein Vorschlag aus dem Depotwert')
     const suggested = await base.locator('input').inputValue()
     if (!suggested || suggested === '0') fail(baseLabel, `Vorschlag „${suggested}“`)
+    // Das Fragezeichen erklärt die Rundung (T-220).
+    if (Number(suggested.replace(/\D/g, '')) % 1000) fail(baseLabel, `${suggested} nicht gerundet`)
+    await base.locator('.ux-hint__trigger').hover()
+    await page
+      .getByText('auf volle Tausender gerundet')
+      .last()
+      .waitFor({ timeout: 5000 })
+      .catch(() => fail(baseLabel, 'Fragezeichen erklärt die Rundung nicht'))
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-rounded-base.png') })
+    await page.mouse.move(0, 0)
 
     // Ohne Basis bittet die Seite um eine Wahl.
     // Erst der geladene Katalog sagt, ob stattdessen ein Index gilt.
@@ -412,7 +426,8 @@ try {
     if (passed(basisLabel)) console.log(`OK  ${basisLabel}: ${line}`)
 
     // Überschreiben gilt für die Rechnung, „Depotwert übernehmen“ stellt zurück.
-    await fillNumber(base.locator('input'), '500000')
+    // Mit Tausenderpunkt getippt (T-225).
+    await fillNumber(base.locator('input'), '500.000')
     if (!(await base.innerText()).includes('Selbst festgelegt'))
       fail(baseLabel, 'Überschreiben wird nicht genannt')
     await fillNumber(page.locator('.strategy__rate input'), '4')
@@ -1208,6 +1223,7 @@ try {
 
   // 9 · Betrag des laufenden Jahres und Entnahmeplan.
   const planLabel = 'Dieses Jahr'
+  const forecastLabel = 'Prognose'
   try {
     const year = new Date().getFullYear()
     const plan = page.locator('.plan__history')
@@ -1233,6 +1249,16 @@ try {
     await openCurrent()
     if (!(await plan.innerText()).includes('Noch kein Plan'))
       fail(planLabel, 'Hinweis ohne Plan fehlt')
+    const rounded = page.locator('.plan__value .ux-hint__trigger')
+    await rounded.hover()
+    await page
+      .getByText('auf volle Tausender gerundet')
+      .last()
+      .waitFor({ timeout: 5000 })
+      .catch(() => fail(planLabel, 'Fragezeichen erklärt die Rundung nicht'))
+    if (imageDir)
+      await page.screenshot({ path: resolve(imageDir, 'withdrawal-rounded-current.png') })
+    await page.mouse.move(0, 0)
     if ((await amount('fixed')) !== (await amount('dynamic')))
       fail(planLabel, 'ohne Plan sind die ersten Beträge verschieden')
     await plan.getByRole('button', { name: 'Plan mit heutigem Depotwert beginnen' }).click()
@@ -1324,6 +1350,8 @@ try {
       await page
         .locator('.withdrawal')
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan-other.png') })
+    if (!(await page.locator('.forecast__missing').innerText()).includes('zu dem der Plan gehört'))
+      fail(forecastLabel, 'anderes Depot: Hinweis statt Prognose fehlt')
     await page.goto(`${origin}/#/settings?tab=data`)
     await page.getByRole('button', { name: 'Wechseln' }).click()
     await page.waitForLoadState('networkidle')
@@ -1332,8 +1360,9 @@ try {
     await page.locator('.depots__row').nth(1).waitFor({ state: 'detached', timeout: 20000 })
     await openCurrent()
 
-    await fillNumber(cell(year, 'value'), '400000')
+    await fillNumber(cell(year, 'value'), '400.000')
     await expectAmounts('Einbruch', '20.400', '19.890')
+    if (await rounded.count()) fail(planLabel, 'eingetippter Depotwert gilt als gerundet')
     if (!(await page.locator('.plan__limit').innerText()).includes('Untergrenze'))
       fail(planLabel, 'greifende Untergrenze wird nicht genannt')
     await fillNumber(cell(year, 'value'), '700000')
@@ -1345,8 +1374,64 @@ try {
     if (!(await page.locator('.plan__limit').innerText()).includes('nur noch'))
       fail(planLabel, 'Deckelung durch den Depotwert wird nicht genannt')
     await fillNumber(cell(year, 'value'), '700000')
-    await fillNumber(cell(year - 1, 'withdrawn'), '10000')
+    await fillNumber(cell(year - 1, 'withdrawn'), '10.000')
     await expectAmounts('tatsächliche Entnahme', '20.400', '10.710')
+
+    // Prognose (T-222): jedes Jahr bis zur Lebenserwartung, in Diagrammen und Tabelle.
+    const forecast = page.locator('.forecast')
+    const forecastRows = forecast.locator('.forecast__row')
+    await forecastRows.first().waitFor({ timeout: 20000 })
+    if ((await forecastRows.count()) !== 5) fail(forecastLabel, 'nicht zuerst fünf Jahre')
+    await forecast.getByRole('button', { name: /^Alle Jahre bis/ }).click()
+    // Das Jahr des Geburtstags, gleich ob er heuer schon war.
+    const lastYear = Number(birthDate.split('.')[2]) + Number(lifeExpectancy)
+    const rowYears = (await forecast.locator('.forecast__row th').allInnerTexts()).map(Number)
+    if (rowYears[0] !== year + 1 || rowYears.at(-1) !== lastYear)
+      fail(forecastLabel, `Jahre ${rowYears[0]} bis ${rowYears.at(-1)} statt bis ${lastYear}`)
+    if (rowYears.length !== lastYear - year) fail(forecastLabel, `${rowYears.length} Jahre`)
+    if (await forecast.locator('input').count()) fail(forecastLabel, 'Prognose ist bearbeitbar')
+    const toNumber = (text) => Number(text.replace(/[^\d]/g, ''))
+    // Nach einem vollen Börsenjahr; am Ende ist dieses kleine Depot aufgebraucht.
+    const secondValue = forecastRows.nth(1).locator('.forecast__value').first()
+    const [low, high] = (await secondValue.locator('.forecast__range').innerText())
+      .split(' bis ')
+      .map(toNumber)
+    const median = toNumber(await secondValue.locator('.forecast__median').innerText())
+    if (!(low < median && median < high))
+      fail(forecastLabel, `Spanne ${year + 2}: ${low} / ${median} / ${high}`)
+    // Zwei bekannte Jahre je Strategie, danach das Band.
+    for (const name of ['value', 'withdrawal']) {
+      const chart = forecast.locator(`.forecast__chart--${name}`)
+      if ((await chart.locator('.band-chart__known').count()) !== 4)
+        fail(forecastLabel, `Diagramm ${name}: bekannte Jahre fehlen`)
+      if ((await chart.locator('.band-chart__area').count()) !== 2)
+        fail(forecastLabel, `Diagramm ${name}: Spanne fehlt`)
+    }
+    if (!(await forecast.locator('.withdrawal__basis-line').innerText()).includes('Kurshistorie'))
+      fail(forecastLabel, 'Datenbasis fehlt')
+    if (imageDir) await forecast.screenshot({ path: resolve(imageDir, 'withdrawal-forecast.png') })
+
+    // Dynamic Spending misst sich an dem, was dieses Jahr wirklich entnommen wurde.
+    const nextWithdrawal = async () =>
+      toNumber(
+        await forecastRows
+          .first()
+          .locator('.forecast__withdrawal .forecast__median')
+          .last()
+          .innerText(),
+      )
+    const startText = forecast.locator('.forecast__start')
+    if (!(await startText.innerText()).includes('noch keine Entnahme'))
+      fail(forecastLabel, 'offene Entnahme wird nicht genannt')
+    await fillNumber(cell(year, 'withdrawn'), '1000')
+    await startText.getByText('ist eingetragen').waitFor({ timeout: 5000 })
+    // 1.000 samt 2 % Inflation und 5 % Obergrenze.
+    if ((await nextWithdrawal()) !== 1071)
+      fail(forecastLabel, `Entnahme ${year + 1} nach 1.000: ${await nextWithdrawal()} statt 1071`)
+    await fillNumber(cell(year, 'withdrawn'), '')
+    await startText.getByText('noch keine Entnahme').waitFor({ timeout: 5000 })
+    if (passed(forecastLabel))
+      console.log(`OK  ${forecastLabel}: bis ${lastYear}, Depotwert ${year + 2} ${low} bis ${high}`)
     if (imageDir)
       await page
         .locator('.withdrawal')
@@ -1381,7 +1466,7 @@ try {
         .locator('.withdrawal')
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan-early.png') })
     // 4 % von 250.000, viermal 2 % Inflation.
-    await fillNumber(startAmount, '250000')
+    await fillNumber(startAmount, '250.000')
     const early = await amount('fixed')
     if (!early.includes('10.824')) fail(planLabel, `früher Beginn: x% „${early}“ statt 10.824`)
     await fillNumber(startYear, String(year - 1))
@@ -1914,7 +1999,7 @@ try {
         .screenshot({ path: resolve(imageDir, 'withdrawal-mobile.png') })
     await openCurrent()
     await page.getByRole('button', { name: 'Plan mit heutigem Depotwert beginnen' }).click()
-    await page.locator('.plan__row').first().waitFor({ timeout: 10000 })
+    await page.locator('.forecast__row').first().waitFor({ timeout: 20000 })
     const planOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
@@ -1928,13 +2013,13 @@ try {
       await page
         .locator('.withdrawal')
         .screenshot({ path: resolve(imageDir, 'withdrawal-plan-mobile.png') })
-    await removePlan()
 
     const english = await openWindow('en', true)
     await signIn(english.page, credentials, 'admin', credentialsPath)
     await english.page.setViewportSize(mobileViewport)
     for (const [query, heading, ready] of [
       ['', 'Possible withdrawal', '.plan__history'],
+      ['', 'Show all years until', '.forecast__chart--withdrawal'],
       ['?view=simulate', 'A single course', '.withdrawal__course'],
       ['?view=simulate', 'Simulation', '.withdrawal__floor-reason'],
     ]) {
@@ -2029,6 +2114,7 @@ try {
           .getByRole('button', { name: 'Close' })
           .tap()
     }
+    await removePlan()
     await english.context.close()
     if (passed(mobileLabel))
       console.log(`OK  ${mobileLabel}: kein waagrechtes Scrollen, Klappköpfe mit dem Finger`)

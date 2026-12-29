@@ -10,7 +10,7 @@ import type { StrategyCourse, StrategyOutcome } from '@/composables/useWithdrawa
 import type { WithdrawalStrategyKey } from '@/types/portfolio'
 
 /** Der Ton gehört zur Strategie, nicht zur Reihenfolge — einzeln wie im Vergleich. */
-const STRATEGY_TONES: Record<WithdrawalStrategyKey, BandTone> = {
+export const STRATEGY_TONES: Record<WithdrawalStrategyKey, BandTone> = {
   fixed: 'primary',
   dynamic: 'secondary',
 }
@@ -34,21 +34,26 @@ export function useWithdrawalCharts(
   const valueSeries = computed<BandSeries[]>(() =>
     simulation.outcomes.value.map(({ strategy, outcome }) => ({
       ...describe(strategy),
-      points: outcome.years.map((year) => ({ age: year.age, band: year.value })),
+      points: outcome.years.map((year) => ({ at: year.age, band: year.value })),
     })),
   )
 
   /** Wert, der beim Depoterhalt übrig bleiben soll; `null` beim Depotverzehr. */
   const preserveTarget = computed(() => {
     const points = simulation.preserveLine.value
-    return points && { label: t('withdrawal.legendPreserve'), points }
+    return (
+      points && {
+        label: t('withdrawal.legendPreserve'),
+        points: points.map(({ age, value }) => ({ at: age, value })),
+      }
+    )
   })
 
   const withdrawalSeries = computed<BandSeries[]>(() =>
     simulation.outcomes.value.map(({ strategy, outcome }) => ({
       ...describe(strategy),
       points: outcome.years.flatMap((year) =>
-        year.withdrawal ? [{ age: year.age, band: year.withdrawal }] : [],
+        year.withdrawal ? [{ at: year.age, band: year.withdrawal }] : [],
       ),
     })),
   )

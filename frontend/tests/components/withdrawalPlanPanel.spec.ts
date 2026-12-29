@@ -9,7 +9,7 @@
  * der Depotwert da.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { deleteDB } from 'idb'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
@@ -34,6 +34,9 @@ const year = new Date().getFullYear()
 const recorded = vi.hoisted(() => ({ points: [] as { date: string; close: number }[] }))
 
 vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ resolve: () => ({ href: '#/method' }) }),
+}))
 vi.mock('@/stores/valueHistory', () => ({
   useValueHistoryStore: () => ({
     ensure: async () => undefined,
@@ -187,6 +190,7 @@ describe('Depotwert vor der Entnahme', () => {
     const card = (await render(locale, [], histories)).get('.plan__value')
     expect(card.text()).toContain('440000')
     expect(card.text()).toContain(expected)
+    expect(card.find('.ux-hint__trigger').exists()).toBe(true)
   })
 
   it.each<[AppLocale, string, string]>([
@@ -229,6 +233,24 @@ describe('Depotwert vor der Entnahme', () => {
     expect(saved).toEqual([])
   })
 
+  it.each(['250.000', '250000', '250.000,00'])(
+    'liest %s in jedem Betragsfeld des Plans als 250000 (T-225)',
+    async (typed) => {
+      const panel = await render('de', [], { AAA: histories.AAA! })
+      const isCurrent = (row: DOMWrapper<Element>) => row.text().startsWith(String(year))
+      const cells = panel.findAll('.plan__row').find(isCurrent)!
+      const type = async (input: Pick<DOMWrapper<Element>, 'setValue' | 'trigger'>) => {
+        await input.setValue(typed)
+        await input.trigger('blur')
+      }
+      await type(cells.get('.plan__cell-value input'))
+      await type(cells.get('.plan__cell-withdrawn input'))
+      await type(panel.get('.plan__start-amount input'))
+      expect(savedYear(year)).toMatchObject({ value: 250_000, withdrawn: 250_000 })
+      expect(savedYear(startYear)).toMatchObject({ value: 250_000 })
+    },
+  )
+
   it('schreibt mit einer Entnahme keinen Depotwert fest', async () => {
     const panel = await render('de', [], { AAA: histories.AAA! })
     const input = panel.get('.plan__cell-withdrawn input')
@@ -265,6 +287,7 @@ describe('Depotwert vor der Entnahme', () => {
     const card = (await render('de', kept, histories, 'gone')).get('.plan__value')
     expect(card.text()).toContain('400000')
     expect(card.text()).not.toContain('700000')
+    expect(card.find('.ux-hint__trigger').exists()).toBe(false)
   })
 
   it('schreibt bei fremdem Depot mit einer Entnahme keinen Depotwert fest', async () => {

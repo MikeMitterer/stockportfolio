@@ -5,6 +5,10 @@
  * Meldung. Der Fehler wirft nichts und fällt im Test mit Punkt nicht auf.
  * Zulässig ist deshalb nur `v-bind="numberInput(…)"` oder ein Feld für ganze
  * Zahlen mit `:precision="0"`.
+ *
+ * Ein Betrag in ganzen Zahlen muss zusätzlich den Tausenderpunkt verstehen,
+ * sonst wird `250.000` still zu 250 (T-225). Woran der Scan einen Betrag
+ * erkennt: Er hat keine Obergrenze (`:max`); Jahre, Minuten und Alter haben eine.
  */
 import { readFileSync } from 'node:fs'
 import { relative } from 'node:path'
@@ -45,6 +49,11 @@ function numberFields(source: string): { line: number; bindings: string[] }[] {
 const readsComma = (bindings: string[]) =>
   bindings.some((binding) => /^=numberInput\(/.test(binding) || binding === 'precision=0')
 
+/** Ganze Zahl ohne Obergrenze, also ein Betrag, der `250.000` als 250 läse. */
+const misreadsThousands = (bindings: string[]) =>
+  bindings.some((binding) => /^(precision=0$|=numberInput\(\s*0\s*[,)])/.test(binding)) &&
+  !bindings.some((binding) => /^max=|^=numberInput\(.*grouped: true/s.test(binding))
+
 describe('Zahlenfelder', () => {
   const fields = filesUnder(SRC, ['.vue']).flatMap((filePath) =>
     numberFields(readFileSync(filePath, 'utf8')).map((field) => ({
@@ -58,6 +67,16 @@ describe('Zahlenfelder', () => {
       .filter(({ bindings }) => !readsComma(bindings))
       .map(({ place }) => place)
     expect(findings, `Zahlenfeld ohne numberInput() in:\n${findings.join('\n')}`).toEqual([])
+  })
+
+  it('für Beträge verstehen den Tausenderpunkt', () => {
+    const findings = fields
+      .filter(({ bindings }) => misreadsThousands(bindings))
+      .map(({ place }) => place)
+    expect(
+      findings,
+      `Betragsfeld ohne numberInput(0, { grouped: true }) in:\n${findings.join('\n')}`,
+    ).toEqual([])
   })
 
   // Gegenprobe: Fände der Scan keine Felder, wäre er stillschweigend nutzlos.

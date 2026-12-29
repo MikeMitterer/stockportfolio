@@ -157,6 +157,19 @@ describe('Unvollständiger Depotwert', () => {
     expect(page.find('.withdrawal__partial').exists()).toBe(false)
   })
 
+  it.each(['250.000', '250000', '250.000,00'])(
+    'liest den Basisbetrag %s als 250000 (T-225)',
+    async (typed) => {
+      const input = (await open('none', 'simulate')).get('.withdrawal__base input')
+      await input.setValue(typed)
+      await input.trigger('blur')
+      // Gespeichert wird leicht verzögert.
+      const store = useSettingsStore()
+      await vi.waitFor(() => expect(store.settings.withdrawal.baseAmount).not.toBeNull())
+      expect(store.settings.withdrawal.baseAmount).toBe(250_000)
+    },
+  )
+
   it('hält den Teilbetrag nicht als Startbetrag eines Plans fest', async () => {
     const page = await open('rate')
     const create = page.findAll('button').find((button) => button.text().includes('Plan'))!

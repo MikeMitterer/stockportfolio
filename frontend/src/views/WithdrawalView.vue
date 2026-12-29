@@ -12,7 +12,8 @@
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { NAlert, NButton, NCard, NIcon, NInputNumber, NTab, NTabs } from 'naive-ui'
+import { NButton, NCard, NIcon, NInputNumber, NTab, NTabs } from 'naive-ui'
+import InfoHint from '@/components/InfoHint.vue'
 import SidePanel from '@/components/SidePanel.vue'
 import SliderField from '@/components/SliderField.vue'
 import WithdrawalBandChart from '@/components/WithdrawalBandChart.vue'
@@ -20,8 +21,10 @@ import CollapsibleSection from '@/components/CollapsibleSection.vue'
 import WithdrawalBasisField from '@/components/WithdrawalBasisField.vue'
 import WithdrawalBasisNotes from '@/components/WithdrawalBasisNotes.vue'
 import WithdrawalCourse from '@/components/WithdrawalCourse.vue'
+import WithdrawalForecast from '@/components/WithdrawalForecast.vue'
 import WithdrawalGoalField from '@/components/WithdrawalGoalField.vue'
 import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
+import WithdrawalLifeNotice from '@/components/WithdrawalLifeNotice.vue'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
 import WithdrawalPossibleRate from '@/components/WithdrawalPossibleRate.vue'
 import WithdrawalSpread from '@/components/WithdrawalSpread.vue'
@@ -35,6 +38,7 @@ import { useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalCharts } from '@/composables/useWithdrawalCharts'
 import { useWithdrawalSettings } from '@/composables/useWithdrawalSettings'
 import { useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
+import { numberInput } from '@/domain/formatters'
 import { SOLID_HISTORY_YEARS } from '@/domain/montecarlo'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -105,15 +109,8 @@ function setBaseAmount(value: number | null): void {
   adjust({ baseAmount: value })
 }
 
-function openLifeSettings(): void {
-  void router.push({ path: '/settings', query: { tab: 'life' } })
-}
-
-/** Was im Ergebnisbereich statt der Diagramme steht — oder `null`. */
-const resultNote = computed<string | null>(() => {
-  if (lifeIssue.value) return t('withdrawal.needsLife')
-  if (partialBase.value && missingLoading.value) return t('withdrawal.valueLoading')
-  if (simulation.baseAmount.value <= 0) return t('withdrawal.needsBase')
+/** Warum aus der Renditebasis noch nicht gerechnet werden kann — oder `null`. */
+const basisNote = computed<string | null>(() => {
   if (simulation.basisPending.value) return t('withdrawal.loading')
   if (!basis.value) return t('withdrawal.basisMissing')
   const { name } = basis.value
@@ -124,6 +121,30 @@ const resultNote = computed<string | null>(() => {
   if (!history.value) return t('withdrawal.historyTooShort', { name })
   return null
 })
+
+/** Was im Ergebnisbereich statt der Diagramme steht — oder `null`. */
+const resultNote = computed<string | null>(() => {
+  if (lifeIssue.value) return t('withdrawal.needsLife')
+  if (partialBase.value && missingLoading.value) return t('withdrawal.valueLoading')
+  if (simulation.baseAmount.value <= 0) return t('withdrawal.needsBase')
+  return basisNote.value
+})
+
+/** Woraus gerechnet wird; dieselben Angaben unter Ergebnis und Prognose. */
+const basisNotes = computed(() =>
+  basis.value && history.value
+    ? {
+        basis: basis.value,
+        history: history.value,
+        dividendPercent: simulation.dividendPercent.value,
+        outdatedSince: simulation.outdatedSince.value,
+        ownCurrency: withdrawal.value.convertBasis ? null : simulation.foreignCurrency.value,
+        conversion: simulation.conversion.value,
+        unconverted: simulation.unconverted.value,
+        baseCurrency: baseCurrency.value,
+      }
+    : null,
+)
 
 // Zusätzlich als Toast: Aus einer kurzen Geschichte sehen die Bänder verlässlicher
 // aus, als sie sind (T-189).
@@ -172,7 +193,24 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
       :currency="baseCurrency"
       :format-money="formatMoney"
       @change="adjust"
-    />
+    >
+      <template #forecast="planState">
+        <WithdrawalForecast
+          v-bind="planState"
+          :total="total"
+          :incomplete="missing.length > 0"
+          :value-loading="missingLoading"
+          :annual-returns="basisNote ? null : (history?.annualReturns ?? null)"
+          :basis-note="basisNote"
+          :currency="baseCurrency"
+          :format-money="formatMoney"
+        >
+          <template #basis>
+            <WithdrawalBasisNotes v-if="basisNotes" v-bind="basisNotes" />
+          </template>
+        </WithdrawalForecast>
+      </template>
+    </WithdrawalPlanPanel>
 
     <template v-else>
       <p class="withdrawal__intro">{{ t('withdrawal.intro') }}</p>
@@ -187,25 +225,7 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
         </NButton>
       </div>
 
-      <NAlert v-if="lifeIssue" type="warning" :bordered="false">
-        <template v-if="lifeIssue.kind === 'missing'">
-          {{ t('withdrawal.lifeMissing') }}
-          <ul class="withdrawal__missing">
-            <li v-if="lifeIssue.birthDate">{{ t('withdrawal.missingBirthDate') }}</li>
-            <li v-if="lifeIssue.lifeExpectancy">{{ t('withdrawal.missingLifeExpectancy') }}</li>
-          </ul>
-        </template>
-        <template v-else>
-          {{
-            t('withdrawal.lifeReached', { age: lifeIssue.age, expectancy: lifeIssue.expectancy })
-          }}
-        </template>
-        <div class="withdrawal__life-action">
-          <NButton size="small" secondary @click="openLifeSettings">
-            {{ t('withdrawal.openSettings') }}
-          </NButton>
-        </div>
-      </NAlert>
+      <WithdrawalLifeNotice v-if="lifeIssue" :issue="lifeIssue" />
 
       <WithdrawalValueNotice
         v-if="partialBase && !missingLoading"
@@ -248,17 +268,7 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
         </NCard>
 
         <!-- Außerhalb der Karten: Warnungen bleiben auch eingeklappt sichtbar (T-203). -->
-        <WithdrawalBasisNotes
-          v-if="basis && history"
-          :basis="basis"
-          :history="history"
-          :dividend-percent="simulation.dividendPercent.value"
-          :outdated-since="simulation.outdatedSince.value"
-          :own-currency="withdrawal.convertBasis ? null : simulation.foreignCurrency.value"
-          :conversion="simulation.conversion.value"
-          :unconverted="simulation.unconverted.value"
-          :base-currency="baseCurrency"
-        />
+        <WithdrawalBasisNotes v-if="basisNotes" v-bind="basisNotes" />
 
         <NCard v-if="courseSeries.length > 0" :bordered="false" class="settings__card">
           <CollapsibleSection name="withdrawal.course" :title="t('withdrawal.courseHeading')">
@@ -338,6 +348,7 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
             <div class="settings__field withdrawal__base">
               <div class="withdrawal__base-head">
                 <span class="settings__label">{{ t('withdrawal.baseAmount') }}</span>
+                <InfoHint :text="t('withdrawal.roundedValue')" />
                 <NButton
                   v-if="simulation.baseOverridden.value"
                   size="small"
@@ -369,7 +380,7 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
                 :value="simulation.baseAmount.value"
                 :min="0"
                 :step="1000"
-                :precision="0"
+                v-bind="numberInput(0, { grouped: true })"
                 :aria-label="t('withdrawal.baseAmount')"
                 @update:value="setBaseAmount"
               >
@@ -451,15 +462,6 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
     line-height: 1.625;
 
     @include muted(var(--font-sm));
-  }
-
-  &__missing {
-    margin: var(--space-1) 0 0;
-    padding-left: var(--space-6);
-  }
-
-  &__life-action {
-    margin-top: var(--space-2);
   }
 
   /* Feste Höhe des kleinen Knopfs: Das Feld springt nicht, wenn er erscheint. */

@@ -6,7 +6,12 @@
  * heute, für beide Strategien. Reine Funktionen, kein DOM.
  */
 
-import type { PlanValueSource, WithdrawalPlan, WithdrawalPlanEntry } from '@/types/portfolio'
+import type {
+  PlanValueSource,
+  WithdrawalPlan,
+  WithdrawalPlanEntry,
+  WithdrawalStrategyKey,
+} from '@/types/portfolio'
 import {
   dynamicSpendingStep,
   fixedPercentStrategy,
@@ -34,6 +39,8 @@ export interface PlanYear {
   limit: AmountLimit | null
   /** Tatsächlich entnommen; `null`, wenn nichts eingetragen ist. */
   withdrawn: number | null
+  /** Betrag, an dem sich das Folgejahr misst; `null`, wenn er offen ist. */
+  carried: Record<WithdrawalStrategyKey, number | null>
 }
 
 /**
@@ -90,6 +97,10 @@ export function planYears(plan: WithdrawalPlan, currentYear: number): PlanYear[]
         ? null
         : dynamicSpendingStep(rules, value, dynamicPrevious, inflation)
     const available = value ?? Infinity
+    const planned: number | null =
+      step?.amount ?? (dynamicPrevious === null ? null : dynamicPrevious * (1 + inflation))
+    fixedPrevious = fixed
+    dynamicPrevious = withdrawn || planned
     rows.push({
       year,
       value,
@@ -99,11 +110,8 @@ export function planYears(plan: WithdrawalPlan, currentYear: number): PlanYear[]
       dynamic: step && Math.min(step.amount, available),
       limit: step && (step.amount > available ? 'value' : step.limit),
       withdrawn,
+      carried: { fixed: fixedPrevious, dynamic: dynamicPrevious },
     })
-    fixedPrevious = fixed
-    const carried: number | null =
-      step?.amount ?? (dynamicPrevious === null ? null : dynamicPrevious * (1 + inflation))
-    dynamicPrevious = withdrawn || carried
   }
   return rows
 }
