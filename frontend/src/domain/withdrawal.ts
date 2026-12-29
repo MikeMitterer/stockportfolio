@@ -31,9 +31,39 @@ export interface WithdrawalContext {
 /** Welche Grenze von Dynamic Spending den Betrag bestimmt hat. */
 export type SpendingLimit = 'ceiling' | 'floor'
 
+/** Bereich, in dem die Entnahme eines Jahres bei Dynamic Spending liegen darf. */
+export interface SpendingRange {
+  /** Betrag des Vorjahres, an die Inflation angepasst. */
+  previous: number
+  floor: number
+  ceiling: number
+  floorPercent: number
+  ceilingPercent: number
+}
+
+/** Woraus ein geplanter Betrag entsteht, zum Erklären (T-214). */
+export type SpendingOrigin =
+  | {
+      kind: 'fixed'
+      ratePercent: number
+      /** x % des Basisbetrags. */
+      rateAmount: number
+      /** Zuwachs durch die Inflation seit Beginn; `null` ohne Anpassung. */
+      surcharge: number | null
+    }
+  | {
+      kind: 'dynamic'
+      ratePercent: number
+      /** Quote vom aktuellen Depotwert, vor den Grenzen. */
+      rateAmount: number
+      /** Erlaubter Bereich; `null` im ersten Jahr. */
+      range: SpendingRange | null
+    }
+
 /** Geplanter Betrag eines Jahres. */
 export interface SpendingStep {
   amount: number
+  origin: SpendingOrigin
   /** `null`, wenn keine Grenze den Betrag bestimmt hat. */
   limit: SpendingLimit | null
 }
@@ -60,8 +90,11 @@ export function fixedPercentStrategy(
   inflationAdjusted: boolean,
 ): WithdrawalStrategy {
   return ({ previous, base, inflation }) => {
-    if (previous === null) return { amount: (base * ratePercent) / 100, limit: null }
-    return { amount: inflationAdjusted ? previous * (1 + inflation) : previous, limit: null }
+    const rateAmount = (base * ratePercent) / 100
+    const growth = inflationAdjusted ? 1 + inflation : 1
+    const amount = previous === null ? rateAmount : previous * growth
+    const surcharge = inflationAdjusted ? amount - rateAmount : null
+    return { amount, limit: null, origin: { kind: 'fixed', ratePercent, rateAmount, surcharge } }
   }
 }
 
@@ -83,13 +116,17 @@ export function dynamicSpendingStep(
   inflation: number,
 ): SpendingStep {
   const target = (value * rules.dynamicRatePercent) / 100
-  if (previous === null) return { amount: target, limit: null }
+  const { dynamicRatePercent: ratePercent, floorPercent, ceilingPercent } = rules
+  const quota = { kind: 'dynamic', ratePercent, rateAmount: target } as const
+  if (previous === null) return { amount: target, limit: null, origin: { ...quota, range: null } }
   const adjusted = previous * (1 + inflation)
-  const ceiling = adjusted * (1 + rules.ceilingPercent / 100)
-  const floor = adjusted * (1 - rules.floorPercent / 100)
-  if (target > ceiling) return { amount: ceiling, limit: 'ceiling' }
-  if (target < floor) return { amount: floor, limit: 'floor' }
-  return { amount: target, limit: null }
+  const ceiling = adjusted * (1 + ceilingPercent / 100)
+  const floor = adjusted * (1 - floorPercent / 100)
+  const range = { previous: adjusted, floor, ceiling, floorPercent, ceilingPercent }
+  const origin = { ...quota, range }
+  if (target > ceiling) return { amount: ceiling, limit: 'ceiling', origin }
+  if (target < floor) return { amount: floor, limit: 'floor', origin }
+  return { amount: target, limit: null, origin }
 }
 
 /**
@@ -122,6 +159,8 @@ interface PathOutcome {
   withdrawals: number[]
   /** Je Jahr, was den Betrag bestimmt hat. */
   limits: (AmountLimit | null)[]
+  /** Je Jahr der Plan, bevor ein zu kleines Depot ihn kürzt. */
+  steps: SpendingStep[]
   /** Wurde jeder geplante Betrag voll ausgezahlt? */
   covered: boolean
 }
@@ -141,6 +180,7 @@ function runPath(
   const values = [base]
   const withdrawals: number[] = []
   const limits: (AmountLimit | null)[] = []
+  const steps: SpendingStep[] = []
   let value = base
   let previous: number | null = null
   let covered = true
@@ -152,13 +192,14 @@ function runPath(
     // als knapp gescheitert erscheinen.
     const short = planned - paid > 0.005
     if (short) covered = false
+    steps.push(step)
     limits.push(short ? 'value' : step.limit)
     withdrawals.push(paid)
     value = Math.max(0, (value - paid) * (1 + annualReturn))
     values.push(value)
     previous = planned
   })
-  return { values, withdrawals, limits, covered }
+  return { values, withdrawals, limits, steps, covered }
 }
 
 /** Ein Jahr der Auswertung. */
@@ -259,6 +300,9 @@ export interface TracedYear {
   /** Depotwert zu Jahresbeginn, vor der Entnahme. */
   value: number
   withdrawal: number
+  /** Geplanter Betrag; höher als die Entnahme, wenn das Depot nicht reicht. */
+  planned: number
+  origin: SpendingOrigin
   /** Was die Entnahme bestimmt hat; `null`, wenn nichts griff. */
   limit: AmountLimit | null
 }
@@ -276,12 +320,14 @@ export function tracePath(
   inflation: number,
   startAge: number,
 ): TracedYear[] {
-  const { values, withdrawals, limits } = runPath(path, strategy, base, inflation)
+  const { values, withdrawals, limits, steps } = runPath(path, strategy, base, inflation)
   return path.map((annualReturn, year) => ({
     age: startAge + year,
     annualReturn,
     value: values[year]!,
     withdrawal: withdrawals[year]!,
+    planned: steps[year]!.amount,
+    origin: steps[year]!.origin,
     limit: limits[year]!,
   }))
 }

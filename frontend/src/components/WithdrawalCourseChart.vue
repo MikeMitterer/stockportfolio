@@ -19,6 +19,8 @@ import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BandTone } from '@/components/WithdrawalBandChart.vue'
 import WithdrawalCourseLegend from '@/components/WithdrawalCourseLegend.vue'
+import WithdrawalCourseTip from '@/components/WithdrawalCourseTip.vue'
+import { useCourseDetails } from '@/composables/useCourseDetails'
 import { useElementWidth } from '@/composables/useElementWidth'
 import {
   alignedTicks,
@@ -28,16 +30,14 @@ import {
   niceTicks,
   tickIndices,
 } from '@/domain/chart'
-import { integer, money, percent, percentInt, percentSigned } from '@/domain/formatters'
-import { withdrawalShare, type TracedYear } from '@/domain/withdrawal'
+import { integer, money, percentInt } from '@/domain/formatters'
+import type { TracedYear } from '@/domain/withdrawal'
 
 /** Verlauf einer Strategie. */
 export interface CourseSeries {
   key: string
   label: string
   tone: BandTone
-  /** Angestrebter Anteil am Depotwert in Prozent; `null`, wenn die Strategie keinen kennt. */
-  targetPercent: number | null
   years: TracedYear[]
 }
 
@@ -56,6 +56,9 @@ const LABEL_GAP = 10
 const CAPTION_GAP = 10
 /** Darunter gilt das Diagramm als schmal, etwa am Telefon. */
 const NARROW_WIDTH = 520
+const TIP_WIDTH = 384
+/** Abstand des Tooltips vom Zeiger. */
+const TIP_GAP = 12
 
 const container = useTemplateRef<HTMLElement>('container')
 const width = useElementWidth(container)
@@ -144,11 +147,6 @@ const shownLimits = computed(() =>
     marks.value.some((mark) => mark.limit === limit),
   ),
 )
-const limitTags = {
-  ceiling: 'withdrawal.tagCeiling',
-  floor: 'withdrawal.tagFloor',
-  value: 'withdrawal.tagValue',
-} as const
 
 const timeTicks = computed(() => tickIndices(years.value.length, narrow.value ? 4 : 6))
 const formatMoney = (value: number) => money(value, props.currency)
@@ -178,51 +176,22 @@ function select(index: number): void {
 }
 const step = (by: number) => select((selected.value ?? 0) + by)
 
-/** Anteil am Depotwert, bei Dynamic Spending mit dem Ziel daneben. */
-function shareText(year: TracedYear, target: number | null): string {
-  const share = withdrawalShare(year)
-  if (share === null) return t('withdrawal.tipDepleted')
-  const params = { share: percent(share), value: formatMoney(year.value) }
-  return target === null
-    ? t('withdrawal.tipShare', params)
-    : t('withdrawal.tipShareTarget', { ...params, target: percent(target) })
-}
+const { details, spoken } = useCourseDetails(
+  () => props.series,
+  () => props.currency,
+  () => Math.min(selected.value ?? 0, years.value.length - 1),
+)
 
-/** Angaben zu einem Jahr, für Tooltip und Screenreader dieselben. */
-const details = computed(() => {
-  const index = Math.min(selected.value ?? 0, years.value.length - 1)
-  const market = years.value[index]
-  if (!market) return null
-  return {
-    age: market.age,
-    heading: t('withdrawal.tipAge', { age: market.age }),
-    market: t('withdrawal.tipReturn', { value: percentSigned(market.annualReturn * 100) }),
-    strategies: props.series.map(({ label, targetPercent, years: traced }) => {
-      const year = traced[index]!
-      const tag = year.limit && year.value > 0 ? ` · ${t(limitTags[year.limit])}` : ''
-      return {
-        label,
-        amount: `${label}: ${formatMoney(year.withdrawal)}${tag}`,
-        share: shareText(year, targetPercent),
-      }
-    }),
-  }
-})
-const spokenDetails = computed(() => {
-  if (!details.value) return ''
-  const { heading, market, strategies } = details.value
-  return [heading, market, ...strategies.flatMap(({ amount, share }) => [amount, share])].join('. ')
-})
-
+/** Schmaler hätte der Tooltip neben dem Zeiger keinen Platz; er steht dann darunter. */
+const tipBelow = computed(() => width.value < 2 * (TIP_WIDTH + TIP_GAP))
 const tooltipStyle = computed(() => {
-  if (selected.value === null) return {}
-  // Schmal hätte das Tooltip neben dem Zeiger keinen Platz.
-  if (narrow.value) return { left: '8px', top: '8px' }
+  if (selected.value === null || tipBelow.value) return {}
   const left = x(selected.value)
   const flip = left > width.value / 2
   return {
-    left: `${flip ? left - 12 : left + 12}px`,
+    left: `${flip ? left - TIP_GAP : left + TIP_GAP}px`,
     top: '8px',
+    width: `${TIP_WIDTH}px`,
     transform: flip ? 'translateX(-100%)' : '',
   }
 })
@@ -240,7 +209,7 @@ const tooltipStyle = computed(() => {
       :aria-valuemin="years[0]?.age"
       :aria-valuemax="years[years.length - 1]?.age"
       :aria-valuenow="details?.age"
-      :aria-valuetext="spokenDetails"
+      :aria-valuetext="spoken"
       @keydown.right.prevent="step(1)"
       @keydown.up.prevent="step(1)"
       @keydown.left.prevent="step(-1)"
@@ -385,19 +354,13 @@ const tooltipStyle = computed(() => {
         />
       </svg>
 
-      <div
+      <WithdrawalCourseTip
         v-if="selected !== null && details"
-        class="course-chart__tip"
+        :class="['course-chart__tip', { 'course-chart__tip--below': tipBelow }]"
         :style="tooltipStyle"
+        :details="details"
         aria-hidden="true"
-      >
-        <div>{{ details.heading }}</div>
-        <div class="tabular-nums">{{ details.market }}</div>
-        <div v-for="entry in details.strategies" :key="entry.label" class="tabular-nums">
-          <div>{{ entry.amount }}</div>
-          <div class="course-chart__share">{{ entry.share }}</div>
-        </div>
-      </div>
+      />
     </div>
 
     <WithdrawalCourseLegend :series="series" :limits="shownLimits" />
@@ -483,11 +446,11 @@ const tooltipStyle = computed(() => {
   }
 
   &__tip {
-    font-size: 0.6875rem;
-  }
+    white-space: normal;
 
-  &__share {
-    color: token(--text-secondary);
+    &--below {
+      position: static;
+    }
   }
 }
 </style>
