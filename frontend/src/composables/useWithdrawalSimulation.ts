@@ -17,15 +17,15 @@
  */
 import { computed, ref, watch, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
+import { usePossibleRates } from '@/composables/usePossibleRates'
 import { useWithdrawalBasis } from '@/composables/useWithdrawalBasis'
 import { returnSpread, sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
 import {
   ageOn,
-  dynamicSpendingStrategy,
   evaluateStrategy,
-  fixedPercentStrategy,
   rankPaths,
   sameValueLater,
+  strategyFrom,
   tracePath,
   type TracedYear,
   type WithdrawalOutcome,
@@ -157,17 +157,12 @@ export function useWithdrawalSimulation(
   })
 
   /** Rechenregel je Strategie mit den Annahmen der Seite. */
-  const rules = computed<Record<WithdrawalStrategyKey, WithdrawalStrategy>>(() => {
-    const settings = withdrawal.value
-    return {
-      fixed: fixedPercentStrategy(settings.ratePercent, settings.inflationAdjusted),
-      dynamic: dynamicSpendingStrategy(
-        settings.dynamicRatePercent,
-        settings.ceilingPercent,
-        settings.floorPercent,
-      ),
-    }
-  })
+  const rules = computed<Record<WithdrawalStrategyKey, WithdrawalStrategy>>(() => ({
+    fixed: strategyFrom('fixed', withdrawal.value),
+    dynamic: strategyFrom('dynamic', withdrawal.value),
+  }))
+
+  const possibleRates = usePossibleRates(withdrawal, paths, baseAmount)
 
   const spread = computed(() => (history.value ? returnSpread(history.value.annualReturns) : null))
 
@@ -265,6 +260,7 @@ export function useWithdrawalSimulation(
     baseOverridden,
     outcomes,
     preserveLine,
+    possibleRates,
     spread,
     course,
     courses,

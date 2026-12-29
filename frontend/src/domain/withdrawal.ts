@@ -11,7 +11,7 @@
  * dazu; Simulation und Auswertung bleiben dieselben.
  */
 
-import type { WithdrawalRules } from '@/types/portfolio'
+import type { WithdrawalGoal, WithdrawalRules, WithdrawalStrategyKey } from '@/types/portfolio'
 import { band, type Band } from './montecarlo'
 
 /** Was eine Strategie zu Jahresbeginn weiß. */
@@ -152,6 +152,17 @@ export function dynamicSpendingStrategy(
   return ({ value, previous, inflation }) => dynamicSpendingStep(rules, value, previous, inflation)
 }
 
+/** Rechenregel einer Strategie mit den Annahmen der Seite, auf Wunsch mit anderer Quote. */
+export function strategyFrom(
+  key: WithdrawalStrategyKey,
+  rules: WithdrawalRules,
+  ratePercent = key === 'fixed' ? rules.ratePercent : rules.dynamicRatePercent,
+): WithdrawalStrategy {
+  return key === 'fixed'
+    ? fixedPercentStrategy(ratePercent, rules.inflationAdjusted)
+    : dynamicSpendingStrategy(ratePercent, rules.ceilingPercent, rules.floorPercent)
+}
+
 /** Verlauf eines Pfades: Depotwert zu Jahresbeginn und tatsächlich Entnommenes. */
 interface PathOutcome {
   /** Ein Wert mehr als Jahre: der letzte ist der Stand am Ende. */
@@ -166,40 +177,63 @@ interface PathOutcome {
 }
 
 /**
- * Rechnet eine Strategie über einen Renditepfad.
+ * Spielraum unter einem Cent: Fließkomma lässt sonst ein exakt aufgehendes
+ * Depot als knapp gescheitert erscheinen.
+ */
+const CENT_TOLERANCE = 0.005
+
+/**
+ * Geht einen Renditepfad Jahr für Jahr durch.
  *
  * Reicht das Depot nicht mehr für den geplanten Betrag, wird ausgezahlt, was
- * da ist; danach steht es auf null. Das gilt als „nicht gereicht“.
+ * da ist; danach steht es auf null. Das gilt als „nicht gereicht“ (`short`).
+ *
+ * @param visit Bekommt jedes Jahr; `false` bricht ab.
+ * @returns Endwert, oder `null` nach einem Abbruch.
  */
+function walkPath(
+  path: number[],
+  strategy: WithdrawalStrategy,
+  base: number,
+  inflation: number,
+  visit: (step: SpendingStep, paid: number, short: boolean, value: number) => boolean,
+): number | null {
+  let value = base
+  let previous: number | null = null
+  for (let year = 0; year < path.length; year += 1) {
+    const step = strategy({ year, value, previous, base, inflation })
+    const planned = Math.max(0, step.amount)
+    const paid = Math.min(planned, value)
+    value = Math.max(0, (value - paid) * (1 + path[year]!))
+    if (!visit(step, paid, planned - paid > CENT_TOLERANCE, value)) return null
+    previous = planned
+  }
+  return value
+}
+
+/** Rechnet eine Strategie über einen Renditepfad und behält jedes Jahr. */
 function runPath(
   path: number[],
   strategy: WithdrawalStrategy,
   base: number,
   inflation: number,
 ): PathOutcome {
-  const values = [base]
-  const withdrawals: number[] = []
-  const limits: (AmountLimit | null)[] = []
-  const steps: SpendingStep[] = []
-  let value = base
-  let previous: number | null = null
-  let covered = true
-  path.forEach((annualReturn, year) => {
-    const step = strategy({ year, value, previous, base, inflation })
-    const planned = Math.max(0, step.amount)
-    const paid = Math.min(planned, value)
-    // Ein Cent Spielraum: Fließkomma lässt sonst ein exakt aufgehendes Depot
-    // als knapp gescheitert erscheinen.
-    const short = planned - paid > 0.005
-    if (short) covered = false
-    steps.push(step)
-    limits.push(short ? 'value' : step.limit)
-    withdrawals.push(paid)
-    value = Math.max(0, (value - paid) * (1 + annualReturn))
-    values.push(value)
-    previous = planned
+  const outcome: PathOutcome = {
+    values: [base],
+    withdrawals: [],
+    limits: [],
+    steps: [],
+    covered: true,
+  }
+  walkPath(path, strategy, base, inflation, (step, paid, short, value) => {
+    if (short) outcome.covered = false
+    outcome.steps.push(step)
+    outcome.limits.push(short ? 'value' : step.limit)
+    outcome.withdrawals.push(paid)
+    outcome.values.push(value)
+    return true
   })
-  return { values, withdrawals, limits, steps, covered }
+  return outcome
 }
 
 /** Ein Jahr der Auswertung. */
@@ -242,6 +276,105 @@ function averageInTodaysMoney(withdrawals: number[], inflation: number): number 
   return total / withdrawals.length
 }
 
+/** Kleinster Endwert, mit dem ein Pfad das Ziel erreicht, sofern jeder Betrag gedeckt war. */
+function requiredEnd(goal: WithdrawalGoal, base: number, inflation: number, years: number): number {
+  return goal === 'preserve' ? sameValueLater(base, inflation, years) - CENT_TOLERANCE : 0
+}
+
+/**
+ * Was eine Entnahme zu Jahresbeginn, die jährlich um `growth` wächst, je Einheit
+ * der ersten Entnahme an Startkapital braucht (`cost`).
+ *
+ * Anders als die mittlere Rendite erfasst das die Reihenfolge: Ein Einbruch in
+ * den ersten Jahren wiegt schwerer als derselbe Einbruch am Ende.
+ *
+ * @returns Dazu `gain`, das Wachstum des Pfads über alle Jahre, und `perUnit`,
+ *          das Startkapital für eine gleichbleibende Einheit je Jahr.
+ */
+function payoutCost(path: number[], growth: number) {
+  let gain = 1
+  let cost = 0
+  let perUnit = 0
+  path.forEach((annualReturn, year) => {
+    cost += growth ** year / gain
+    perUnit += 1 / gain
+    gain *= 1 + annualReturn
+  })
+  return { cost, gain, perUnit }
+}
+
+/** Größte gesuchte Quote in Zehntelprozent, wie das Eingabefeld. */
+const MAX_RATE_TENTHS = 1000
+
+/**
+ * Höchste Entnahmequote auf 0,1 Prozentpunkte, mit der genug Pfade das Ziel
+ * erreichen (T-219); `null`, wenn es keine gibt.
+ *
+ * Geprüft wird jede Quote von oben nach unten. Halbieren reicht nicht: Bei
+ * Dynamic Spending können mit höherer Quote wieder mehr Pfade gelingen, weil
+ * eine hohe erste Entnahme die folgenden Grenzen verschiebt.
+ *
+ * Drei Abkürzungen ändern am Ergebnis nichts:
+ * - Die Suche beginnt dort, wo genug Pfade wenigstens die kleinste erlaubte
+ *   Folge von Entnahmen tragen: jedes Jahr so tief, wie die Regel es zulässt.
+ * - Ein Pfad endet, wenn das Ziel selbst ohne weitere Entnahme verfehlt würde.
+ * - Eine Quote scheidet aus, sobald zu viele Pfade gescheitert sind; die zuletzt
+ *   gescheiterten kommen zuerst an die Reihe.
+ *
+ * @param certaintyPercent Verlangter Anteil gelungener Pfade in Prozent.
+ */
+export function highestRate(
+  paths: number[][],
+  key: WithdrawalStrategyKey,
+  rules: WithdrawalRules,
+  goal: WithdrawalGoal,
+  certaintyPercent: number,
+  base: number,
+): number | null {
+  if (paths.length === 0) return null
+  const inflation = rules.inflationPercent / 100
+  const allowedMisses = Math.floor(paths.length * (1 - certaintyPercent / 100) + 1e-9)
+  const required = requiredEnd(goal, base, inflation, paths[0]!.length)
+  const leastGrowth =
+    key === 'fixed'
+      ? 1 + (rules.inflationAdjusted ? inflation : 0)
+      : (1 + inflation) * (1 - rules.floorPercent / 100)
+
+  const candidates = paths.map((path) => {
+    const { cost, gain, perUnit } = payoutCost(path, leastGrowth)
+    // Der Cent Spielraum je Jahr zählt mit, sonst fiele ein Grenzfall heraus.
+    const affordable = base + CENT_TOLERANCE * perUnit - required / gain
+    /** Wachstum ab dem Ende jedes Jahres bis zum Schluss. */
+    const remaining = path.map(() => 1)
+    for (let year = path.length - 2; year >= 0; year -= 1)
+      remaining[year] = remaining[year + 1]! * (1 + path[year + 1]!)
+    return { path, remaining, limit: (affordable / cost / base) * 100 }
+  })
+  const limits = candidates.map(({ limit }) => limit).sort((a, b) => a - b)
+  const start = Math.min(MAX_RATE_TENTHS, Math.ceil(limits[allowedMisses]! * 10))
+
+  for (let tenths = start; tenths > 0; tenths -= 1) {
+    const strategy = strategyFrom(key, rules, tenths / 10)
+    let misses = 0
+    for (let index = 0; index < candidates.length && misses <= allowedMisses; index += 1) {
+      const candidate = candidates[index]!
+      const { path, remaining } = candidate
+      let year = 0
+      const end = walkPath(path, strategy, base, inflation, (_step, _paid, short, value) => {
+        const reachable = value * remaining[year]! * (1 + 1e-9)
+        year += 1
+        return !short && reachable >= required
+      })
+      if (end !== null && end >= required) continue
+      candidates[index] = candidates[misses]!
+      candidates[misses] = candidate
+      misses += 1
+    }
+    if (misses <= allowedMisses) return tenths / 10
+  }
+  return null
+}
+
 /**
  * Wertet eine Strategie über alle Renditepfade aus.
  *
@@ -269,14 +402,17 @@ export function evaluateStrategy(
         year < horizon ? band(outcomes.map((outcome) => outcome.withdrawals[year]!)) : null,
     })
   }
-  const covered = outcomes.filter((outcome) => outcome.covered)
-  // Ein Cent Spielraum wie bei der Deckung eines Betrags.
-  const needed = sameValueLater(base, inflation, horizon) - 0.005
-  const preserved = covered.filter((outcome) => outcome.values[horizon]! >= needed)
+  const share = (goal: WithdrawalGoal) => {
+    const required = requiredEnd(goal, base, inflation, horizon)
+    const reached = outcomes.filter(
+      ({ covered, values }) => covered && values[horizon]! >= required,
+    )
+    return outcomes.length ? reached.length / outcomes.length : 0
+  }
   return {
     years,
-    successRate: outcomes.length ? covered.length / outcomes.length : 0,
-    preservedRate: outcomes.length ? preserved.length / outcomes.length : 0,
+    successRate: share('deplete'),
+    preservedRate: share('preserve'),
     firstWithdrawal: Math.max(
       0,
       strategy({ year: 0, value: base, previous: null, base, inflation }).amount,
@@ -289,31 +425,15 @@ export function evaluateStrategy(
 }
 
 /**
- * Betrag, den ein Pfad je Einheit Startkapital genau bis zum Ende trägt, bei
- * Entnahme zu Jahresbeginn und jährlicher Inflationsanpassung.
- *
- * Anders als die mittlere Rendite erfasst er die Reihenfolge: Ein Einbruch in
- * den ersten Jahren wiegt schwerer als derselbe Einbruch am Ende.
- */
-function sustainableRate(path: number[], inflation: number): number {
-  let growth = 1
-  let cost = 0
-  path.forEach((annualReturn, year) => {
-    cost += (1 + inflation) ** year / growth
-    growth *= 1 + annualReturn
-  })
-  return cost > 0 ? 1 / cost : 0
-}
-
-/**
  * Ordnet die Pfade vom schlechtesten zum besten, als Nummern in `paths`.
  *
- * Geordnet wird nach dem, was ein Pfad tragen könnte, nicht nach dem Ergebnis
- * einer Strategie. So sehen beide Strategien dieselben Börsenjahre.
+ * Geordnet wird nach der inflationsangepassten Entnahme, die ein Pfad genau bis
+ * zum Ende tragen könnte, nicht nach dem Ergebnis einer Strategie. So sehen
+ * beide Strategien dieselben Börsenjahre.
  */
 export function rankPaths(paths: number[][], inflation: number): number[] {
   return paths
-    .map((path, index) => ({ index, rate: sustainableRate(path, inflation) }))
+    .map((path, index) => ({ index, rate: 1 / payoutCost(path, 1 + inflation).cost }))
     .sort((a, b) => a.rate - b.rate)
     .map(({ index }) => index)
 }

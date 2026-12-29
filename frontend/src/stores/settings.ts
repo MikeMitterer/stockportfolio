@@ -124,6 +124,7 @@ export function defaultWithdrawal(): WithdrawalSettings {
     infoLinks: { fixed: null, dynamic: null },
     strategy: 'compare',
     goal: 'deplete',
+    certaintyPercent: 90,
     ratePercent: 4,
     inflationAdjusted: true,
     inflationPercent: 2,
@@ -234,6 +235,9 @@ function readRules(entry: Record<string, unknown>): WithdrawalRules {
   }
 }
 
+/** Wählbare Sicherheit; unter der Hälfte der Durchläufe wäre es keine mehr. */
+export const CERTAINTY_RANGE = { min: 50, max: 100 }
+
 /** Früheste und späteste Jahreszahl eines Entnahmeplans. */
 const PLAN_YEARS = { min: 1950, max: 2200 }
 
@@ -306,6 +310,9 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
     },
     strategy: SELECTIONS.find((key) => key === entry.strategy) ?? base.strategy,
     goal: entry.goal === 'preserve' ? 'preserve' : base.goal,
+    certaintyPercent:
+      numberWithin(entry.certaintyPercent, CERTAINTY_RANGE.min, CERTAINTY_RANGE.max) ??
+      base.certaintyPercent,
     endAge: numberWithin(entry.endAge, 1, 130),
     plan: readPlan(entry.plan),
   }

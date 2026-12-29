@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -28,6 +28,8 @@
 //      Mit dem Ziel Depoterhalt nennt die Hauptaussage den Anteil dafür, das
 //      Diagramm zeigt den Wert, der erhalten bleiben soll, auch am Telefon; die
 //      Wahl übersteht das Neuladen, zurück beim Verzehr gelten dieselben Zahlen.
+//      Die mögliche Quote erreicht nach der Übernahme die verlangte Sicherheit,
+//      0,1 Prozentpunkte mehr verfehlen sie; gibt es keine, sagt es die Seite.
 //   8. Simulation: Das Endalter wirkt, ohne die Lebensdaten zu ändern; der
 //      Schieberegler ändert die Quote. Der einzelne Verlauf zeigt Verlustjahre
 //      und verschiedene Entnahmen, kennzeichnet die Jahre an der Untergrenze
@@ -405,7 +407,7 @@ try {
         success,
       ) ?? []
     const missed = depleted === 'keinem' ? 0 : Number((depleted ?? '').replace(' ', ''))
-    if (Math.abs(100 - missed / 20 - Number(share)) > 0.51 || success.includes('ausgezahlt'))
+    if (Math.floor(100 - missed / 20 + 1e-9) !== Number(share) || success.includes('ausgezahlt'))
       fail(basisLabel, `Hauptaussage „${success}“`)
     if (passed(basisLabel)) console.log(`OK  ${basisLabel}: ${line}`)
 
@@ -431,9 +433,10 @@ try {
     if ((await restore.innerText()).trim()) fail(baseLabel, 'Knopf zeigt Text statt Symbol')
     if ((await restore.getAttribute('title')) !== 'Depotwert übernehmen')
       fail(baseLabel, 'Symbol ohne Tooltip')
-    const inputTop = (await base.locator('input').boundingBox()).y
     if (imageDir) await base.screenshot({ path: resolve(imageDir, 'withdrawal-base.png') })
     await restore.focus()
+    // Erst jetzt gemessen: Aufnahme und Fokus rollen das Fenster zum Feld.
+    const inputTop = (await base.locator('input').boundingBox()).y
     await page.keyboard.press('Enter')
     await page.waitForTimeout(300)
     if (Math.abs((await base.locator('input').boundingBox()).y - inputTop) > 0.5)
@@ -640,6 +643,129 @@ try {
       )
   } catch (error) {
     fail(goalLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 7 · Mögliche Entnahmequote für das gewählte Ziel (T-219).
+  const possibleLabel = 'Mögliche Quote'
+  try {
+    const goal = (name) => page.locator('.goal .n-radio', { hasText: name }).click()
+    const certainty = page.locator('.certainty input')
+    const kpis = page.locator('.withdrawal__kpis--fixed')
+    const rate = page.locator('.strategy__rate input')
+    const line = async (strategy = 'fixed') =>
+      (await page.locator(`.withdrawal__kpis--${strategy} .possible-rate`).innerText()).replace(
+        /\s+/g,
+        ' ',
+      )
+    const share = async () => parseInt(await kpis.locator('.withdrawal-kpis__share').innerText())
+    const pattern =
+      /^Damit (\d+) % der Durchläufe das Ziel erreichen, sind höchstens (\d+,\d) % Entnahme möglich: € ([\d.]+) im ersten Jahr\./
+    const read = async (strategy) => {
+      const text = await line(strategy)
+      const [, asked, found, amount] = pattern.exec(text) ?? []
+      if (!found) throw new Error(`„${text}“`)
+      return { asked, rate: found, amount }
+    }
+    if ((await certainty.inputValue()) !== '90')
+      fail(possibleLabel, `Vorgabe ${await certainty.inputValue()} statt 90`)
+
+    const depleting = await read('fixed')
+    await read('dynamic')
+    // 500.000 € Basisbetrag aus dem Schritt davor.
+    const amount = Math.round(5000 * parseFloat(depleting.rate.replace(',', '.')))
+    if (Number(depleting.amount.replaceAll('.', '')) !== amount)
+      fail(possibleLabel, `Betrag ${depleting.amount} passt nicht zu ${depleting.rate} %`)
+    await kpis.getByRole('button', { name: 'Quote übernehmen' }).click()
+    await page.waitForTimeout(400)
+    if ((await rate.inputValue()) !== depleting.rate)
+      fail(possibleLabel, `übernommen ${await rate.inputValue()} statt ${depleting.rate}`)
+    if ((await share()) < 90) fail(possibleLabel, `nur ${await share()} % nach der Übernahme`)
+    if (!(await line()).includes('Das ist deine eingestellte Quote.'))
+      fail(possibleLabel, 'übernommene Quote wird nicht als eingestellt genannt')
+    if (imageDir)
+      await page
+        .locator('.withdrawal__outcome .settings__card')
+        .first()
+        .screenshot({ path: resolve(imageDir, 'withdrawal-possible.png') })
+    const next = (parseFloat(depleting.rate.replace(',', '.')) + 0.1).toFixed(1).replace('.', ',')
+    await fillNumber(rate, next)
+    const missed = await kpis.locator('.withdrawal-kpis__note').innerText()
+    const failures = Number(/In ([\d\s]+) von/.exec(missed)?.[1].replace(/\s/g, ''))
+    if (!(failures > 200)) fail(possibleLabel, `${next} % erreicht die 90 % auch: „${missed}“`)
+    await fillNumber(rate, '4')
+
+    // Regler bleiben flüssig: Zeit je Schritt, bis das neue Bild steht. Die Quote
+    // löst keine Suche aus, die Obergrenze schon (T-219).
+    const pace = {}
+    for (const field of ['rate', 'ceiling']) {
+      const handle = page.locator(`.strategy__${field} [role="slider"]`)
+      await handle.focus()
+      pace[field] = await handle.evaluate(async (element) => {
+        const start = window.performance.now()
+        for (let step = 0; step < 20; step += 1) {
+          const code = step % 2 ? 'ArrowLeft' : 'ArrowRight'
+          element.dispatchEvent(
+            new window.KeyboardEvent('keydown', { key: code, code, bubbles: true }),
+          )
+          const before = element.getAttribute('aria-valuenow')
+          await new Promise((done) => window.requestAnimationFrame(() => setTimeout(done)))
+          if (element.getAttribute('aria-valuenow') === before) return Infinity
+        }
+        return Math.round((window.performance.now() - start) / 20)
+      })
+      if (pace[field] > 200) fail(possibleLabel, `Regler ${field}: ${pace[field]} ms je Schritt`)
+    }
+
+    // Weniger Sicherheit erlaubt mehr; die Wahl übersteht das Neuladen.
+    await fillNumber(certainty, '50')
+    await page.waitForTimeout(800)
+    await page.reload()
+    await kpis.waitFor({ timeout: 30000 })
+    const relaxed = await read('fixed')
+    if (relaxed.asked !== '50' || !(parseFloat(relaxed.rate) >= parseFloat(depleting.rate)))
+      fail(possibleLabel, `50 %: ${JSON.stringify(relaxed)}`)
+
+    // Depoterhalt in jedem Durchlauf: Das schafft mit diesen Kursen keine Quote.
+    await goal('Depoterhalt')
+    await fillNumber(certainty, '100')
+    await page.waitForTimeout(300)
+    if (!(await line()).startsWith('Mit keiner Entnahmequote erreichen 100 % der Durchläufe'))
+      fail(possibleLabel, `ohne mögliche Quote: „${await line()}“`)
+
+    const wide = page.viewportSize()
+    await page.waitForTimeout(800)
+    await page.setViewportSize(mobileViewport)
+    for (const [asked, name] of [
+      ['100', 'none'],
+      ['50', 'rate'],
+    ]) {
+      await page.reload()
+      await kpis.waitFor({ timeout: 30000 })
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      if (overflow > 0) fail(possibleLabel, `Telefon, ${asked} %: waagrechtes Scrollen`)
+      if (imageDir)
+        await page
+          .locator('.withdrawal__outcome .settings__card')
+          .first()
+          .screenshot({ path: resolve(imageDir, `withdrawal-possible-${name}-mobile.png`) })
+      await page.getByRole('button', { name: 'Parameter anzeigen' }).click()
+      await fillNumber(certainty, '50')
+      await page.waitForTimeout(800)
+    }
+    await fillNumber(certainty, '90')
+    await goal('Depotverzehr')
+    await page.waitForTimeout(800)
+    await page.setViewportSize(wide)
+    await page.reload()
+    await kpis.waitFor({ timeout: 30000 })
+    if (passed(possibleLabel))
+      console.log(
+        `OK  ${possibleLabel}: ${depleting.rate} % bei 90 %, ${relaxed.rate} % bei 50 %, keine beim Erhalt mit 100 %, Regler ${pace.rate} und ${pace.ceiling} ms je Schritt`,
+      )
+  } catch (error) {
+    fail(possibleLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
   // 8 · Zeitraum, Schieberegler, einzelner Verlauf und Schwankung.

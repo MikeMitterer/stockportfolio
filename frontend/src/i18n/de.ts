@@ -1015,6 +1015,9 @@ export const de = {
     goalPreserve: 'Depoterhalt',
     goalPreserveHint:
       'Mit dem Depot sollst du dir am Ende mindestens so viel kaufen können wie heute mit dem Basisbetrag.',
+    certainty: 'Verlangte Sicherheit (%)',
+    certaintyHint:
+      'So viel Prozent der Durchläufe sollen das Ziel erreichen. Daraus ergibt sich im Ergebnis die mögliche Entnahmequote.',
     baseAmount: 'Basisbetrag',
     baseAmountSuggested: 'Vorschlag: aktueller Depotwert.',
     baseAmountPartial: 'Vorschlag: aktueller Depotwert, aber unvollständig.',
@@ -1119,6 +1122,12 @@ export const de = {
     preserves: 'der Durchläufe erhalten das Depot bis {age}.',
     notPreserved:
       'In keinem der {runs} Durchläufe hat es am Ende weniger Kaufkraft als heute. | In {count} von {runs} Durchläufen hat es am Ende weniger Kaufkraft als heute. | In {count} von {runs} Durchläufen hat es am Ende weniger Kaufkraft als heute.',
+    possibleRate:
+      'Damit {certainty} % der Durchläufe das Ziel erreichen, sind höchstens {rate} Entnahme möglich: {amount} im ersten Jahr.',
+    possibleCurrent: 'Das ist deine eingestellte Quote.',
+    possibleAdopt: 'Quote übernehmen',
+    possibleNone:
+      'Mit keiner Entnahmequote erreichen {certainty} % der Durchläufe das Ziel. Senke die verlangte Sicherheit oder wähle ein anderes Ziel.',
     lastsFlexible: 'Die Entnahme kann dabei in schwachen Jahren sinken.',
     kpiFirst: 'Entnahme im ersten Jahr',
     kpiFirstHint: 'rund {amount} im Monat',

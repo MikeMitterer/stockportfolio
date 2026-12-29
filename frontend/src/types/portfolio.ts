@@ -289,6 +289,8 @@ export interface WithdrawalSettings extends WithdrawalRules {
   strategy: WithdrawalSelection
   /** Ziel, an dem die Durchläufe gemessen werden. */
   goal: WithdrawalGoal
+  /** Anteil der Durchläufe in Prozent, der das Ziel mit der möglichen Quote erreicht (T-219). */
+  certaintyPercent: number
   /** Durchgespieltes Endalter; `null` heißt: Lebenserwartung aus den Einstellungen. */
   endAge: number | null
   /** Laufender Entnahmeplan; `null`, solange keiner angelegt ist. */

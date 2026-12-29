@@ -3,15 +3,18 @@
  * Ziel der Entnahme-Simulation (T-217): Depotverzehr oder Depoterhalt.
  *
  * Beide Ziele stehen mit ihrer Erklärung untereinander, damit die Wahl ohne
- * Umschalten zu verstehen ist.
+ * Umschalten zu verstehen ist. Die verlangte Sicherheit gehört dazu: An beiden
+ * misst die Seite die mögliche Entnahmequote (T-219).
  */
 import { useI18n } from 'vue-i18n'
 import { NRadio, NRadioGroup } from 'naive-ui'
-import type { WithdrawalGoal } from '@/types/portfolio'
+import SliderField from '@/components/SliderField.vue'
+import { CERTAINTY_RANGE } from '@/stores/settings'
+import type { WithdrawalGoal, WithdrawalSettings } from '@/types/portfolio'
 
-defineProps<{ goal: WithdrawalGoal }>()
+defineProps<{ goal: WithdrawalGoal; certaintyPercent: number }>()
 
-const emit = defineEmits<{ (event: 'change', goal: WithdrawalGoal): void }>()
+const emit = defineEmits<{ (event: 'change', changes: Partial<WithdrawalSettings>): void }>()
 
 const { t } = useI18n()
 
@@ -27,7 +30,7 @@ const OPTIONS = [
     <NRadioGroup
       :value="goal"
       :aria-label="t('withdrawal.goal')"
-      @update:value="emit('change', $event)"
+      @update:value="emit('change', { goal: $event })"
     >
       <div v-for="option in OPTIONS" :key="option.value" class="goal__option">
         <NRadio :value="option.value">{{ t(option.label) }}</NRadio>
@@ -35,6 +38,15 @@ const OPTIONS = [
       </div>
     </NRadioGroup>
   </div>
+  <SliderField
+    class="certainty"
+    v-bind="CERTAINTY_RANGE"
+    :label="t('withdrawal.certainty')"
+    :hint="t('withdrawal.certaintyHint')"
+    :value="certaintyPercent"
+    :step="1"
+    @update="emit('change', { certaintyPercent: $event })"
+  />
 </template>
 
 <style scoped lang="scss">

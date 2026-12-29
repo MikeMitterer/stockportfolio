@@ -38,6 +38,12 @@ const reachedRate = computed(() =>
   preserves.value ? props.outcome.preservedRate : props.outcome.successRate,
 )
 
+/**
+ * Abgerundet: 89,75 % stünden sonst als 90 % da, obwohl eine verlangte
+ * Sicherheit von 90 % damit verfehlt ist (T-219).
+ */
+const reachedPercent = computed(() => Math.floor(reachedRate.value * 100 + 1e-9))
+
 /** Durchläufe, die das Ziel verfehlen. */
 const missed = computed(() => Math.round((1 - reachedRate.value) * props.outcome.runs))
 
@@ -62,7 +68,7 @@ const successTone = computed(() => {
     <h2 v-if="heading" class="withdrawal-kpis__heading">{{ heading }}</h2>
     <p class="withdrawal-kpis__lead">
       <strong :class="['withdrawal-kpis__share', `withdrawal-kpis__share--${successTone}`]">
-        {{ percentInt(reachedRate * 100) }}
+        {{ percentInt(reachedPercent) }}
       </strong>
       {{ t(preserves ? 'withdrawal.preserves' : 'withdrawal.lasts', { age: endYear.age }) }}
       <span class="withdrawal-kpis__note">
@@ -76,6 +82,8 @@ const successTone = computed(() => {
         <template v-if="flexible">{{ t('withdrawal.lastsFlexible') }}</template>
       </span>
     </p>
+    <!-- Mögliche Quote (T-219), zwischen Hauptaussage und Zahlen. -->
+    <slot />
     <div class="withdrawal-kpis__grid">
       <KpiCard
         plain
