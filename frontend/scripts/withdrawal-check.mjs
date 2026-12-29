@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -67,6 +67,9 @@
 //      fehlende Wechselkursbewegungen erscheint. Zuschlag und Inflation lassen
 //      die Börsenjahre des einzelnen Verlaufs stehen; liegt er danach woanders,
 //      sagt es ein Hinweis, bis neu ausgelost wird.
+//      Fehlt ein Kurs oder Wechselkurs, nennt ein Hinweis in beiden Bereichen
+//      die Positionen, ein neuer Plan hält den Teilbetrag nicht fest, und nach
+//      „Aktualisieren“ stimmen Depotwert und Entnahme wieder.
 //  11. Tablet hoch und quer: Parameter neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster
 //      „Parameter“ zu; auch in der englischen Oberfläche. Antippen zeigt im
@@ -1549,6 +1552,94 @@ try {
     if (passed(indexLabel)) console.log(`OK  ${indexLabel}: ${suggested}`)
   } catch (error) {
     fail(indexLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // 10 · Fehlender Kurs oder Wechselkurs: Der Depotwert ist nur ein Teilbetrag (T-216).
+  const partialLabel = 'Unvollständiger Depotwert'
+  try {
+    // EQQQ aus dem Beispiel-Depot: einmal ohne Kurs, einmal in USD ohne Wechselkurs.
+    const gapIsin = 'IE0032077012'
+    const fixedKpis = '.withdrawal__kpis--fixed'
+    const firstAmount = async (target) => {
+      await target.locator(fixedKpis).waitFor({ timeout: 30000 })
+      const value = target.locator(`${fixedKpis} .kpi__value`).first()
+      return Number((await value.innerText()).replace(/\D/g, ''))
+    }
+    await openWithdrawal()
+    const adopt = page.getByRole('button', { name: 'Depotwert übernehmen', exact: true })
+    if (await adopt.count()) await adopt.click()
+    await page.waitForTimeout(800)
+    const complete = await firstAmount(page)
+    if (await page.locator('.withdrawal__partial').count())
+      fail(partialLabel, 'Hinweis trotz vollständiger Kurse')
+
+    for (const [kind, reason] of [
+      ['quote', 'Ohne Kurs: '],
+      ['rate', 'Ohne Wechselkurs: '],
+    ]) {
+      // Frischer Browser: Er kennt noch keinen Kurs, der die Lücke verdeckt.
+      const { page: gapPage, context } = await openWindow()
+      let broken = true
+      await gapPage.route(/\/api\/stockinfo\/fx\?/, (route) =>
+        broken ? route.fulfill({ status: 503, json: {} }) : route.continue(),
+      )
+      const gapQuote = new RegExp(`/api/stockinfo/(quote|refresh)/${gapIsin}$`)
+      await gapPage.route(gapQuote, async (route) => {
+        if (!broken) return route.continue()
+        if (kind === 'quote') return route.fulfill({ status: 404, json: {} })
+        const response = await route.fetch()
+        return route.fulfill({ response, json: { ...(await response.json()), currency: 'USD' } })
+      })
+      await signIn(gapPage, credentials, 'admin', credentialsPath)
+      const notice = gapPage.locator('.withdrawal__partial')
+
+      await gapPage.goto(`${origin}/#/withdrawal?view=simulate`)
+      await notice.waitFor({ timeout: 30000 })
+      const text = await notice.innerText()
+      if (!text.includes(reason)) fail(partialLabel, `„${reason}“ fehlt: „${text}“`)
+      const partial = await firstAmount(gapPage)
+      if (!(partial > 0 && partial < complete))
+        fail(partialLabel, `${kind}: ${partial} statt eines Teils von ${complete}`)
+      await gapPage
+        .locator('.withdrawal__parameters')
+        .getByRole('button', { name: 'Schließen' })
+        .click()
+      if (!(await notice.isVisible())) fail(partialLabel, 'Hinweis hängt am Parameterfenster')
+      if (imageDir)
+        await gapPage.screenshot({ path: resolve(imageDir, `withdrawal-partial-${kind}.png`) })
+
+      await gapPage.goto(`${origin}/#/withdrawal`)
+      await notice.waitFor({ timeout: 30000 })
+      if (!(await gapPage.getByRole('button', { name: 'Plan ohne Startbetrag beginnen' }).count()))
+        fail(partialLabel, 'Plan hielte den Teilbetrag fest')
+      await gapPage.setViewportSize(mobileViewport)
+      const overflow = await gapPage.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      if (overflow > 0) fail(partialLabel, `390 px: ${overflow} px waagrechtes Scrollen`)
+      if (imageDir)
+        await gapPage.screenshot({
+          path: resolve(imageDir, `withdrawal-partial-${kind}-mobile.png`),
+        })
+      await gapPage.setViewportSize(viewport)
+
+      // Der Rat im Hinweis muss helfen: Aktualisieren macht den Depotwert vollständig.
+      broken = false
+      await gapPage.getByRole('button', { name: 'Aktualisieren', exact: true }).click()
+      await notice.waitFor({ state: 'detached', timeout: 30000 })
+      await gapPage.goto(`${origin}/#/withdrawal?view=simulate`)
+      const repaired = await firstAmount(gapPage)
+      if (repaired !== complete)
+        fail(partialLabel, `${kind}: nach dem Aktualisieren ${repaired} statt ${complete}`)
+      await context.close()
+    }
+    // Die folgenden Schritte rechnen wieder mit dem festen Betrag.
+    await fillNumber(page.locator('.withdrawal__base input'), '500000')
+    await page.waitForTimeout(800)
+    if (passed(partialLabel))
+      console.log(`OK  ${partialLabel}: genannt in beiden Bereichen, nach Aktualisieren weg`)
+  } catch (error) {
+    fail(partialLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
   // 11 · Tablet hoch und quer.

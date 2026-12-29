@@ -18,17 +18,22 @@ import { UxConfirmDialog } from '@mmit/ux-foundation'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import KpiCard from '@/components/KpiCard.vue'
 import StrategyInfoLink from '@/components/StrategyInfoLink.vue'
+import WithdrawalValueNotice from '@/components/WithdrawalValueNotice.vue'
 import WithdrawalPlanRules from '@/components/WithdrawalPlanRules.vue'
 import { STRATEGIES, useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
 import { decimalInput, parseDecimalInput, percent, percentSigned } from '@/domain/formatters'
-import type { RebalancingResult } from '@/domain/rebalancing'
+import type { PositionResult, RebalancingResult } from '@/domain/rebalancing'
 import { INFLATION_RANGE, numberRanges } from '@/domain/withdrawalPlan'
 import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 const props = defineProps<{
   withdrawal: WithdrawalSettings
   valuation: RebalancingResult | null
+  /** Aktive Positionen, die im heutigen Depotwert fehlen. */
+  missing: PositionResult[]
+  /** Wird davon gerade noch etwas geladen? */
+  missingLoading: boolean
   currency: string
   formatMoney: (value: number) => string
 }>()
@@ -36,6 +41,8 @@ const props = defineProps<{
 const emit = defineEmits<{ (event: 'change', changes: Partial<WithdrawalSettings>): void }>()
 
 const { t } = useI18n()
+
+const incomplete = computed(() => props.missing.length > 0)
 
 const {
   currentYear,
@@ -60,6 +67,7 @@ const {
   computed(() => props.withdrawal),
   (changes) => emit('change', changes),
   computed(() => props.valuation),
+  incomplete,
   computed(() => props.currency),
   inject<StockInfoClient | null>(STOCK_INFO_CLIENT, null),
 )
@@ -124,6 +132,12 @@ const sourceTags = {
   created: 'withdrawal.tagCreated',
 } as const
 
+/** Heutiger Depotwert, als unvollständig gekennzeichnet, wenn Positionen fehlen. */
+const todayText = computed(() => {
+  const amount = props.formatMoney(total.value)
+  return incomplete.value ? t('withdrawal.partialAmount', { amount }) : amount
+})
+
 const sourceNotes = {
   recorded: 'withdrawal.valueRecorded',
   estimated: 'withdrawal.valueEstimated',
@@ -142,7 +156,7 @@ const valueHint = computed(() => {
     parts.push(t('withdrawal.valueChange', { change: percentSigned((now / before - 1) * 100) }))
   // Der heutige Wert eines anderen Depots sagt über den Plan nichts.
   if (current.value?.source && !foreign.value)
-    parts.push(t(sourceNotes[current.value.source], { today: props.formatMoney(total.value) }))
+    parts.push(t(sourceNotes[current.value.source], { today: todayText.value }))
   return parts.join(' · ') || undefined
 })
 
@@ -224,6 +238,14 @@ function changeStartYear(value: number | null): void {
 
 <template>
   <div :class="['plan', { 'plan--ruled': plan }]">
+    <!-- Mit Plan zählen dessen Werte, nicht der heutige. -->
+    <WithdrawalValueNotice
+      v-if="!plan && incomplete && !missingLoading"
+      :missing="missing"
+      :amount="formatMoney(total)"
+      :advice="t('withdrawal.partialAdvice')"
+    />
+
     <NCard :bordered="false" class="settings__card plan__current">
       <template #header>
         <span class="settings__card-title">
@@ -231,7 +253,8 @@ function changeStartYear(value: number | null): void {
         </span>
       </template>
 
-      <p v-if="!current || current.value === 0" class="plan__note">
+      <p v-if="!plan && missingLoading" class="plan__note">{{ t('withdrawal.valueLoading') }}</p>
+      <p v-else-if="!current || current.value === 0" class="plan__note">
         {{ t('withdrawal.needsValue') }}
       </p>
       <template v-else>
@@ -292,8 +315,15 @@ function changeStartYear(value: number | null): void {
 
       <template v-if="!plan">
         <p class="plan__note">{{ t('withdrawal.planMissing') }}</p>
-        <NButton type="primary" :disabled="total <= 0" @click="createPlan">
-          {{ t('withdrawal.planCreate') }}
+        <p v-if="incomplete && !missingLoading" class="plan__note plan__partial">
+          {{ t('withdrawal.planPartial') }}
+        </p>
+        <NButton
+          type="primary"
+          :disabled="missingLoading || (total <= 0 && !incomplete)"
+          @click="createPlan"
+        >
+          {{ t(incomplete ? 'withdrawal.planCreateOpen' : 'withdrawal.planCreate') }}
         </NButton>
       </template>
 
