@@ -2,7 +2,7 @@
  * Prognose im Entnahmeplan (T-222): Aussage, Diagramme und Tabelle, und was
  * dasteht, wenn eine Angabe fehlt.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import WithdrawalForecast from '@/components/WithdrawalForecast.vue'
@@ -64,6 +64,10 @@ function render(props: Record<string, unknown> = {}, entries = [entry(year - 1),
   })
 }
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 beforeEach(() => {
   setActivePinia(createPinia())
   i18n.global.locale.value = 'de'
@@ -83,6 +87,27 @@ describe('Prognose im Entnahmeplan', () => {
     expect(shown().at(-1)).toBe(year + 25)
     expect(forecast.find('input').exists()).toBe(false)
     expect(forecast.find('.basis').exists()).toBe(true)
+  })
+
+  it.each(['01-05', '06-14', '06-15', '12-29'])(
+    'endet vor wie nach dem Geburtstag im selben Jahr: Stichtag %s',
+    async (day) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${year}-${day}T12:00:00`) })
+      const life = { birthDate: `${year - 65}-06-15`, lifeExpectancy: 95 }
+      useSettingsStore().settings.life = life
+      const forecast = render()
+      await forecast.get('.forecast__body button').trigger('click')
+      expect(forecast.findAll('.forecast__row th').at(-1)!.text()).toBe(`${year + 30}`)
+      expect(forecast.get('.forecast__lead').text()).toContain(`${year + 30}`)
+    },
+  )
+
+  it('sagt es, wenn die Lebenserwartung noch in das laufende Jahr fällt', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${year}-01-05T12:00:00`) })
+    useSettingsStore().settings.life = { birthDate: `${year - 65}-06-15`, lifeExpectancy: 65 }
+    const forecast = render()
+    expect(forecast.get('.forecast__missing').text()).toContain(`erreichst du noch ${year}`)
+    expect(forecast.findAll('.forecast__row')).toHaveLength(0)
   })
 
   it('zeichnet bekannte Jahre und danach die Spanne', () => {

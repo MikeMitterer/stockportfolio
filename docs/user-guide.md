@@ -318,6 +318,8 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 Unter dem Plan zeigt die **Prognose**, wie es nach dem laufenden Jahr bis zur
 Lebenserwartung weitergeht, als schlechter, mittlerer und guter Verlauf:
 
+- **Zeitraum:** Sie endet mit dem Kalenderjahr, in dem du die Lebenserwartung
+  erreichst. Ist das schon das laufende, steht statt der Prognose ein Hinweis.
 - **Aussage:** Oben steht, wie viele Durchläufe bis zur Lebenserwartung
   reichen und welche Entnahme in fünf Jahren zu erwarten ist.
 - **Diagramme und Tabelle:** Die Punkte sind die Depotwerte und Entnahmen

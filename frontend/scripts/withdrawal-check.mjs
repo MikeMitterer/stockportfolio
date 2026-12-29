@@ -1360,10 +1360,8 @@ try {
     await forecastRows.first().waitFor({ timeout: 20000 })
     if ((await forecastRows.count()) !== 5) fail(forecastLabel, 'nicht zuerst fünf Jahre')
     await forecast.getByRole('button', { name: /^Alle Jahre bis/ }).click()
-    const [birthDay, birthMonth, birthYear] = birthDate.split('.').map(Number)
-    const today = new Date()
-    const hadBirthday = today >= new Date(today.getFullYear(), birthMonth - 1, birthDay, 0, 0, 0)
-    const lastYear = birthYear + Number(lifeExpectancy) + (hadBirthday ? 0 : 1)
+    // Das Jahr des Geburtstags, gleich ob er heuer schon war.
+    const lastYear = Number(birthDate.split('.')[2]) + Number(lifeExpectancy)
     const rowYears = (await forecast.locator('.forecast__row th').allInnerTexts()).map(Number)
     if (rowYears[0] !== year + 1 || rowYears.at(-1) !== lastYear)
       fail(forecastLabel, `Jahre ${rowYears[0]} bis ${rowYears.at(-1)} statt bis ${lastYear}`)

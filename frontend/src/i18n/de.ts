@@ -963,6 +963,8 @@ export const de = {
     forecastShowLess: 'Weniger Jahre anzeigen',
     forecastCaption:
       'Beträge gelten in Geld des jeweiligen Jahres, die Inflation ist also enthalten.',
+    forecastLastYear:
+      'Die Lebenserwartung von {age} Jahren erreichst du noch {year}. Danach bleibt kein Jahr für eine Prognose.',
     forecastForeign:
       'Die Prognose beginnt beim heutigen Depotwert. Wähle dafür das Depot, zu dem der Plan gehört.',
     forecastNeedsYear: 'Für die Prognose fehlt der Depotwert {year}. Trage ihn oben im Plan ein.',

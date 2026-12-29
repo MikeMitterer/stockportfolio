@@ -15,6 +15,7 @@ import { sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
 import { strategyFrom } from '@/domain/withdrawal'
 import { forecastPlan, restOfYear, type PlanForecast } from '@/domain/withdrawalForecast'
 import type { PlanYear } from '@/domain/withdrawalPlan'
+import { useSettingsStore } from '@/stores/settings'
 import type { WithdrawalRules, WithdrawalStrategyKey } from '@/types/portfolio'
 
 /** Was die Prognose vom Plan und vom Depot braucht. */
@@ -49,9 +50,22 @@ export function useWithdrawalForecast(
   strategyName: (strategy: WithdrawalStrategyKey) => string,
 ) {
   const { t } = useI18n()
-  const { lifeIssue, horizon, endAge } = useLifeSpan()
+  const { lifeIssue, endAge } = useLifeSpan()
+  const settingsStore = useSettingsStore()
 
   const current = computed(() => input.years.at(-1)!)
+
+  /**
+   * Jahre nach dem laufenden bis zu dem, in das die Lebenserwartung fällt.
+   *
+   * Gezählt in Kalenderjahren: Volle Lebensjahre ab heute ergäben vor dem
+   * Geburtstag ein Jahr mehr als danach.
+   */
+  const horizon = computed(() => {
+    const { birthDate } = settingsStore.settings.life
+    if (lifeIssue.value || !birthDate) return 0
+    return Number(birthDate.slice(0, 4)) + endAge.value! - current.value.year
+  })
   const base = computed(() => input.years[0]!.value)
 
   /** Entnahme des laufenden Jahres, eingetragen oder möglich. */
@@ -69,6 +83,8 @@ export function useWithdrawalForecast(
 
   /** Was statt der Prognose dasteht; fehlende Lebensdaten meldet die Seite selbst. */
   const note = computed<string | null>(() => {
+    if (!lifeIssue.value && horizon.value <= 0)
+      return t('withdrawal.forecastLastYear', { age: endAge.value, year: current.value.year })
     if (input.foreign) return t('withdrawal.forecastForeign')
     if (openYear.value !== null) return t('withdrawal.forecastNeedsYear', { year: openYear.value })
     if (input.incomplete)

@@ -934,6 +934,8 @@ export const en: MessageSchema = {
     forecastShowAll: 'Show all years until {year}',
     forecastShowLess: 'Show fewer years',
     forecastCaption: 'Amounts are in the money of the respective year, so inflation is included.',
+    forecastLastYear:
+      'You reach your life expectancy of {age} years in {year}. That leaves no later year to forecast.',
     forecastForeign:
       "The forecast starts from today's portfolio value. Select the portfolio this plan belongs to.",
     forecastNeedsYear:
