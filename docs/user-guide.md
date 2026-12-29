@@ -268,6 +268,13 @@ zu einem Artikel, der sie erklärt. Er steht dann in beiden Bereichen bei der
 Strategie und öffnet einen neuen Reiter. Die Adresse muss vollständig sein und
 mit `https://` oder `http://` beginnen.
 
+**Unvollständiger Depotwert:** Fehlt einer aktiven Position der Kurs oder der
+Wechselkurs, zählt sie nicht in den Depotwert, und die Entnahme fällt zu
+niedrig aus. Ein Hinweis über dem Ergebnis nennt dann in beiden Bereichen die
+Positionen. Aktualisiere die Kurse; in der _Simulation_ kannst du auch einen
+eigenen Basisbetrag eintragen. Ein neuer Plan beginnt in diesem Fall ohne
+Startbetrag, damit er den zu niedrigen Wert nicht festhält.
+
 Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
 
 - **Startjahr und Startbetrag:** Der Startbetrag ist der Depotwert des

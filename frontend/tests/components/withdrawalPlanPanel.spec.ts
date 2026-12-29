@@ -148,6 +148,8 @@ async function render(
     props: {
       withdrawal,
       valuation,
+      missing: [],
+      missingLoading: false,
       currency: 'EUR',
       formatMoney: (value: number) => String(Math.round(value)),
       // Wie die Seite: Geändertes kommt als Annahme zurück.

@@ -1,7 +1,7 @@
 import { computed, inject, watch } from 'vue'
 import { STOCK_INFO_CLIENT } from '@/api/stockinfo/client'
 import { baseCurrencyOf, majorCurrency } from '@/domain/fx'
-import { computeRebalancing } from '@/domain/rebalancing'
+import { computeRebalancing, unvaluedRows } from '@/domain/rebalancing'
 import { quoteFor } from '@/domain/valuation'
 import { useFxStore } from '@/stores/fx'
 import { usePortfolioStore } from '@/stores/portfolio'
@@ -66,7 +66,13 @@ export function usePortfolioValuation() {
         )
       : null,
   )
+  /** Positionen, um deren Wert die Summe zu niedrig ist; ohne Bestand fehlt nichts. */
+  const missing = computed(() =>
+    unvaluedRows(result.value).filter((row) => row.position.units !== 0),
+  )
+  /** Fehlt etwas, das gerade noch geladen wird? */
+  const missingLoading = computed(() => missing.value.length > 0 && (quotes.loading || fx.loading))
   /** „Erneut versuchen“: fragt StockInfo auch bei vorhandenem Kurs. */
   const retryFx = (): Promise<void> => loadFx(true)
-  return { result, fx, loadFx, retryFx }
+  return { result, missing, missingLoading, fx, loadFx, retryFx }
 }
