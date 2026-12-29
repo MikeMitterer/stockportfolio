@@ -270,6 +270,11 @@ zu einem Artikel, der sie erklärt. Er steht dann in beiden Bereichen bei der
 Strategie und öffnet einen neuen Reiter. Die Adresse muss vollständig sein und
 mit `https://` oder `http://` beginnen.
 
+**Gerundeter Depotwert:** Die Seite rechnet wie das Rebalancing mit dem
+aktuellen Depotwert, gerundet auf volle Tausender. Daran erinnert ein
+Fragezeichen am Basisbetrag, am Depotwert unter _Dieses Jahr_ und in der
+Prognose. Beträge, die du selbst einträgst, gelten unverändert.
+
 **Unvollständiger Depotwert:** Fehlt einer aktiven Position der Kurs oder der
 Wechselkurs, zählt sie nicht in den Depotwert, und die Entnahme fällt zu
 niedrig aus. Ein Hinweis über dem Ergebnis nennt dann in beiden Bereichen die
@@ -373,9 +378,10 @@ Datenbasis mit ihren Hinweisen steht immer da.
 - **Verlangte Sicherheit:** So viel Prozent der Durchläufe sollen das Ziel
   erreichen, voreingestellt 90 %. Daraus berechnet die Seite die mögliche
   Entnahmequote.
-- **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
-  eigenen Betrag eintragen; dann erscheint neben der Beschriftung ein Pfeil,
-  _Depotwert übernehmen_, der den Vorschlag wiederherstellt.
+- **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert, auf volle
+  Tausender gerundet. Du kannst einen eigenen Betrag eintragen; dann erscheint
+  neben der Beschriftung ein Pfeil, _Depotwert übernehmen_, der den Vorschlag
+  wiederherstellt.
 - **Rechnen bis Alter:** Vorgeschlagen ist die Lebenserwartung. Ein anderes
   Alter gilt nur hier; die Lebensdaten in den Einstellungen bleiben gleich.
 - **Renditebasis:** ein Wertpapier aus deinen Assets, Papiere im Depot stehen

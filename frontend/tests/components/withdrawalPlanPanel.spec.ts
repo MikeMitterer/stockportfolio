@@ -34,6 +34,9 @@ const year = new Date().getFullYear()
 const recorded = vi.hoisted(() => ({ points: [] as { date: string; close: number }[] }))
 
 vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ resolve: () => ({ href: '#/method' }) }),
+}))
 vi.mock('@/stores/valueHistory', () => ({
   useValueHistoryStore: () => ({
     ensure: async () => undefined,
@@ -187,6 +190,7 @@ describe('Depotwert vor der Entnahme', () => {
     const card = (await render(locale, [], histories)).get('.plan__value')
     expect(card.text()).toContain('440000')
     expect(card.text()).toContain(expected)
+    expect(card.find('.ux-hint__trigger').exists()).toBe(true)
   })
 
   it.each<[AppLocale, string, string]>([
@@ -265,6 +269,7 @@ describe('Depotwert vor der Entnahme', () => {
     const card = (await render('de', kept, histories, 'gone')).get('.plan__value')
     expect(card.text()).toContain('400000')
     expect(card.text()).not.toContain('700000')
+    expect(card.find('.ux-hint__trigger').exists()).toBe(false)
   })
 
   it('schreibt bei fremdem Depot mit einer Entnahme keinen Depotwert fest', async () => {
