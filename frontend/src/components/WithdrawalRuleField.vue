@@ -21,7 +21,7 @@ const LIMIT = { min: 0, max: 20, inputMax: 100, step: 0.5 }
 
 const fields = {
   ratePercent: { label: 'withdrawal.rate', range: RATE },
-  dynamicRatePercent: { label: 'withdrawal.dynamicRate', range: RATE },
+  dynamicRatePercent: { label: 'withdrawal.rate', range: RATE },
   ceilingPercent: { label: 'withdrawal.ceiling', range: LIMIT },
   floorPercent: { label: 'withdrawal.floor', range: LIMIT },
   inflationPercent: {
