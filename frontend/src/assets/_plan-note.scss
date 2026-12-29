@@ -1,0 +1,17 @@
+/*
+ * Erläuternder Absatz in den Karten des Entnahmeplans.
+ *
+ * Als Mixin, weil die Karten eigene Komponenten sind und ihre Regeln `scoped`
+ * einbinden. Aufruf innerhalb von `.plan`.
+ */
+@use '@mmit/ux-foundation/styles/shared' as *;
+
+@mixin plan-note {
+  &__note {
+    max-width: 48rem;
+    margin: var(--space-3) 0;
+    line-height: 1.5;
+
+    @include muted(var(--font-sm));
+  }
+}
