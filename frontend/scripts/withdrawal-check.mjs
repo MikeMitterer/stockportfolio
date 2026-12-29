@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-213).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -34,6 +34,8 @@
 //      bleibt beim Scrollen da und lässt sich schließen.
 //      „Neu auslosen“ ändert Verlauf, Kennzahlen und Bänder, eine Quote danach
 //      nur die Entnahme; nach dem Neuladen steht die erste Auslosung da.
+//      Lädt die App während einer Eingabe nach, bleibt die Eingabe stehen; eine
+//      Änderung aus einem zweiten Reiter erscheint ohne Neuladen.
 //      Karten und Fenstergruppen klappen mit der Tastatur zu, bleiben nach dem
 //      Neuladen zu, lassen die Datenbasis stehen und zeichnen ihre Diagramme
 //      nach dem Aufklappen in der aktuellen Breite.
@@ -759,6 +761,54 @@ try {
       )
   } catch (error) {
     fail(redrawLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
+  // Nachladen und Änderung im zweiten Reiter überschreiben keine Eingabe (T-212).
+  const staleLabel = 'Eingabe während des Nachladens'
+  const settingsRoute = '**/api/data/settings/current'
+  try {
+    const rate = page.locator('.strategy__rate input')
+    await fillNumber(rate, '5')
+    await page.waitForTimeout(800)
+    let held = 0
+    await page.route(settingsRoute, async (route) => {
+      if (route.request().method() !== 'GET') return route.continue()
+      const response = await route.fetch()
+      held += 1
+      await new Promise((done) => setTimeout(done, 1500))
+      return route.fulfill({ response })
+    })
+    // Wie bei der Rückkehr in den Reiter: Die App lädt alles neu.
+    const requested = page.waitForRequest(settingsRoute)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await requested
+    await fillNumber(rate, '4')
+    await page.waitForTimeout(4500)
+    if (!held) fail(staleLabel, 'Die App hat nicht nachgeladen')
+    if ((await rate.inputValue()) !== '4,0')
+      fail(staleLabel, `Quote springt auf „${await rate.inputValue()}“ zurück`)
+    await page.unroute(settingsRoute)
+
+    const second = await page.context().newPage()
+    await second.goto(`${origin}/#/withdrawal?view=simulate`)
+    const secondRate = second.locator('.strategy__rate input')
+    await secondRate.waitFor({ timeout: 20000 })
+    if ((await secondRate.inputValue()) !== '4,0') fail(staleLabel, 'gespeichert ist nicht 4 %')
+    await secondRate.fill('6')
+    await secondRate.press('Tab')
+    await second.waitForTimeout(2000)
+    if ((await rate.inputValue()) !== '6,0')
+      fail(staleLabel, 'Änderung aus dem zweiten Reiter kommt nicht an')
+    await second.close()
+    await page.bringToFront()
+    await fillNumber(rate, '4')
+    await page.waitForTimeout(800)
+    if (passed(staleLabel))
+      console.log(`OK  ${staleLabel}: bleibt stehen, der zweite Reiter kommt weiter an`)
+  } catch (error) {
+    fail(staleLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  } finally {
+    await page.unroute(settingsRoute)
   }
 
   // Karten und Fenstergruppen klappen (T-203).
