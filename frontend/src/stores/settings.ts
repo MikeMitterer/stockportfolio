@@ -109,7 +109,7 @@ export function defaultSettings(activePortfolioId: string): Settings {
  * am Depot, und eine fest verdrahtete ISIN wäre eine Annahme darüber.
  *
  * 5 % nach oben und 2,5 % nach unten sind die Grenzen, mit denen Vanguard seine
- * Dynamic-Spending-Regel beschreibt. Eine feste Startquote nennt Vanguard nicht;
+ * Dynamic-Spending-Regel beschreibt. Eine feste Quote nennt Vanguard nicht;
  * 4 % ist dort das übliche Beispiel und macht beide Strategien vergleichbar.
  */
 export function defaultWithdrawal(): WithdrawalSettings {

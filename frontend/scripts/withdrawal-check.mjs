@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-213).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-213, T-214).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -29,7 +29,7 @@
 //      Schieberegler ändert die Quote. Der einzelne Verlauf zeigt Verlustjahre
 //      und verschiedene Entnahmen, kennzeichnet die Jahre an der Untergrenze
 //      und erklärt sie als Text, zeigt Depotwert und tatsächliche Quote
-//      (Tastatur, Tooltip und Text), die Schwankung der Basis steht dabei, und
+//      (Tastatur, Tooltip und Text; der Tooltip wird je Jahr nachgerechnet), die Schwankung der Basis steht dabei, und
 //      das nicht modale Fenster „Parameter“ steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
 //      „Neu auslosen“ ändert Verlauf, Kennzahlen und Bänder, eine Quote danach
@@ -566,7 +566,9 @@ try {
       fail(courseLabel, 'Lebenserwartung nicht wiederhergestellt')
 
     // Über den Namen gesucht: So findet ihn auch ein Screenreader.
-    const slider = page.getByRole('slider', { name: 'Entnahmequote (%)', exact: true })
+    const slider = page
+      .locator('.strategy__rate')
+      .getByRole('slider', { name: 'Entnahmequote (%)', exact: true })
     await slider.focus()
     for (let step = 0; step < 10; step += 1) await slider.press('ArrowRight')
     await page.waitForTimeout(600)
@@ -638,18 +640,111 @@ try {
     }
     const years = area.getByRole('slider', { name: 'Börsenrendite, Depotwert und Entnahme' })
     await years.focus()
-    for (let step = 0; step < 5; step += 1) await years.press('ArrowRight')
-    const tip = await area.locator('.course-chart__tip').innerText()
+    // Jedes Jahr aller drei Verläufe nachrechnen, bis jeder Fall vorkam (T-214).
+    const readTip = () =>
+      area.locator('.course-chart__tip').evaluate((tip) => {
+        const number = (text) =>
+          Number(
+            text
+              .replace(/[^\d,−]/g, '')
+              .replaceAll('−', '-')
+              .replace(',', '.'),
+          )
+        return [...tip.querySelectorAll('.course-tip__block')].map((block) => ({
+          reason: block.querySelector('.course-tip__reason')?.textContent ?? '',
+          rows: Object.fromEntries(
+            [...block.querySelectorAll('.course-tip__row')].map((row) => {
+              const [, amount, note] = [...row.children].map((cell) => cell.textContent)
+              return [
+                row.className.split('--')[1],
+                { amount: number(amount), share: number(note.replace(/^\D+/, '')) },
+              ]
+            }),
+          ),
+        }))
+      })
+    const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance
+    const seen = new Set()
+    const cases = {
+      ceiling: '▲ Obergrenze erreicht',
+      floor: '▼ Untergrenze erreicht',
+      within: 'Innerhalb des Bandes',
+      first: 'Erstes Jahr',
+    }
+    for (const name of ['Gut', 'Mittel', 'Schlecht']) {
+      await pickCourse(name)
+      await years.focus()
+      await years.press('Home')
+      const last = Number(await years.getAttribute('aria-valuemax'))
+      for (;;) {
+        const current = Number(await years.getAttribute('aria-valuenow'))
+        const [fixed, dynamic] = await readTip()
+        const where = `Tooltip „${name}“ mit ${current}`
+        const { rate, surcharge, withdrawal } = fixed.rows
+        if (
+          withdrawal &&
+          !fixed.reason &&
+          !near(rate.amount + surcharge.amount, withdrawal.amount, 2)
+        )
+          fail(courseLabel, `${where}: Quote und Inflationszuschlag ergeben nicht die Entnahme`)
+        const { value, previous, floor, ceiling, rate: quota, withdrawal: paid } = dynamic.rows
+        if (paid && !dynamic.reason.startsWith('Das Depot reicht nicht')) {
+          const kind = !floor
+            ? 'first'
+            : quota.amount > ceiling.amount
+              ? 'ceiling'
+              : quota.amount < floor.amount
+                ? 'floor'
+                : 'within'
+          const due = { first: quota, ceiling, floor, within: quota }[kind]
+          // Auf ganze Euro gerundet sind Grenze und Quote am Übergang nicht zu unterscheiden.
+          const clear =
+            !floor ||
+            Math.min(
+              Math.abs(quota.amount - ceiling.amount),
+              Math.abs(quota.amount - floor.amount),
+            ) > 1
+          if (clear && !dynamic.reason.startsWith(cases[kind]))
+            fail(courseLabel, `${where}: „${dynamic.reason}“ statt „${cases[kind]}“`)
+          if (!near(paid.amount, due.amount, 1))
+            fail(courseLabel, `${where}: Entnahme ${paid.amount} statt ${due.amount}`)
+          if (
+            !near(quota.amount, value.amount * 0.04, 1) ||
+            !near(paid.share, (paid.amount / value.amount) * 100, 0.06) ||
+            (floor &&
+              (!near(floor.amount, previous.amount * 0.975, 2) ||
+                !near(ceiling.amount, previous.amount * 1.05, 2)))
+          )
+            fail(courseLabel, `${where} rechnet falsch: ${JSON.stringify(dynamic.rows)}`)
+          if (!seen.has(kind) && imageDir)
+            await area.screenshot({ path: resolve(imageDir, `withdrawal-tip-${kind}.png`) })
+          seen.add(kind)
+        }
+        const [tipBox, cursorX, svgBox] = await Promise.all([
+          area.locator('.course-chart__tip').boundingBox(),
+          area.locator('.course-chart__cursor').getAttribute('x1'),
+          area.locator('.course-chart__svg').boundingBox(),
+        ])
+        const line = svgBox.x + Number(cursorX)
+        const beside = tipBox.x > line || tipBox.x + tipBox.width < line
+        const below = tipBox.y >= svgBox.y + svgBox.height
+        if (
+          (!beside && !below) ||
+          tipBox.x < svgBox.x ||
+          tipBox.x + tipBox.width > svgBox.x + svgBox.width
+        )
+          fail(courseLabel, `${where} verdeckt die Linie oder ragt hinaus`)
+        if (current >= last) break
+        await years.press('ArrowRight')
+      }
+    }
+    for (const kind of Object.keys(cases))
+      if (!seen.has(kind)) fail(courseLabel, `Tooltip: Fall „${cases[kind]}“ kam nicht vor`)
+    await years.press('Home')
+    await years.press('ArrowRight')
     const spoken = (await years.getAttribute('aria-valuetext')) ?? ''
-    const [, drawn, share, value, target] =
-      /Dynamic Spending[^:]*: €\s([\d.]+)[^\n]*\n([\d,]+)\s% von €\s([\d.]+), Ziel ([\d,]+)\s%/.exec(
-        tip,
-      ) ?? []
-    const number = (text) => Number((text ?? '').replaceAll('.', '').replace(',', '.'))
-    const expected = (number(drawn) / number(value)) * 100
-    if (!(Math.abs(expected - number(share)) < 0.06) || target !== '4,0')
-      fail(courseLabel, `Quote im Tooltip „${tip}“`)
-    if (!spoken.includes(`${share} % von`)) fail(courseLabel, `vorgelesen wird „${spoken}“`)
+    for (const part of ['Inflationszuschlag seit Beginn', 'Vorjahr samt Inflation', '% vom Depot'])
+      if (!spoken.includes(part)) fail(courseLabel, `vorgelesen wird „${spoken}“`)
     if (!courseText.includes('In diesen Jahren entnimmst du höchstens'))
       fail(courseLabel, 'höchste Quote an der Untergrenze fehlt im Text')
     if (imageDir) await area.screenshot({ path: resolve(imageDir, 'withdrawal-course.png') })
@@ -1496,6 +1591,12 @@ try {
         // Eine Jahresspalte ist am Telefon rund 10 px breit.
         if (shown === null || Math.abs(shown - x) > 10 || !(await tip.count()))
           fail(mobileLabel, `Antippen bei ${x} px zeigt das Jahr bei ${shown} px`)
+        else if ((await tip.boundingBox()).y < (await chart.boundingBox()).y + 100)
+          fail(mobileLabel, 'Tooltip verdeckt am Telefon das Diagramm')
+        const over = await english.page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        if (over > 0) fail(mobileLabel, `Tooltip: ${over} px waagrechtes Scrollen`)
       }
       if (imageDir) {
         await english.page

@@ -352,7 +352,7 @@ Datenbasis mit ihren Hinweisen steht immer da.
   entnommen, voreingestellt 4 %. Mit _Jährlich an die Inflation anpassen_
   steigt der Betrag jedes Jahr um die angenommene Inflation (Vorgabe 2 %);
   ohne bleibt er gleich und verliert an Kaufkraft.
-- **Vanguard Dynamic Spending:** Im ersten Jahr wird die Startquote vom
+- **Vanguard Dynamic Spending:** Im ersten Jahr wird die Entnahmequote vom
   Basisbetrag entnommen (Vorgabe 4 %), danach jedes Jahr dieselbe Quote vom
   aktuellen Depotwert. Gegenüber der inflationsangepassten Entnahme des
   Vorjahres darf der Betrag höchstens um die Obergrenze steigen (Vorgabe
@@ -405,8 +405,12 @@ und der einzelne Verlauf wird passend zu deinen Angaben neu gewählt.
   den Betrag bestimmt hat; darunter stehen dieselben Jahre als Text. An der
   Untergrenze kann die Entnahme auch in guten Börsenjahren sinken: Mit 2 %
   Inflation und 2,5 % Untergrenze sind es 0,55 % im Jahr, solange die Quote
-  vom Depotwert weniger ergibt. Zeigst oder tippst du auf ein Jahr, siehst du, welcher
-  Anteil des Depotwerts entnommen wird und welche Quote das Ziel ist. Mit der
+  vom Depotwert weniger ergibt. Zeigst oder tippst du auf ein Jahr, siehst du, wie
+  die Entnahme entsteht: bei der x%-Strategie die Quote vom Basisbetrag und den
+  Inflationszuschlag, bei Dynamic Spending Unter- und Obergrenze, den Betrag
+  aus der Quote und ob eine Grenze erreicht ist oder die Entnahme dazwischen
+  liegt. Die Grenzen beziehen sich auf das Vorjahr samt Inflation, der Anteil
+  der Entnahme auf den Depotwert. Mit der
   Tastatur wählst du das Jahr über die Pfeiltasten.
 - _Schwankung der Renditebasis_: Volatilität, beste und schlechteste zwölf
   Monate und der Anteil der Zeiträume mit Verlust.

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Legende zum einzelnen Verlauf (T-188, T-210): Fläche und Linie je Strategie, dazu die Grenzen. */
 import { useI18n } from 'vue-i18n'
+import WithdrawalCourseSwatch from '@/components/WithdrawalCourseSwatch.vue'
 import type { CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import { limitMark } from '@/domain/chart'
 import type { SpendingLimit } from '@/domain/withdrawal'
@@ -27,11 +28,11 @@ const legendLabels = {
     </li>
     <template v-for="entry in series" :key="entry.label">
       <li class="course-chart__legend-item">
-        <span :class="['course-chart__sample', `course-chart__sample--${entry.tone}`]" />
+        <WithdrawalCourseSwatch :tone="entry.tone" shape="area" />
         {{ t('withdrawal.legendValue', { strategy: entry.label }) }}
       </li>
       <li class="course-chart__legend-item">
-        <span :class="['course-chart__swatch', `course-chart__swatch--${entry.tone}`]" />
+        <WithdrawalCourseSwatch :tone="entry.tone" shape="line" />
         {{ t('withdrawal.legendWithdrawal', { strategy: entry.label }) }}
       </li>
     </template>
@@ -58,31 +59,6 @@ const legendLabels = {
 
     &--floor {
       fill: token(--status-out);
-    }
-  }
-
-  &__swatch {
-    width: 1.25rem;
-    border-top: 2px solid token(--accent);
-
-    &--secondary {
-      border-top: 2px dashed token(--text-secondary);
-    }
-  }
-
-  &__sample {
-    width: 1.25rem;
-    height: 0.625rem;
-    border-top: 1px solid token(--accent, 0.45);
-    background-color: token(--accent, 0.18);
-
-    &--secondary {
-      border-top-color: token(--text-secondary, 0.45);
-      background: repeating-linear-gradient(
-        -45deg,
-        token(--text-secondary, 0.35) 0 1.5px,
-        token(--text-secondary, 0.1) 1.5px 6px
-      );
     }
   }
 
