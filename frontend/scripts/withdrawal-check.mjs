@@ -433,9 +433,10 @@ try {
     if ((await restore.innerText()).trim()) fail(baseLabel, 'Knopf zeigt Text statt Symbol')
     if ((await restore.getAttribute('title')) !== 'Depotwert übernehmen')
       fail(baseLabel, 'Symbol ohne Tooltip')
-    const inputTop = (await base.locator('input').boundingBox()).y
     if (imageDir) await base.screenshot({ path: resolve(imageDir, 'withdrawal-base.png') })
     await restore.focus()
+    // Erst jetzt gemessen: Aufnahme und Fokus rollen das Fenster zum Feld.
+    const inputTop = (await base.locator('input').boundingBox()).y
     await page.keyboard.press('Enter')
     await page.waitForTimeout(300)
     if (Math.abs((await base.locator('input').boundingBox()).y - inputTop) > 0.5)
@@ -700,13 +701,17 @@ try {
       const handle = page.locator(`.strategy__${field} [role="slider"]`)
       await handle.focus()
       pace[field] = await handle.evaluate(async (element) => {
-        const start = performance.now()
+        const start = window.performance.now()
         for (let step = 0; step < 20; step += 1) {
           const code = step % 2 ? 'ArrowLeft' : 'ArrowRight'
-          element.dispatchEvent(new KeyboardEvent('keydown', { key: code, code, bubbles: true }))
-          await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+          element.dispatchEvent(
+            new window.KeyboardEvent('keydown', { key: code, code, bubbles: true }),
+          )
+          const before = element.getAttribute('aria-valuenow')
+          await new Promise((done) => window.requestAnimationFrame(() => setTimeout(done)))
+          if (element.getAttribute('aria-valuenow') === before) return Infinity
         }
-        return Math.round((performance.now() - start) / 20)
+        return Math.round((window.performance.now() - start) / 20)
       })
       if (pace[field] > 200) fail(possibleLabel, `Regler ${field}: ${pace[field]} ms je Schritt`)
     }
