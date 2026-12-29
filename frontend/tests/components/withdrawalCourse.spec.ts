@@ -28,6 +28,7 @@ function render(locale: AppLocale, path: number[]) {
   return mount(WithdrawalCourse, {
     props: {
       course: 'poor',
+      shift: null,
       series: [
         { key: 'dynamic', label: 'Dynamic Spending', tone: 'secondary', targetPercent: 4, years },
       ],

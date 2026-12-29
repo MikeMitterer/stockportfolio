@@ -4,7 +4,7 @@
  * Führt StockInfo einen Index, rechnet die Seite mit ihm, sonst mit dem
  * gewählten Wertpapier — nie mit beiden.
  */
-import { computed, effectScope, type EffectScope } from 'vue'
+import { computed, effectScope, nextTick, type EffectScope } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
@@ -12,6 +12,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { deleteDB } from 'idb'
 import { StockInfoClient } from '@/api/stockinfo/client'
 import { useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
+import { seededRandom } from '@/domain/montecarlo'
 import { closeDb, DB_NAME } from '@/db/schema'
 import { useInstrumentsStore } from '@/stores/instruments'
 import { readWithdrawal, useSettingsStore } from '@/stores/settings'
@@ -278,11 +279,55 @@ describe('Auslosung der Durchläufe (T-205)', () => {
     expect(figures()).toBe(byDefault)
 
     simulation.redraw()
+    await nextTick()
     const redrawn = returns()
     expect(redrawn[0]).not.toEqual(drawn[0])
     expect(redrawn[1]).toEqual(redrawn[0])
     expect(figures()).not.toBe(byDefault)
     adjust({ ratePercent: 6 })
     expect(returns()).toEqual(redrawn)
+  })
+
+  it('behält die Börsenjahre bei anderem Zuschlag und anderer Inflation (T-213)', async () => {
+    let value = 100
+    const random = seededRandom(7)
+    const uneven = monthlyPoints(40).map((point) => {
+      value *= 1.006 + 0.16 * (random() - 0.5)
+      return { ...point, close: value }
+    })
+    const { simulation, adjust } = await simulate(
+      [indexListing(acwi, 'MSCI ACWI')],
+      { [acwi]: uneven },
+      { convertBasis: false },
+    )
+    await vi.waitFor(() => expect(simulation.courses.value).not.toHaveLength(0))
+    /** Börsenrenditen ohne den Zuschlag, je Verlauf. */
+    const years = () =>
+      (['poor', 'middle', 'good'] as const).map((key) => {
+        simulation.course.value = key
+        return simulation.courses.value[0]!.years.map((year) =>
+          (year.annualReturn - simulation.dividendPercent.value / 100).toFixed(9),
+        )
+      })
+    const drawn = years()
+    simulation.course.value = 'middle'
+    expect(simulation.courseShift.value).toBeNull()
+
+    for (const dividendPercent of [2.1, 4, 0]) {
+      for (const inflationPercent of [1.1, 10]) {
+        adjust({ dividendPercent, inflationPercent })
+        await nextTick()
+        expect(years()).toEqual(drawn)
+      }
+    }
+    // Gemessen: Ein Viertel statt der Hälfte trägt jetzt weniger.
+    simulation.course.value = 'middle'
+    expect(simulation.courseShift.value).toBeCloseTo(0.25, 1)
+
+    simulation.redraw()
+    await nextTick()
+    expect(years()).not.toEqual(drawn)
+    simulation.course.value = 'middle'
+    expect(simulation.courseShift.value).toBeNull()
   })
 })

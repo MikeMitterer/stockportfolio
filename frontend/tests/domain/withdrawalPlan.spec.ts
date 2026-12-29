@@ -12,7 +12,7 @@ import { returnSpread } from '@/domain/montecarlo'
 import {
   dynamicSpendingStrategy,
   fixedPercentStrategy,
-  pickPath,
+  rankPaths,
   tracePath,
 } from '@/domain/withdrawal'
 import {
@@ -231,19 +231,15 @@ describe('Einzelner Verlauf', () => {
   const middle = [0.05, 0.05, 0.05]
   const bad = [-0.3, 0.1, 0]
 
-  it('wählt nach tragbarer Entnahme, unabhängig von der Reihenfolge der Pfade', () => {
-    const paths = [middle, bad, good]
-    expect(pickPath(paths, 0, 0)).toBe(bad)
-    expect(pickPath(paths, 0, 0.5)).toBe(middle)
-    expect(pickPath(paths, 0, 1)).toBe(good)
-    expect(pickPath([], 0, 0.5)).toBeNull()
+  it('ordnet nach tragbarer Entnahme, unabhängig von der Reihenfolge der Pfade', () => {
+    expect(rankPaths([middle, bad, good], 0)).toEqual([1, 0, 2])
   })
 
   it('unterscheidet früh und spät gefallene Kurse', () => {
     // Gleiche Renditen, andere Folge: Der frühe Einbruch trägt weniger.
     const early = [-0.4, 0.3, 0.3]
     const late = [0.3, 0.3, -0.4]
-    expect(pickPath([late, early], 0, 0)).toBe(early)
+    expect(rankPaths([late, early], 0)).toEqual([1, 0])
   })
 
   it('nennt je Jahr Alter, Börsenrendite, Depotwert und Entnahme', () => {

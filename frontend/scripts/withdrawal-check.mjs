@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-213).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -62,7 +62,9 @@
 //      Die Datenbasis nennt den kürzeren Zeitraum ab 1995 und erklärt
 //      die Jahre vor dem Euro. Der Schalter für die Umrechnung zeigt den Index
 //      in seiner Währung und übersteht das Neuladen. Ohne Wechselkurse ändern sich die Renditen, und der Hinweis auf
-//      fehlende Wechselkursbewegungen erscheint.
+//      fehlende Wechselkursbewegungen erscheint. Zuschlag und Inflation lassen
+//      die Börsenjahre des einzelnen Verlaufs stehen; liegt er danach woanders,
+//      sagt es ein Hinweis, bis neu ausgelost wird.
 //  11. Tablet hoch und quer: Parameter neben dem Ergebnis, Eingaben wirken.
 //      Mobilansicht beider Bereiche: kein waagrechtes Scrollen, Fenster
 //      „Parameter“ zu; auch in der englischen Oberfläche. Antippen zeigt im
@@ -493,9 +495,7 @@ try {
       ['dynamic', true],
     ]) {
       const lead = page.locator(`.withdrawal__kpis--${strategy} .withdrawal-kpis__lead`)
-      if (
-        (await lead.innerText()).includes('kann dabei in schwachen Jahren sinken') !== sinks
-      )
+      if ((await lead.innerText()).includes('kann dabei in schwachen Jahren sinken') !== sinks)
         fail(compareLabel, `${strategy}: Hinweis auf sinkende Entnahme falsch`)
     }
     for (const chart of ['value', 'withdrawal']) {
@@ -614,9 +614,9 @@ try {
       if (!axes.some((text) => text.trim() === name)) fail(courseLabel, `Achse „${name}“ fehlt`)
     for (const part of [
       'So rechnet die Simulation',
-      'Schlecht: Nur einer von zehn',
-      'Mittel: Die Hälfte',
-      'Gut: Nur einer von zehn',
+      'Schlecht: Etwa einer von zehn',
+      'Mittel: Etwa die Hälfte',
+      'Gut: Etwa einer von zehn',
       'x%-Strategie: Depotwert (Fläche, linke Achse)',
       'x%-Strategie: Entnahme (Linie, rechte Achse)',
     ])
@@ -1294,7 +1294,67 @@ try {
     await reload()
     if ((await worst.innerText()) !== before) fail(indexLabel, 'Umrechnung kommt nicht wieder')
 
+    // Zuschlag und Inflation lassen die Börsenjahre stehen (T-213).
     const dividend = indexPage.locator('.withdrawal__dividend input')
+    const inflation = indexPage.locator('.strategy__inflation input')
+    const shift = indexPage.locator('.course__shift')
+    const set = async (input, value) => {
+      await input.fill(value)
+      await input.press('Tab')
+      await indexPage.waitForTimeout(400)
+    }
+    const showCourse = async (name) => {
+      await indexPage.locator('.withdrawal__course .n-radio', { hasText: name }).click()
+      await indexPage.waitForTimeout(200)
+    }
+    const returnBars = () =>
+      indexPage
+        .locator('.course-chart__bar')
+        .evaluateAll((all) =>
+          all.map(
+            (bar) =>
+              Number(bar.getAttribute('height')) *
+              (bar.classList.contains('course-chart__bar--loss') ? -1 : 1),
+          ),
+        )
+    /** Gleiche Börsenjahre: Alle Balken sind nur gemeinsam verschoben oder skaliert. */
+    const sameYears = (a, b) => {
+      const low = a.indexOf(Math.min(...a))
+      const high = a.indexOf(Math.max(...a))
+      const scale = (b[high] - b[low]) / (a[high] - a[low])
+      return a.every((value, year) => Math.abs(b[low] + (value - a[low]) * scale - b[year]) < 1.5)
+    }
+    const shown = {}
+    for (const name of ['Gut', 'Mittel', 'Schlecht']) {
+      await showCourse(name)
+      shown[name] = await returnBars()
+    }
+    if (sameYears(shown.Schlecht, shown.Gut))
+      fail(indexLabel, 'Vergleich der Börsenjahre taugt nicht')
+    await set(dividend, '2,1')
+    if (!sameYears(shown.Schlecht, await returnBars()))
+      fail(indexLabel, 'Zuschlag 2,1 statt 2,0 % ändert die Börsenjahre')
+    if (await shift.count()) fail(indexLabel, 'Hinweis schon bei kleiner Änderung')
+    await set(dividend, '4')
+    await set(inflation, '10')
+    const hints = []
+    for (const name of ['Gut', 'Mittel', 'Schlecht']) {
+      await showCourse(name)
+      if (!sameYears(shown[name], await returnBars()))
+        fail(indexLabel, `Zuschlag 4 % und Inflation 10 % ändern die Börsenjahre („${name}“)`)
+      if (await shift.count()) hints.push(`${name}: ${await shift.innerText()}`)
+    }
+    if (!hints.length || !hints.every((text) => /tragen \d+\s%/.test(text)))
+      fail(indexLabel, `Hinweis auf verschobenen Verlauf: „${hints.join(' | ')}“`)
+    else await showCourse(hints[0].split(':')[0])
+    if (imageDir)
+      await indexPage
+        .locator('.withdrawal__course')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-course-shift.png') })
+    await indexPage.getByRole('button', { name: 'Neu auslosen', exact: true }).click()
+    await indexPage.waitForTimeout(400)
+    if (await shift.count()) fail(indexLabel, 'Hinweis bleibt nach dem Auslosen stehen')
+    await set(inflation, '2')
     await dividend.fill('0')
     await dividend.press('Tab')
     await indexPage.waitForTimeout(500)
