@@ -43,6 +43,76 @@ export interface PlanYear {
   carried: Record<WithdrawalStrategyKey, number | null>
 }
 
+/** Was zu einem Jahr eingetragen ist; im Startjahr zählt keine Inflation. */
+function enteredYear(
+  year: number,
+  entry: WithdrawalPlanEntry | undefined,
+  isStart: boolean,
+): Pick<PlanYear, 'year' | 'value' | 'source' | 'withdrawn' | 'inflationPercent'> {
+  return {
+    year,
+    value: entry?.value ?? null,
+    source: entry?.source ?? null,
+    withdrawn: entry?.withdrawn ?? null,
+    inflationPercent: isStart ? null : (entry?.inflationPercent ?? null),
+  }
+}
+
+/** Betrag des Vorjahrs, um die Inflation angepasst; ohne Vorjahr offen. */
+function adjusted(amount: number | null, inflation: number): number | null {
+  return amount === null ? null : amount * (1 + inflation)
+}
+
+/** Kürzt einen Betrag auf das, was im Depot ist; ein offener bleibt offen. */
+function atMost(amount: number | null, available: number): number | null {
+  return amount === null ? null : Math.min(amount, available)
+}
+
+/** Was den Betrag bestimmt hat: der Depotwert vor den Grenzen der Strategie. */
+function limitOf(step: SpendingStep | null, available: number): AmountLimit | null {
+  if (!step) return null
+  return step.amount > available ? 'value' : step.limit
+}
+
+/** Rechnet ein Jahr; `previous` sind die Beträge, an denen es sich misst. */
+function planYear(
+  plan: WithdrawalPlan,
+  base: number | null,
+  entered: ReturnType<typeof enteredYear>,
+  previous: PlanYear['carried'],
+): PlanYear {
+  const { rules, startYear } = plan
+  const { year, value } = entered
+  const inflation = (entered.inflationPercent ?? rules.inflationPercent) / 100
+  const available = value ?? Infinity
+
+  const fixed =
+    base === null
+      ? null
+      : fixedPercentStrategy(
+          rules.ratePercent,
+          rules.inflationAdjusted,
+        )({
+          year: year - startYear,
+          value: value ?? 0,
+          previous: previous.fixed,
+          base,
+          inflation,
+        }).amount
+
+  const measurable = value !== null && (year === startYear || previous.dynamic !== null)
+  const step = measurable ? dynamicSpendingStep(rules, value, previous.dynamic, inflation) : null
+  const planned = step ? step.amount : adjusted(previous.dynamic, inflation)
+
+  return {
+    ...entered,
+    fixed: atMost(fixed, available),
+    dynamic: atMost(step && step.amount, available),
+    limit: limitOf(step, available),
+    carried: { fixed, dynamic: entered.withdrawn || planned },
+  }
+}
+
 /**
  * Mögliche Entnahmen je Jahr vom Startjahr bis heute.
  *
@@ -67,51 +137,21 @@ export interface PlanYear {
  * @param currentYear Laufendes Kalenderjahr.
  */
 export function planYears(plan: WithdrawalPlan, currentYear: number): PlanYear[] {
-  const { rules, startYear } = plan
-  const fixedStrategy = fixedPercentStrategy(rules.ratePercent, rules.inflationAdjusted)
+  const { startYear } = plan
   const entries = new Map(plan.years.map((entry) => [entry.year, entry]))
   const base = entries.get(startYear)?.value ?? null
 
   const rows: PlanYear[] = []
-  let fixedPrevious: number | null = null
-  let dynamicPrevious: number | null = null
+  let previous: PlanYear['carried'] = { fixed: null, dynamic: null }
   for (let year = startYear; year <= currentYear; year += 1) {
-    const entry = entries.get(year)
-    const value = entry?.value ?? null
-    const withdrawn = entry?.withdrawn ?? null
-    const isStart = year === startYear
-    const inflationPercent = isStart ? null : (entry?.inflationPercent ?? null)
-    const inflation = (inflationPercent ?? rules.inflationPercent) / 100
-    const fixed: number | null =
-      base === null
-        ? null
-        : fixedStrategy({
-            year: year - startYear,
-            value: value ?? 0,
-            previous: fixedPrevious,
-            base,
-            inflation,
-          }).amount
-    const step: SpendingStep | null =
-      value === null || (!isStart && dynamicPrevious === null)
-        ? null
-        : dynamicSpendingStep(rules, value, dynamicPrevious, inflation)
-    const available = value ?? Infinity
-    const planned: number | null =
-      step?.amount ?? (dynamicPrevious === null ? null : dynamicPrevious * (1 + inflation))
-    fixedPrevious = fixed
-    dynamicPrevious = withdrawn || planned
-    rows.push({
-      year,
-      value,
-      source: entry?.source ?? null,
-      inflationPercent,
-      fixed: fixed === null ? null : Math.min(fixed, available),
-      dynamic: step && Math.min(step.amount, available),
-      limit: step && (step.amount > available ? 'value' : step.limit),
-      withdrawn,
-      carried: { fixed: fixedPrevious, dynamic: dynamicPrevious },
-    })
+    const row = planYear(
+      plan,
+      base,
+      enteredYear(year, entries.get(year), year === startYear),
+      previous,
+    )
+    rows.push(row)
+    previous = row.carried
   }
   return rows
 }
