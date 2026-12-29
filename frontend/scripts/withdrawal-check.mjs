@@ -1475,8 +1475,14 @@ try {
 
     // „Simulation“ verändert den Plan nicht.
     await openWithdrawal()
+    // Erst nach dem Speichern neu laden, sonst geht die Eingabe unter Last verloren.
+    const rateSaved = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/data/settings') && response.request().method() === 'PUT',
+      { timeout: 10000 },
+    )
     await fillNumber(page.locator('.strategy__rate input'), '6')
-    await page.waitForTimeout(400)
+    await rateSaved
     await openCurrent()
     await page.reload()
     await page.locator('.plan__row').first().waitFor({ timeout: 20000 })
