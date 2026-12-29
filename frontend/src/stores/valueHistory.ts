@@ -16,6 +16,7 @@ import { consola } from 'consola'
 import { createValueSnapshotRepository } from '@/data/repository'
 import {
   buildBacktest,
+  isoDay,
   snapshotPoints,
   toSnapshot,
   truthStart,
@@ -25,13 +26,6 @@ import {
 import type { PerformanceDay } from '@/domain/performanceCsv'
 import type { HistoryPoint } from '@/domain/sparkline'
 import { isCurrency } from '@/domain/fx'
-
-/** Tagesdatum als `YYYY-MM-DD` in der Zeitzone des Rechners. */
-export function isoDay(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
-}
 
 export const useValueHistoryStore = defineStore('valueHistory', () => {
   const repository = createValueSnapshotRepository()

@@ -35,6 +35,14 @@ function createFixture() {
   }
 }
 
+/** Richtet das Admin-Konto `mike` ein, meldet es an und liefert sein Sitzungscookie. */
+async function setUpAdmin(app: ReturnType<typeof createFixture>['app']): Promise<string> {
+  const account = { username: 'mike', password: 'Test-password-123' }
+  await app.request(`${origin}/api/setup`, jsonRequest({ code: 'setup-code', ...account }))
+  const login = await app.request(`${origin}/api/auth/login`, jsonRequest(account))
+  return login.headers.get('set-cookie') ?? ''
+}
+
 function jsonRequest(body: unknown, cookie?: string, requestOrigin = origin) {
   return {
     method: 'POST',
@@ -157,15 +165,7 @@ describe('eigene Konto-API', () => {
 
   it('widerruft nach Reset Sitzungen und schützt den letzten aktiven Admin', async () => {
     const { app, repository } = createFixture()
-    await app.request(
-      `${origin}/api/setup`,
-      jsonRequest({ code: 'setup-code', username: 'mike', password: 'Test-password-123' }),
-    )
-    const login = await app.request(
-      `${origin}/api/auth/login`,
-      jsonRequest({ username: 'mike', password: 'Test-password-123' }),
-    )
-    const adminCookie = login.headers.get('set-cookie') ?? ''
+    const adminCookie = await setUpAdmin(app)
     const adminId = repository.findUserByName('mike')?.id
     expect(
       (
@@ -326,15 +326,7 @@ describe('eigene Konto-API', () => {
 
   it('sperrt den Kennwortwechsel nach wiederholt falschem bisherigem Kennwort (T-94)', async () => {
     const { app, repository } = createFixture()
-    await app.request(
-      `${origin}/api/setup`,
-      jsonRequest({ code: 'setup-code', username: 'mike', password: 'Test-password-123' }),
-    )
-    const login = await app.request(
-      `${origin}/api/auth/login`,
-      jsonRequest({ username: 'mike', password: 'Test-password-123' }),
-    )
-    const cookie = login.headers.get('set-cookie') ?? ''
+    const cookie = await setUpAdmin(app)
     const attempt = (currentPassword: string) =>
       app.request(
         `${origin}/api/auth/password`,
@@ -432,15 +424,7 @@ describe('Origin-Prüfung für alle Pfadformen (T-125)', () => {
     'weist eine schreibende Anfrage fremder Herkunft auf %s ab',
     async (path) => {
       const { app, repository } = createFixture()
-      await app.request(
-        `${origin}/api/setup`,
-        jsonRequest({ code: 'setup-code', username: 'mike', password: 'Test-password-123' }),
-      )
-      const login = await app.request(
-        `${origin}/api/auth/login`,
-        jsonRequest({ username: 'mike', password: 'Test-password-123' }),
-      )
-      const cookie = login.headers.get('set-cookie') ?? ''
+      const cookie = await setUpAdmin(app)
       const response = await app.request(
         `${origin}${path}`,
         jsonRequest(

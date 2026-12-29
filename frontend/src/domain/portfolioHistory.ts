@@ -119,6 +119,13 @@ export function snapshotPoints(snapshots: ValueSnapshot[]): HistoryPoint[] {
     .map((snapshot) => ({ date: snapshot.date, close: snapshot.total }))
 }
 
+/** Tagesdatum als `YYYY-MM-DD` in der Zeitzone des Rechners. */
+export function isoDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
 /**
  * Beschneidet Punkte auf die letzten `days` Tage.
  *
@@ -129,12 +136,9 @@ export function snapshotPoints(snapshots: ValueSnapshot[]): HistoryPoint[] {
 export function withinDays(points: HistoryPoint[], days: number, today: Date): HistoryPoint[] {
   if (days <= 0) return points
 
-  const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days)
-  const iso = `${limit.getFullYear()}-${String(limit.getMonth() + 1).padStart(2, '0')}-${String(
-    limit.getDate(),
-  ).padStart(2, '0')}`
+  const limit = isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - days))
 
-  return points.filter((point) => point.date >= iso)
+  return points.filter((point) => point.date >= limit)
 }
 
 /**

@@ -389,9 +389,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Index, x%-Strategie, Vanguard Dynamic Spending und
   Vergleich in Banddiagrammen, einzelnem Verlauf und Entnahmeplan samt Prognose; braucht
   `--demo-accounts` ohne `--demo-details`) und
-  `confirm-dialog-check.mjs` (T-173, T-197: Rückfragen vor dem Löschen und
+  `confirm-dialog-check.mjs` (T-173, T-197, T-226: Rückfragen vor dem Löschen und
   Überschreiben; Titel, Verb, Rot und Fokus je Stelle, Abbruch mit Escape und
-  Enter, Wirkung nach dem Bestätigen, dazu der Hinweis bei einer Linkadresse
+  Enter, Wirkung nach dem Bestätigen, Löschen eines Depots mit eigener
+  Freigabeliste ohne Fehler, T-226, dazu der Hinweis bei einer Linkadresse
   ohne http oder https, T-197; braucht `--demo-accounts`) und
   `performance-import-check.mjs` (T-224: Import der Depotentwicklung aus
   Portfolio Performance; Abweisung, Vorschau, Wirkung in Wertverlauf,
