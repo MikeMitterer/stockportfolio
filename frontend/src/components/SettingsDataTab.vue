@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
  * Reiter „Daten" der Einstellungen: Zeitraum des Rückblicks, Referenzindex
- * des Gesamtwert-Diagramms, Kursbeschaffung und Depot-Verwaltung.
+ * des Gesamtwert-Diagramms, Kursbeschaffung, Import der Depotentwicklung und
+ * Depot-Verwaltung.
  */
 import { useI18n } from 'vue-i18n'
 import { NButton, NButtonGroup, NCard, NInputNumber, NSwitch } from 'naive-ui'
+import PerformanceImport from '@/components/PerformanceImport.vue'
 import PortfolioManager from '@/components/PortfolioManager.vue'
 import ReferenceIndexSetting from '@/components/ReferenceIndexSetting.vue'
 import { HISTORY_PERIODS, HISTORY_PERIOD_INFO } from '@/domain/historyPeriod'
@@ -122,6 +124,14 @@ async function setStaleAfterMinutes(value: number | null): Promise<void> {
           <span class="settings__hint">{{ t('settings.staleAfterHint') }}</span>
         </label>
       </div>
+    </NCard>
+
+    <NCard :bordered="false" class="settings__card settings__card--full">
+      <template #header>
+        <span class="settings__card-title">{{ t('performanceImport.heading') }}</span>
+      </template>
+
+      <PerformanceImport />
     </NCard>
 
     <NCard :bordered="false" class="settings__card settings__card--wide">

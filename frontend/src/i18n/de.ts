@@ -645,6 +645,36 @@ export const de = {
     deleteText: '{positions}, Einstellungen und Tageswerte gehen endgültig verloren.',
   },
 
+  performanceImport: {
+    heading: 'Depotentwicklung importieren',
+    intro:
+      'Übernimmt frühere Tageswerte aus Portfolio Performance in das aktive Depot. Exportiere dort im Performance-Diagramm über „Daten exportieren“ den Eintrag „Gesamtportfolio“; der Berichtszeitraum bestimmt, wie weit die Werte zurückreichen.',
+    choose: 'CSV-Datei wählen …',
+    period: 'Zeitraum',
+    periodValue: '{from} bis {to}',
+    taken: 'Wird übernommen',
+    skipped: 'Übersprungen',
+    skippedValue: '{days}: Dafür gibt es eigene Aufzeichnungen, sie bleiben unverändert.',
+    lastValue: 'Letzter Wert',
+    currency:
+      'Die Datei nennt keine Währung. Die Beträge gelten als {currency}, die Währung dieses Depots.',
+    deviation:
+      'An den Tagen, die StockPortfolio selbst aufgezeichnet hat, weicht die Datei im Mittel um {percent} ab. Prüfe, ob Depot und Währung stimmen.',
+    apply: 'Werte übernehmen',
+    done: '{days} übernommen. Der Wertverlauf im Dashboard zeigt sie jetzt.',
+    failed: 'Die Werte ließen sich nicht übernehmen: {reason}',
+    errors: {
+      columns:
+        'Diese Datei enthält nicht die Spalten Datum, Wert, Zugänge und Abgänge. Exportiere „Gesamtportfolio“, nicht die Diagrammdaten; Portfolio Performance muss auf Deutsch oder Englisch eingestellt sein.',
+      date: 'Zeile {line}: „{value}“ ist kein lesbares Datum. Es wurde nichts übernommen.',
+      duplicate:
+        'Zeile {line}: Der Tag {value} steht doppelt in der Datei. Es wurde nichts übernommen.',
+      amount:
+        'Zeile {line}: „{value}“ ist kein lesbarer Betrag. Es wurde nichts übernommen. Blendet Portfolio Performance Beträge aus, schalte das vor dem Export ab.',
+      empty: 'Die Datei enthält keinen Tag mit einem Depotwert über null.',
+    },
+  },
+
   backup: {
     heading: 'Backup und Wiederherstellung',
     intro:

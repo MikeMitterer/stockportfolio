@@ -9,7 +9,7 @@
  */
 
 import { isCurrency } from '@/domain/fx'
-import type { ValueSnapshot } from '@/domain/portfolioHistory'
+import { toSnapshot, type ValueSnapshot } from '@/domain/portfolioHistory'
 import type { AmountSetting, AssetGroup, Portfolio, Position, Settings } from '@/types/portfolio'
 import { ASSET_GROUPS } from '@/types/portfolio'
 
@@ -325,7 +325,7 @@ function parseValueHistory(value: unknown): ValueSnapshot[] {
         typeof entry.total === 'number' &&
         Number.isFinite(entry.total),
     )
-    .map((entry) => ({ date: entry.date, total: entry.total, currency: entry.currency }))
+    .map(toSnapshot)
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 

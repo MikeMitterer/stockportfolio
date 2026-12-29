@@ -23,6 +23,22 @@ export interface ValueSnapshot {
   date: string
   /** Gesamtwert in der Basiswährung. */
   total: number
+  /** Aus Portfolio Performance übernommen statt selbst aufgezeichnet (T-224). */
+  imported?: boolean
+  /** Zugänge minus Abgänge dieses Tages, sofern die Quelle sie nennt. */
+  transfers?: number
+}
+
+/** Nur die Angaben des Tageswerts, ohne Schlüssel und Depot der Ablage. */
+export function toSnapshot(entry: ValueSnapshot): ValueSnapshot {
+  const { date, total, currency, imported, transfers } = entry
+  return {
+    date,
+    total,
+    currency,
+    ...(imported === true && { imported }),
+    ...(Number.isFinite(transfers) && { transfers }),
+  }
 }
 
 /** Bestand einer Position mit ihrem Kursverlauf. */

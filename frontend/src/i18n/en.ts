@@ -622,6 +622,35 @@ export const en: MessageSchema = {
     deleteText: '{positions}, settings and daily values will be lost for good.',
   },
 
+  performanceImport: {
+    heading: 'Import portfolio history',
+    intro:
+      'Adds earlier daily values from Portfolio Performance to the active portfolio. In its performance chart, use “Export data as CSV” and choose “Entire portfolio”; the reporting period determines how far back the values go.',
+    choose: 'Choose CSV file …',
+    period: 'Period',
+    periodValue: '{from} to {to}',
+    taken: 'To be added',
+    skipped: 'Skipped',
+    skippedValue: '{days}: recorded by StockPortfolio itself, they stay unchanged.',
+    lastValue: 'Last value',
+    currency:
+      'The file does not name a currency. The amounts are taken as {currency}, the currency of this portfolio.',
+    deviation:
+      'On the days StockPortfolio recorded itself, the file differs by {percent} on average. Check that portfolio and currency match.',
+    apply: 'Add values',
+    done: '{days} added. The value history on the dashboard now shows them.',
+    failed: 'The values could not be added: {reason}',
+    errors: {
+      columns:
+        'This file does not contain the columns Date, Value, Deposits and Withdrawals. Export “Entire portfolio”, not the chart data; Portfolio Performance must be set to English or German.',
+      date: 'Line {line}: “{value}” is not a readable date. Nothing was added.',
+      duplicate: 'Line {line}: the day {value} appears twice in the file. Nothing was added.',
+      amount:
+        'Line {line}: “{value}” is not a readable amount. Nothing was added. If Portfolio Performance hides amounts, turn that off before exporting.',
+      empty: 'The file contains no day with a portfolio value above zero.',
+    },
+  },
+
   backup: {
     heading: 'Backup and restore',
     intro:

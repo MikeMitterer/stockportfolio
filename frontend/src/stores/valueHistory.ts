@@ -17,10 +17,12 @@ import { createValueSnapshotRepository } from '@/data/repository'
 import {
   buildBacktest,
   snapshotPoints,
+  toSnapshot,
   truthStart,
   type BacktestInput,
   type ValueSnapshot,
 } from '@/domain/portfolioHistory'
+import type { PerformanceDay } from '@/domain/performanceCsv'
 import type { HistoryPoint } from '@/domain/sparkline'
 import { isCurrency } from '@/domain/fx'
 
@@ -64,9 +66,7 @@ export const useValueHistoryStore = defineStore('valueHistory', () => {
     loaded.value = false
     const entries = await repository.findByPortfolio(portfolioId)
     if (sequence !== loadSequence) return
-    snapshots.value = entries
-      .filter((entry) => entry.currency === currency)
-      .map((entry) => ({ date: entry.date, total: entry.total, currency: entry.currency }))
+    snapshots.value = entries.filter((entry) => entry.currency === currency).map(toSnapshot)
     loaded.value = true
   }
 
@@ -120,6 +120,19 @@ export const useValueHistoryStore = defineStore('valueHistory', () => {
     }
   }
 
+  /**
+   * Übernimmt Tageswerte aus Portfolio Performance in einem Schritt (T-224).
+   * Selbst aufgezeichnete Tage bleiben unverändert.
+   */
+  async function importDays(
+    portfolioId: string,
+    days: PerformanceDay[],
+    currency: string,
+  ): Promise<void> {
+    await repository.importDays(portfolioId, days, currency)
+    await load(portfolioId, currency)
+  }
+
   /** Rechnet den Rückblick neu; `inputs` kommen aus dem Dashboard. */
   function computeBacktest(inputs: BacktestInput[]): void {
     backtest.value = buildBacktest(inputs)
@@ -128,9 +141,7 @@ export const useValueHistoryStore = defineStore('valueHistory', () => {
   /** Backups erhalten alle Währungsreihen; die Anzeige filtert separat. */
   async function exportAll(portfolioId: string): Promise<ValueSnapshot[]> {
     const entries = await repository.findByPortfolio(portfolioId)
-    return entries
-      .filter((entry) => isCurrency(entry.currency))
-      .map(({ date, total, currency }) => ({ date, total, currency }))
+    return entries.filter((entry) => isCurrency(entry.currency)).map(toSnapshot)
   }
 
   /** Verwirft die Tageswerte eines gelöschten Depots. */
@@ -148,6 +159,7 @@ export const useValueHistoryStore = defineStore('valueHistory', () => {
     load,
     ensure,
     record,
+    importDays,
     computeBacktest,
     exportAll,
     forget,

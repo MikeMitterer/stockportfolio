@@ -231,6 +231,27 @@ blasse Rückschau bewertet die **heutigen Bestände** zu früheren Kursen;
 sie ist keine historische Wertentwicklung. Die Aufzeichnung beginnt, sobald du
 die App nutzt. Tageswerte sind Teil des Backups.
 
+**Frühere Werte importieren:** Führst du dein Depot auch in Portfolio
+Performance, übernimmst du dessen Tageswerte:
+
+1. Öffne in Portfolio Performance das Performance-Diagramm und wähle den
+   Berichtszeitraum, der übernommen werden soll. Das Programm muss auf Deutsch
+   oder Englisch eingestellt sein und darf keine Beträge ausblenden.
+2. Wähle _Daten exportieren → „Gesamtportfolio“ exportieren_. Fehlt der
+   Eintrag, nimm das Gesamtportfolio erst ins Diagramm auf. _Diagrammdaten
+   exportieren_ passt nicht, diese Datei enthält nur Prozentwerte.
+3. Wähle die CSV-Datei in StockPortfolio unter _Einstellungen → Daten →
+   Depotentwicklung importieren_. Die Vorschau zeigt Zeitraum und Zahl der
+   Tage; gespeichert wird erst mit _Werte übernehmen_.
+
+Tage, die StockPortfolio selbst aufgezeichnet hat, bleiben unverändert. Ein
+zweiter Import ersetzt nur früher importierte Tage. Die Datei nennt keine
+Währung, die Beträge gelten in der Basiswährung des aktiven Depots. Weichen
+sie an gemeinsamen Tagen im Mittel um mindestens 5 % von den eigenen Werten ab,
+warnt die Vorschau. Ist eine Zeile unlesbar, wird nichts übernommen. Die
+importierten Werte erscheinen im Wertverlauf und füllen fehlende Januarwerte
+im [Entnahmeplan](#dieses-jahr).
+
 **Referenzindex:** Unter _Einstellungen → Daten_ legst du per ISIN oder Ticker
 ein Vergleichspapier fest, etwa einen ETF auf den FTSE All-World. Es muss in
 StockInfo aufgenommen sein, aber nicht im Depot liegen; unbekannte oder

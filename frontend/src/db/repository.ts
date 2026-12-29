@@ -6,6 +6,7 @@
  */
 
 import { allowlistId, getDb, SETTINGS_KEY, type AllowlistEntry, type HistoryEntry } from './schema'
+import { mergePerformanceDays, type PerformanceDay } from '@/domain/performanceCsv'
 import type { ValueSnapshotEntry } from '@/db/schema'
 import type { Portfolio, QuoteCacheEntry, Settings } from '@/types/portfolio'
 
@@ -206,6 +207,18 @@ export class ValueSnapshotRepository {
       total,
       currency,
     })
+  }
+
+  /** Ergänzt importierte Tage; selbst aufgezeichnete bleiben unverändert. */
+  async importDays(portfolioId: string, days: PerformanceDay[], currency: string): Promise<void> {
+    const merged = mergePerformanceDays(await this.findByPortfolio(portfolioId), days, currency)
+    const db = await getDb()
+    const tx = db.transaction('valueSnapshots', 'readwrite')
+    for (const entry of merged) {
+      const key = `${portfolioId}::${entry.currency}::${entry.date}`
+      await tx.store.put({ ...entry, portfolioId, key })
+    }
+    await tx.done
   }
 
   /** Verwirft alle Tageswerte eines Depots — für „Depot gelöscht". */
