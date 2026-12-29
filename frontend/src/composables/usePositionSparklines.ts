@@ -14,7 +14,7 @@ import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { STOCK_INFO_CLIENT, type StockInfoClient } from '@/api/stockinfo/client'
 import { HISTORY_PERIOD_INFO } from '@/domain/historyPeriod'
-import type { PositionResult } from '@/domain/rebalancing'
+import type { PositionResult } from '@/domain/rebalancingRows'
 import { useHistoryStore, type HistorySeries } from '@/stores/history'
 import { useSettingsStore } from '@/stores/settings'
 

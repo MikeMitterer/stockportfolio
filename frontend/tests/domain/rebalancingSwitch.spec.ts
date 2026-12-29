@@ -5,7 +5,8 @@
  * Gespeichert wird `rebalancing` mit genau der Bedeutung des Schalters.
  */
 import { describe, expect, it } from 'vitest'
-import { computeRebalancing, rebalancingDefault, rebalancingEnabled } from '@/domain/rebalancing'
+import { computeRebalancing } from '@/domain/rebalancing'
+import { rebalancingDefault, rebalancingEnabled } from '@/domain/rebalancingRows'
 import { computeTradePlan } from '@/domain/tradePlan'
 import type { Portfolio, Position, QuoteMap } from '@/types/portfolio'
 import {

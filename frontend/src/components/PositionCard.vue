@@ -17,7 +17,7 @@ import {
 } from '@/domain/positionIdentity'
 import { useQuoteIssue } from '@/composables/useQuoteIssue'
 import { integer, money, percent } from '@/domain/formatters'
-import type { PositionResult } from '@/domain/rebalancing'
+import type { PositionResult } from '@/domain/rebalancingRows'
 import type { ExternalLink } from '@/types/portfolio'
 
 /**

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { safeStorage, UxCaret } from '@mmit/ux-foundation'
 import GroupBar from '@/components/GroupBar.vue'
 import { percent } from '@/domain/formatters'
-import type { GroupResult } from '@/domain/rebalancing'
+import type { GroupResult } from '@/domain/rebalancingRows'
 
 /**
  * Assetklassen-Balken über der Positionstabelle, ein- und ausklappbar; der

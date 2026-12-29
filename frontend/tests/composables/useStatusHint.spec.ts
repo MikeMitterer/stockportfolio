@@ -5,7 +5,7 @@ import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { nearThresholds, useStatusHint } from '@/composables/useStatusHint'
-import { isNearBand } from '@/domain/rebalancing'
+import { isNearBand } from '@/domain/rebalancingBands'
 import { useSettingsStore } from '@/stores/settings'
 import { useLocaleStore } from '@/stores/locale'
 
