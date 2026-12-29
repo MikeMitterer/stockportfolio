@@ -988,6 +988,9 @@ export const en: MessageSchema = {
     goalPreserve: 'Preserve the portfolio',
     goalPreserveHint:
       'At the end, the portfolio should buy you at least as much as the base amount does today.',
+    certainty: 'Required certainty (%)',
+    certaintyHint:
+      'This percentage of the runs should reach the goal. The result shows the withdrawal rate that allows it.',
     baseAmount: 'Starting amount',
     baseAmountSuggested: 'Suggested: current portfolio value.',
     baseAmountPartial: 'Suggestion: current portfolio value, but incomplete.',
@@ -1090,6 +1093,12 @@ export const en: MessageSchema = {
     preserves: 'of the runs preserve the portfolio until {age}.',
     notPreserved:
       'In none of the {runs} runs does it have less purchasing power at the end than today. | In {count} of {runs} runs it has less purchasing power at the end than today. | In {count} of {runs} runs it has less purchasing power at the end than today.',
+    possibleRate:
+      'For {certainty} % of the runs to reach the goal, you can withdraw at most {rate}: {amount} in the first year.',
+    possibleCurrent: 'This is the rate you have set.',
+    possibleAdopt: 'Use this rate',
+    possibleNone:
+      'No withdrawal rate lets {certainty} % of the runs reach the goal. Lower the required certainty or choose another goal.',
     lastsFlexible: 'The withdrawal can fall in weak years.',
     kpiFirst: 'Withdrawal in the first year',
     kpiFirstHint: 'about {amount} per month',

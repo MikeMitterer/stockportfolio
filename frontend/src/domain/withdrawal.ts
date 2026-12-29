@@ -11,7 +11,7 @@
  * dazu; Simulation und Auswertung bleiben dieselben.
  */
 
-import type { WithdrawalRules } from '@/types/portfolio'
+import type { WithdrawalGoal, WithdrawalRules, WithdrawalStrategyKey } from '@/types/portfolio'
 import { band, type Band } from './montecarlo'
 
 /** Was eine Strategie zu Jahresbeginn weiß. */
@@ -152,6 +152,17 @@ export function dynamicSpendingStrategy(
   return ({ value, previous, inflation }) => dynamicSpendingStep(rules, value, previous, inflation)
 }
 
+/** Rechenregel einer Strategie mit den Annahmen der Seite, auf Wunsch mit anderer Quote. */
+export function strategyFrom(
+  key: WithdrawalStrategyKey,
+  rules: WithdrawalRules,
+  ratePercent = key === 'fixed' ? rules.ratePercent : rules.dynamicRatePercent,
+): WithdrawalStrategy {
+  return key === 'fixed'
+    ? fixedPercentStrategy(ratePercent, rules.inflationAdjusted)
+    : dynamicSpendingStrategy(ratePercent, rules.ceilingPercent, rules.floorPercent)
+}
+
 /** Verlauf eines Pfades: Depotwert zu Jahresbeginn und tatsächlich Entnommenes. */
 interface PathOutcome {
   /** Ein Wert mehr als Jahre: der letzte ist der Stand am Ende. */
@@ -242,6 +253,59 @@ function averageInTodaysMoney(withdrawals: number[], inflation: number): number 
   return total / withdrawals.length
 }
 
+/** Hat ein Pfad jeden Betrag ausgezahlt und beim Depoterhalt auch die Kaufkraft bewahrt? */
+function reachesGoal(
+  { covered, values }: PathOutcome,
+  goal: WithdrawalGoal,
+  base: number,
+  inflation: number,
+): boolean {
+  if (!covered || goal === 'deplete') return covered
+  // Ein Cent Spielraum wie bei der Deckung eines Betrags.
+  return values.at(-1)! >= sameValueLater(base, inflation, values.length - 1) - 0.005
+}
+
+/** Kleinste und größte gesuchte Quote in Zehntelprozent, wie das Eingabefeld. */
+const RATE_TENTHS = { min: 1, max: 1000 }
+
+/**
+ * Höchste Entnahmequote auf 0,1 Prozentpunkte, mit der genug Pfade das Ziel
+ * erreichen (T-219); `null`, wenn es schon die kleinste verfehlt.
+ *
+ * Halbiert den Bereich, weil eine höhere Quote praktisch nie mehr Pfade gelingen
+ * lässt. Die nächsthöhere Quote verfehlt das Ziel in jedem Fall. Nur mit weiten
+ * Grenzen kann bei Dynamic Spending ein einzelner Pfad aus der Reihe tanzen.
+ *
+ * @param strategyAt       Strategie zu einer Quote in Prozent.
+ * @param certaintyPercent Verlangter Anteil gelungener Pfade in Prozent.
+ */
+export function highestRate(
+  paths: number[][],
+  strategyAt: (ratePercent: number) => WithdrawalStrategy,
+  goal: WithdrawalGoal,
+  certaintyPercent: number,
+  base: number,
+  inflation: number,
+): number | null {
+  const allowedMisses = paths.length * (1 - certaintyPercent / 100) + 1e-9
+  const reaches = (tenths: number): boolean => {
+    const strategy = strategyAt(tenths / 10)
+    let misses = 0
+    return paths.every((path) => {
+      if (!reachesGoal(runPath(path, strategy, base, inflation), goal, base, inflation)) misses += 1
+      return misses <= allowedMisses
+    })
+  }
+  let { min: low, max: high } = RATE_TENTHS
+  if (paths.length === 0 || !reaches(low)) return null
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2)
+    if (reaches(middle)) low = middle
+    else high = middle - 1
+  }
+  return low / 10
+}
+
 /**
  * Wertet eine Strategie über alle Renditepfade aus.
  *
@@ -269,14 +333,14 @@ export function evaluateStrategy(
         year < horizon ? band(outcomes.map((outcome) => outcome.withdrawals[year]!)) : null,
     })
   }
-  const covered = outcomes.filter((outcome) => outcome.covered)
-  // Ein Cent Spielraum wie bei der Deckung eines Betrags.
-  const needed = sameValueLater(base, inflation, horizon) - 0.005
-  const preserved = covered.filter((outcome) => outcome.values[horizon]! >= needed)
+  const share = (goal: WithdrawalGoal) => {
+    const reached = outcomes.filter((outcome) => reachesGoal(outcome, goal, base, inflation))
+    return outcomes.length ? reached.length / outcomes.length : 0
+  }
   return {
     years,
-    successRate: outcomes.length ? covered.length / outcomes.length : 0,
-    preservedRate: outcomes.length ? preserved.length / outcomes.length : 0,
+    successRate: share('deplete'),
+    preservedRate: share('preserve'),
     firstWithdrawal: Math.max(
       0,
       strategy({ year: 0, value: base, previous: null, base, inflation }).amount,

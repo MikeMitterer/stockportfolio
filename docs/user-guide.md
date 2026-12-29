@@ -345,6 +345,9 @@ Datenbasis mit ihren Hinweisen steht immer da.
   Basisbetrag. Aus 500.000 € werden dafür bei 2 % Inflation in 30 Jahren rund
   905.700 €. Das Ziel ändert, woran die Durchläufe gemessen werden, nicht die
   Entnahme selbst.
+- **Verlangte Sicherheit:** So viel Prozent der Durchläufe sollen das Ziel
+  erreichen, voreingestellt 90 %. Daraus berechnet die Seite die mögliche
+  Entnahmequote.
 - **Basisbetrag:** Vorgeschlagen ist der aktuelle Depotwert. Du kannst einen
   eigenen Betrag eintragen; dann erscheint neben der Beschriftung ein Pfeil,
   _Depotwert übernehmen_, der den Vorschlag wiederherstellt.
@@ -409,6 +412,11 @@ und der einzelne Verlauf wird passend zu deinen Angaben neu gewählt.
   wurde ausgezahlt, und der Endwert hat mindestens die Kaufkraft des
   Basisbetrags. Bei Dynamic Spending kann die Entnahme dabei in schwachen
   Jahren sinken.
+- **Mögliche Entnahmequote:** die höchste Quote je Strategie, auf 0,1
+  Prozentpunkte, mit der die verlangte Sicherheit erreicht wird, samt Betrag
+  im ersten Jahr. _Quote übernehmen_ stellt sie in den Parametern ein.
+  Wechselst du das Ziel, siehst du, wie viel weniger beim Depoterhalt möglich
+  ist. Erreicht keine Quote das Ziel, sagt die Seite das.
 - _Entnahme im ersten Jahr_ samt Monatsbetrag und _Depotwert_ am Ende als
   Median.
 - _Entnahme im Schnitt pro Jahr_: was du bis zum Endalter durchschnittlich

@@ -76,6 +76,8 @@ const successTone = computed(() => {
         <template v-if="flexible">{{ t('withdrawal.lastsFlexible') }}</template>
       </span>
     </p>
+    <!-- Mögliche Quote (T-219), zwischen Hauptaussage und Zahlen. -->
+    <slot />
     <div class="withdrawal-kpis__grid">
       <KpiCard
         plain

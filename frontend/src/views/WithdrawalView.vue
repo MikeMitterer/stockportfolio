@@ -15,18 +15,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { NAlert, NButton, NCard, NIcon, NInputNumber, NTab, NTabs } from 'naive-ui'
 import SidePanel from '@/components/SidePanel.vue'
 import SliderField from '@/components/SliderField.vue'
-import WithdrawalBandChart, {
-  type BandSeries,
-  type BandTone,
-} from '@/components/WithdrawalBandChart.vue'
+import WithdrawalBandChart from '@/components/WithdrawalBandChart.vue'
 import CollapsibleSection from '@/components/CollapsibleSection.vue'
 import WithdrawalBasisField from '@/components/WithdrawalBasisField.vue'
 import WithdrawalBasisNotes from '@/components/WithdrawalBasisNotes.vue'
 import WithdrawalCourse from '@/components/WithdrawalCourse.vue'
-import type { CourseSeries } from '@/components/WithdrawalCourseChart.vue'
 import WithdrawalGoalField from '@/components/WithdrawalGoalField.vue'
 import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
+import WithdrawalPossibleRate from '@/components/WithdrawalPossibleRate.vue'
 import WithdrawalSpread from '@/components/WithdrawalSpread.vue'
 import WithdrawalStrategyFields from '@/components/WithdrawalStrategyFields.vue'
 import WithdrawalValueNotice from '@/components/WithdrawalValueNotice.vue'
@@ -35,6 +32,7 @@ import { useAppNotification } from '@/composables/useAppNotification'
 import { usePortfolioCurrency } from '@/composables/usePortfolioCurrency'
 import { usePortfolioValuation } from '@/composables/usePortfolioValuation'
 import { useStrategyNames } from '@/composables/useStrategyNames'
+import { useWithdrawalCharts } from '@/composables/useWithdrawalCharts'
 import { useWithdrawalSettings } from '@/composables/useWithdrawalSettings'
 import { useWithdrawalSimulation } from '@/composables/useWithdrawalSimulation'
 import { SOLID_HISTORY_YEARS } from '@/domain/montecarlo'
@@ -60,8 +58,7 @@ const total = computed(() => valuation.value?.total ?? 0)
 
 const { withdrawal, adjust } = useWithdrawalSettings()
 const simulation = useWithdrawalSimulation(withdrawal, adjust, client, total, baseCurrency)
-const { lifeIssue, basis, history, series, outcomes, startAge, endAge, spread, course, courses } =
-  simulation
+const { lifeIssue, basis, history, series, outcomes, startAge, endAge, spread, course } = simulation
 
 /** Beruht das Ergebnis auf dem Depotwert und fehlen darin Positionen? */
 const partialBase = computed(() => !simulation.baseOverridden.value && missing.value.length > 0)
@@ -96,12 +93,6 @@ const endAgeHint = computed(() =>
 
 /** Obergrenze des durchgespielten Alters; älter wird eine Lebenserwartung kaum gewählt. */
 const MAX_END_AGE = 110
-
-/** Der Ton gehört zur Strategie, nicht zur Reihenfolge — einzeln wie im Vergleich. */
-const STRATEGY_TONES: Record<WithdrawalStrategyKey, BandTone> = {
-  fixed: 'primary',
-  dynamic: 'secondary',
-}
 
 onMounted(async () => {
   if (!portfolioStore.loaded) await portfolioStore.load()
@@ -154,39 +145,15 @@ notify(
 
 const { strategyName, markedName } = useStrategyNames(() => withdrawal.value.preferredStrategy)
 
-const valueSeries = computed<BandSeries[]>(() =>
-  outcomes.value.map(({ strategy, outcome }) => ({
-    key: strategy,
-    label: strategyName(strategy),
-    tone: STRATEGY_TONES[strategy],
-    points: outcome.years.map((year) => ({ age: year.age, band: year.value })),
-  })),
+const { valueSeries, preserveTarget, withdrawalSeries, courseSeries } = useWithdrawalCharts(
+  simulation,
+  strategyName,
 )
 
-const preserveTarget = computed(() => {
-  const points = simulation.preserveLine.value
-  return points && { label: t('withdrawal.legendPreserve'), points }
-})
-
-const withdrawalSeries = computed<BandSeries[]>(() =>
-  outcomes.value.map(({ strategy, outcome }) => ({
-    key: strategy,
-    label: strategyName(strategy),
-    tone: STRATEGY_TONES[strategy],
-    points: outcome.years.flatMap((year) =>
-      year.withdrawal ? [{ age: year.age, band: year.withdrawal }] : [],
-    ),
-  })),
-)
-
-const courseSeries = computed<CourseSeries[]>(() =>
-  courses.value.map(({ strategy, years }) => ({
-    key: strategy,
-    label: strategyName(strategy),
-    tone: STRATEGY_TONES[strategy],
-    years,
-  })),
-)
+/** Übernimmt die mögliche Quote in die Parameter der Strategie. */
+function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
+  adjust(strategy === 'fixed' ? { ratePercent: rate } : { dynamicRatePercent: rate })
+}
 </script>
 
 <template>
@@ -266,7 +233,17 @@ const courseSeries = computed<CourseSeries[]>(() =>
               :preserve-amount="preserveTarget?.points.at(-1)?.value ?? null"
               :format-money="formatMoney"
               :heading="outcomes.length > 1 ? markedName(strategy) : undefined"
-            />
+            >
+              <WithdrawalPossibleRate
+                :possible="simulation.possibleRates[strategy].value"
+                :current="
+                  strategy === 'fixed' ? withdrawal.ratePercent : withdrawal.dynamicRatePercent
+                "
+                :certainty-percent="withdrawal.certaintyPercent"
+                :format-money="formatMoney"
+                @adopt="adoptRate(strategy, $event)"
+              />
+            </WithdrawalKpis>
           </CollapsibleSection>
         </NCard>
 
@@ -352,7 +329,11 @@ const courseSeries = computed<CourseSeries[]>(() =>
             :title="t('withdrawal.groupBase')"
             :level="3"
           >
-            <WithdrawalGoalField :goal="withdrawal.goal" @change="adjust({ goal: $event })" />
+            <WithdrawalGoalField
+              :goal="withdrawal.goal"
+              :certainty-percent="withdrawal.certaintyPercent"
+              @change="adjust"
+            />
 
             <div class="settings__field withdrawal__base">
               <div class="withdrawal__base-head">

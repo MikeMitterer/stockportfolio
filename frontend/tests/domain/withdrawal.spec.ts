@@ -21,6 +21,8 @@ import {
   dynamicSpendingStrategy,
   evaluateStrategy,
   fixedPercentStrategy,
+  highestRate,
+  strategyFrom,
 } from '@/domain/withdrawal'
 import type { HistoryPoint } from '@/domain/sparkline'
 
@@ -290,6 +292,44 @@ describe('Depoterhalt (T-217)', () => {
     const outcome = evaluateStrategy(paths, fixedPercentStrategy(10, false), 100_000, 0.02, 60)
     expect(outcome.successRate).toBeCloseTo(2 / 3, 10)
     expect(outcome.preservedRate).toBeCloseTo(1 / 3, 10)
+  })
+})
+
+describe('Mögliche Entnahmequote (T-219)', () => {
+  const rules = {
+    ratePercent: 4,
+    inflationAdjusted: true,
+    inflationPercent: 2,
+    dynamicRatePercent: 4,
+    ceilingPercent: 5,
+    floorPercent: 2.5,
+  }
+  const random = seededRandom(5)
+  const returns = Array.from({ length: 200 }, () => 0.08 + 0.3 * (random() - 0.5))
+  const paths = sampleReturnPaths(returns, 400, 25, seededRandom(1))
+
+  it.each([
+    ['fixed', 'deplete', 90],
+    ['fixed', 'preserve', 75],
+    ['dynamic', 'deplete', 100],
+    ['dynamic', 'preserve', 90],
+  ] as const)('%s, %s, %d %%: erreicht das Ziel, 0,1 mehr verfehlt es', (key, goal, certainty) => {
+    const share = (rate: number) => {
+      const outcome = evaluateStrategy(paths, strategyFrom(key, rules, rate), 500_000, 0.02, 60)
+      return (goal === 'preserve' ? outcome.preservedRate : outcome.successRate) * 100
+    }
+    const strategyAt = (rate: number) => strategyFrom(key, rules, rate)
+    const rate = highestRate(paths, strategyAt, goal, certainty, 500_000, 0.02)!
+    expect(rate).toBeGreaterThan(0.1)
+    expect(share(rate)).toBeGreaterThanOrEqual(certainty)
+    expect(share((Math.round(rate * 10) + 1) / 10)).toBeLessThan(certainty)
+  })
+
+  it('findet keine, wenn schon die kleinste Quote das Ziel verfehlt', () => {
+    const flat = [Array.from({ length: 25 }, () => 0)]
+    const strategyAt = (rate: number) => strategyFrom('fixed', rules, rate)
+    expect(highestRate(flat, strategyAt, 'preserve', 90, 500_000, 0.02)).toBeNull()
+    expect(highestRate(flat, strategyAt, 'deplete', 90, 500_000, 0.02)).toBe(3.1)
   })
 })
 
