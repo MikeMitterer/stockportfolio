@@ -169,18 +169,62 @@ describe('Renditebasis der Simulation', () => {
   })
 
   it('schlägt Dividenden nur auf, wo der Index keine enthält, und lässt sie ändern', async () => {
-    const { simulation, adjust } = await simulate(
+    const { simulation } = await simulate(
       [indexListing(acwi, 'MSCI ACWI'), indexListing(dax, 'DAX')],
       { [acwi]: monthlyPoints(38), [dax]: monthlyPoints(30) },
     )
     await vi.waitFor(() => expect(simulation.spread.value?.worst).toBeCloseTo(0.12, 5))
-    adjust({ dividendPercent: 1.5 })
+    simulation.setDividend(1.5)
     expect(simulation.spread.value?.worst).toBeCloseTo(0.115, 5)
 
     // Der DAX enthält Dividenden schon; ein mitgenommener Zuschlag zählte sie doppelt.
     simulation.chooseBasis(dax)
     await vi.waitFor(() => expect(simulation.history.value?.years).toBe(30))
     expect(simulation.spread.value?.worst).toBeCloseTo(0.1, 5)
+  })
+
+  it.each([
+    ['aus einer Fassung ohne Zuordnung', {}],
+    ['mit Zuordnung', { dividendIndex: world }],
+  ])(
+    'nimmt den Zuschlag %s nicht mit, wenn ein anderer Index nachrückt (T-218)',
+    async (_, own) => {
+      const flat = monthlyPoints(30).map((point) => ({ ...point, close: 100 }))
+      const stored = {
+        indexBasis: { isin: null, symbol: world, name: 'MSCI World', currency: 'USD' },
+        dividendPercent: 1.5,
+        convertBasis: false,
+        ...own,
+      }
+      const { simulation } = await simulate([indexListing(dax, 'DAX')], { [dax]: flat }, stored)
+      await vi.waitFor(() => expect(simulation.outcomes.value).toHaveLength(2))
+      expect(simulation.basis.value?.symbol).toBe(dax)
+      expect(simulation.dividendPercent.value).toBe(0)
+      expect(simulation.spread.value?.best).toBe(0)
+      // 100.000 abzüglich zehn Entnahmen ab 4.000 mit 2 % Inflation.
+      expect(simulation.outcomes.value[0]!.outcome.years[10]!.value.p50).toBeCloseTo(56_201.12, 2)
+
+      // Führt der Katalog den gewählten Index wieder, gilt der eigene Zuschlag weiter.
+      useInstrumentsStore().instruments = [
+        ...useInstrumentsStore().instruments,
+        indexListing(world, 'MSCI World') as never,
+      ]
+      expect(simulation.basis.value?.symbol).toBe(world)
+      expect(simulation.dividendPercent.value).toBe(1.5)
+    },
+  )
+
+  it('bindet einen eigenen Zuschlag an den vorgeschlagenen Index (T-218)', async () => {
+    const { simulation } = await simulate([indexListing(dax, 'DAX')], { [dax]: monthlyPoints(30) })
+    await vi.waitFor(() => expect(simulation.outcomes.value).toHaveLength(2))
+    simulation.setDividend(0.7)
+    expect(simulation.dividendPercent.value).toBe(0.7)
+
+    // Der MSCI ACWI kommt dazu und rückt als Vorschlag vor den DAX.
+    const catalog = useInstrumentsStore()
+    catalog.instruments = [...catalog.instruments, indexListing(acwi, 'MSCI ACWI') as never]
+    expect(simulation.basis.value?.symbol).toBe(acwi)
+    expect(simulation.dividendPercent.value).toBe(2)
   })
 
   it('meldet eine zu kurze Kurshistorie erst, wenn sie geladen ist', async () => {
@@ -204,7 +248,7 @@ describe('Renditebasis der Simulation', () => {
     const { simulation, adjust } = await simulate(
       [indexListing(acwi, 'MSCI ACWI')],
       { [acwi]: prices },
-      { dividendPercent: 0 },
+      { dividendPercent: 0, dividendIndex: acwi },
       rates,
     )
     await vi.waitFor(() => expect(simulation.outcomes.value).toHaveLength(2))
@@ -218,11 +262,12 @@ describe('Renditebasis der Simulation', () => {
     })
     expect(simulation.unconverted.value).toBeNull()
 
-    adjust({ dividendPercent: 2 })
+    simulation.setDividend(2)
     expect(simulation.spread.value?.worst).toBeCloseTo(1.1 * 0.95 - 1 + 0.02, 5)
 
     // Abgeschaltet zählt der Index selbst, mit seiner ganzen Geschichte (T-209).
-    adjust({ dividendPercent: 0, convertBasis: false })
+    simulation.setDividend(0)
+    adjust({ convertBasis: false })
     expect(simulation.spread.value?.worst).toBeCloseTo(0.1, 5)
     expect(simulation.history.value?.from).toBe(prices[0]!.date)
     expect(simulation.conversion.value).toBeNull()
@@ -233,7 +278,7 @@ describe('Renditebasis der Simulation', () => {
     const { simulation } = await simulate(
       [indexListing(acwi, 'MSCI ACWI')],
       { [acwi]: monthlyPoints(38) },
-      { dividendPercent: 0 },
+      { dividendPercent: 0, dividendIndex: acwi },
     )
     await vi.waitFor(() => expect(simulation.historySettled.value).toBe(true))
 
@@ -315,7 +360,8 @@ describe('Auslosung der Durchläufe (T-205)', () => {
 
     for (const dividendPercent of [2.1, 4, 0]) {
       for (const inflationPercent of [1.1, 10]) {
-        adjust({ dividendPercent, inflationPercent })
+        simulation.setDividend(dividendPercent)
+        adjust({ inflationPercent })
         await nextTick()
         expect(years()).toEqual(drawn)
       }

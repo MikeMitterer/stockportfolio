@@ -152,9 +152,20 @@ export function useWithdrawalBasis(
     usesIndex.value && basis.value ? suggestedDividendPercent(basis.value.symbol) : 0,
   )
 
+  /**
+   * Eigener Zuschlag, sofern er für den verwendeten Index eingetragen wurde.
+   * Fällt der gewählte Index aus dem Katalog, rückt ein anderer nach; enthält
+   * der Dividenden schon, zählte ein mitgenommener Zuschlag sie doppelt (T-218).
+   */
+  const ownDividend = computed(() =>
+    withdrawal.value.dividendIndex === basis.value?.symbol
+      ? withdrawal.value.dividendPercent
+      : null,
+  )
+
   /** Zuschlag in Prozent; bei einem Wertpapier immer 0. */
   const dividendPercent = computed(() =>
-    usesIndex.value ? (withdrawal.value.dividendPercent ?? suggestedDividend.value) : 0,
+    usesIndex.value ? (ownDividend.value ?? suggestedDividend.value) : 0,
   )
 
   const series = computed(() =>
@@ -256,8 +267,18 @@ export function useWithdrawalBasis(
     const instrument =
       basisOptions.value.find((option) => option.value === value)?.instrument ?? null
     adjust(
-      usesIndex.value ? { indexBasis: instrument, dividendPercent: null } : { basis: instrument },
+      usesIndex.value
+        ? { indexBasis: instrument, dividendPercent: null, dividendIndex: null }
+        : { basis: instrument },
     )
+  }
+
+  /** Trägt einen eigenen Zuschlag für den verwendeten Index ein; `null` nimmt den Vorschlag. */
+  function setDividend(percent: number | null): void {
+    adjust({
+      dividendPercent: percent,
+      dividendIndex: percent === null ? null : (basis.value?.symbol ?? null),
+    })
   }
 
   // Auch eine Wahl in einem zweiten Fenster lädt die passende Geschichte.
@@ -294,5 +315,6 @@ export function useWithdrawalBasis(
     conversion,
     unconverted,
     chooseBasis,
+    setDividend,
   }
 }

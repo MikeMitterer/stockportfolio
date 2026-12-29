@@ -347,7 +347,9 @@ Datenbasis mit ihren Hinweisen steht immer da.
   seiner Jahresrenditen. MSCI ACWI und MSCI World enthalten in StockInfo
   keine Dividenden, dafür sind 2 % vorgeschlagen; für jeden anderen Index 0 %.
   Enthält ein Index Dividenden schon, wie der DAX, lass den Zuschlag auf 0.
-  Wählst du einen anderen Index, gilt wieder dessen Vorschlag.
+  Ein eigener Wert gilt nur für den Index, bei dem du ihn einträgst. Wählst
+  du einen anderen oder rückt einer nach, weil StockInfo deinen nicht mehr
+  führt, gilt dessen Vorschlag.
 - **x%-Strategie:** Im ersten Jahr wird die Entnahmequote vom Basisbetrag
   entnommen, voreingestellt 4 %. Mit _Jährlich an die Inflation anpassen_
   steigt der Betrag jedes Jahr um die angenommene Inflation (Vorgabe 2 %);
