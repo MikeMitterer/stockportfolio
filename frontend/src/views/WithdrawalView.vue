@@ -267,9 +267,15 @@ const courseSeries = computed<CourseSeries[]>(() =>
           </CollapsibleSection>
         </NCard>
 
-        <NCard v-if="spread" :bordered="false" class="settings__card">
+        <NCard v-if="spread && basis" :bordered="false" class="settings__card">
           <CollapsibleSection name="withdrawal.spread" :title="t('withdrawal.spreadHeading')">
-            <WithdrawalSpread :spread="spread" />
+            <WithdrawalSpread
+              :spread="spread"
+              :basis-name="basis.name"
+              :converted-from="simulation.conversion.value?.currency ?? null"
+              :base-currency="baseCurrency"
+              :dividend-percent="simulation.dividendPercent.value"
+            />
           </CollapsibleSection>
         </NCard>
 
@@ -278,7 +284,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
             <WithdrawalBandChart
               class="withdrawal__chart withdrawal__chart--value"
               :title="t('withdrawal.chartValue')"
-              :explanation="`${t('withdrawal.explainValue')} ${t('withdrawal.explainBand')}`"
+              :explanation="t('withdrawal.explainValue')"
               :series="valueSeries"
               :currency="baseCurrency"
             />
@@ -290,7 +296,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
             <WithdrawalBandChart
               class="withdrawal__chart withdrawal__chart--withdrawal"
               :title="t('withdrawal.chartWithdrawal')"
-              :explanation="`${t('withdrawal.explainWithdrawal')} ${t('withdrawal.explainBand')}`"
+              :explanation="t('withdrawal.explainWithdrawal')"
               :series="withdrawalSeries"
               :currency="baseCurrency"
             />

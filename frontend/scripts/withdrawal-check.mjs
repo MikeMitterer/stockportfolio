@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -29,7 +29,7 @@
 //      Schieberegler ändert die Quote. Der einzelne Verlauf zeigt Verlustjahre
 //      und verschiedene Entnahmen, kennzeichnet die Jahre an der Untergrenze
 //      und erklärt sie als Text, zeigt Depotwert und tatsächliche Quote
-//      (Tastatur, Tooltip und Text; der Tooltip wird je Jahr nachgerechnet), die Schwankung der Basis steht dabei, und
+//      (Tastatur, Tooltip und Text; der Tooltip wird je Jahr nachgerechnet), die Schwankung nennt ihre Basis, und
 //      das nicht modale Fenster „Parameter“ steht neben dem Ergebnis,
 //      bleibt beim Scrollen da und lässt sich schließen.
 //      „Neu auslosen“ ändert Verlauf, Kennzahlen und Bänder, eine Quote danach
@@ -511,8 +511,10 @@ try {
         if (!legend.includes(name)) fail(compareLabel, `Legende ${chart} ohne „${name}“`)
     }
     const byDefault = await figures('dynamic')
-    if (!byDefault.toLowerCase().includes('spanne der jahresentnahme'))
-      fail(compareLabel, 'Spanne der Jahresentnahme fehlt')
+    if (!byDefault.toLowerCase().includes('entnahme im schnitt pro jahr'))
+      fail(compareLabel, 'Entnahme im Schnitt pro Jahr fehlt')
+    if (!byDefault.includes('Median in heutiger Kaufkraft; in schlechten Verläufen'))
+      fail(compareLabel, 'Wert für schlechte Verläufe fehlt')
     if (byDefault === (await figures('fixed')))
       fail(compareLabel, 'mit Vorgaben gleichen sich beide Strategien')
 
@@ -631,13 +633,13 @@ try {
     for (const part of ['So könnte es Jahr für Jahr laufen', 'zu Jahresbeginn'])
       if (whole.includes(part)) fail(courseLabel, `„${part}“ steht noch da`)
     for (const [chart, start] of [
-      ['value', 'Gezeigt ist, was dein Depot'],
-      ['withdrawal', 'Gezeigt ist, wie viel du'],
+      ['value', 'Die Linie zeigt den Depotwert im Median'],
+      ['withdrawal', 'Die Linie zeigt, wie viel du im Median pro Jahr'],
     ]) {
       const text = await page
         .locator(`.withdrawal__chart--${chart} .band-chart__explanation`)
         .innerText()
-      if (!text.startsWith(start) || !text.includes('acht von zehn Durchläufen'))
+      if (!text.startsWith(start) || !text.includes('in guten und schlechten Verläufen'))
         fail(courseLabel, `Erklärung unter der Legende (${chart}): „${text}“`)
     }
     const years = area.getByRole('slider', { name: 'Börsenrendite, Depotwert und Entnahme' })
@@ -763,7 +765,12 @@ try {
     }
 
     const spread = (await page.locator('.withdrawal__spread').textContent()) ?? ''
-    for (const name of ['Volatilität', 'Schlechteste zwölf Monate', 'Verlustjahre'])
+    for (const name of [
+      `Zwölf-Monats-Renditen von ${longBasis}`,
+      'Volatilität',
+      'Schlechteste zwölf Monate',
+      'Verlustjahre',
+    ])
       if (!spread.includes(name)) fail(courseLabel, `Schwankung ohne „${name}“`)
 
     // Das Fenster steht rechts neben dem Ergebnis, bleibt beim Scrollen da und
@@ -1363,6 +1370,9 @@ try {
       fail(indexLabel, `Datenbasis „${suggested}“`)
     if (!suggested.includes('2,0 % Dividendenzuschlag'))
       fail(indexLabel, `Zuschlag fehlt: „${suggested}“`)
+    const source = await indexPage.locator('.withdrawal__spread-source').innerText()
+    for (const part of ['MSCI ACWI', 'Umgerechnet von USD in EUR', '2,0 % Dividendenzuschlag'])
+      if (!source.includes(part)) fail(indexLabel, `Schwankung ohne „${part}“: „${source}“`)
     if (await indexPage.locator('.withdrawal__outdated').count())
       fail(indexLabel, 'Kurs von gestern gilt als veraltet')
     if (imageDir) await indexPage.screenshot({ path: resolve(imageDir, 'withdrawal-index.png') })

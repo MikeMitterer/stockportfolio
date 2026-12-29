@@ -220,7 +220,19 @@ export interface WithdrawalOutcome {
   successRate: number
   /** Geplanter Betrag im ersten Jahr. */
   firstWithdrawal: number
+  /** Durchschnittliche Jahresentnahme eines Pfads bis zum Ende, in heutiger Kaufkraft. */
+  averageWithdrawal: Band
   runs: number
+}
+
+/**
+ * Durchschnittliche Jahresentnahme eines Pfads in heutiger Kaufkraft (T-215).
+ * Jahre, in denen das Depot aufgebraucht ist, zählen mit null.
+ */
+function averageInTodaysMoney(withdrawals: number[], inflation: number): number {
+  if (withdrawals.length === 0) return 0
+  const total = withdrawals.reduce((sum, paid, year) => sum + paid / (1 + inflation) ** year, 0)
+  return total / withdrawals.length
 }
 
 /**
@@ -257,6 +269,9 @@ export function evaluateStrategy(
     firstWithdrawal: Math.max(
       0,
       strategy({ year: 0, value: base, previous: null, base, inflation }).amount,
+    ),
+    averageWithdrawal: band(
+      outcomes.map(({ withdrawals }) => averageInTodaysMoney(withdrawals, inflation)),
     ),
     runs: outcomes.length,
   }
@@ -330,19 +345,6 @@ export function tracePath(
     origin: steps[year]!.origin,
     limit: limits[year]!,
   }))
-}
-
-/**
- * Spanne der Jahresentnahme: vom niedrigsten 10. bis zum höchsten 90.
- * Perzentil aller Jahre — dieselben Ränder wie die Fläche im Diagramm.
- */
-export function withdrawalRange(outcome: WithdrawalOutcome): { low: number; high: number } {
-  const bands = outcome.years.flatMap((year) => (year.withdrawal ? [year.withdrawal] : []))
-  if (bands.length === 0) return { low: 0, high: 0 }
-  return {
-    low: Math.min(...bands.map((entry) => entry.p10)),
-    high: Math.max(...bands.map((entry) => entry.p90)),
-  }
 }
 
 /**

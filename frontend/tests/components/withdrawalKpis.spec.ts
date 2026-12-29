@@ -16,6 +16,7 @@ function lead(locale: AppLocale, successRate: number, flexible = false): string 
         ],
         successRate,
         firstWithdrawal: 1,
+        averageWithdrawal: band,
         runs: 200,
       },
       flexible,
