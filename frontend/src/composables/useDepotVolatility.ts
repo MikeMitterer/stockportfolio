@@ -68,7 +68,8 @@ export function useDepotVolatility(input: VolatilityInput, client: StockInfoClie
       } catch (cause) {
         consola.warn('depotVolatility: Daten des Depots nicht geladen', { cause })
       }
-      settledKey.value = key
+      // Ein überholter Abruf sagt nichts über das inzwischen gewählte Depot.
+      if (key === dataKey.value) settledKey.value = key
     },
     { immediate: true },
   )

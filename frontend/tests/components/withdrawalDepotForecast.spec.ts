@@ -128,6 +128,26 @@ describe('Prognose mit der Schwankung des Depots', () => {
     expect(shown().returns).toEqual(annualReturns)
   })
 
+  it('bleibt stehen, wenn ein überholter Abruf verspätet endet', async () => {
+    const { shown } = await render(imported(0.1))
+    await flushPromises()
+    const portfolios = usePortfolioStore()
+    const first = portfolios.portfolio
+    let finish!: () => void
+    backtest.loadHistories.mockReturnValueOnce(
+      new Promise<undefined>((resolve) => (finish = () => resolve(undefined))),
+    )
+    portfolios.portfolio = emptyPortfolio('Zweites', 'EUR')
+    await flushPromises()
+    expect(shown().returns).toBeNull()
+    portfolios.portfolio = first
+    await flushPromises()
+    finish()
+    await flushPromises()
+    expect(shown().hint).toContain('etwa 50 %')
+    expect(shown().returns).not.toBeNull()
+  })
+
   it('rechnet ausgeschaltet mit dem Index und lädt nichts', async () => {
     backtest.loadHistories.mockClear()
     const { shown } = await render(imported(0.1), false)

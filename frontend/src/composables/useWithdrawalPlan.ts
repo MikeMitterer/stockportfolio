@@ -116,9 +116,10 @@ export function useWithdrawalPlan(
       try {
         // Beides abwarten: Aufgezeichnetes geht einer Schätzung vor.
         await Promise.all([valueHistory.ensure(id, baseCurrency.value), backtest.loadHistories()])
-        preparedKey.value = key
+        // Ein überholter Abruf sagt nichts über den aktuellen Bestand.
+        if (key === januaryKey.value) preparedKey.value = key
       } catch (cause) {
-        failedKey.value = key
+        if (key === januaryKey.value) failedKey.value = key
         consola.warn('withdrawalPlan: Januarwerte nicht ermittelt', { cause })
       }
     },
