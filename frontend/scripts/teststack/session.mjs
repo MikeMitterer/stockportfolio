@@ -16,10 +16,17 @@ import { testStackOrigin } from './address.mjs'
  *                        Passwortwechsel angepasst.
  * @param account         Schlüssel des Kontos in `credentials`.
  * @param credentialsPath Pfad der Datei, in die ein neues Passwort kommt.
+ * @param origin          Herkunft der App; ohne Angabe die des Teststacks.
  */
-export async function signIn(page, credentials, account, credentialsPath) {
+export async function signIn(
+  page,
+  credentials,
+  account,
+  credentialsPath,
+  origin = testStackOrigin,
+) {
   const entry = credentials[account]
-  await page.goto(testStackOrigin)
+  await page.goto(origin)
   await page.locator('form [role="checkbox"]').waitFor({ timeout: 20000 })
   await page.locator('input[type="text"]').first().fill(entry.username)
   await page.locator('input[type="password"]').first().fill(entry.password)

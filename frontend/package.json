@@ -26,6 +26,7 @@
     "check:mobile-details": "node scripts/mobile-details-check.mjs",
     "check:topbar": "node scripts/topbar-check.mjs",
     "check:performance-import": "node scripts/performance-import-check.mjs",
+    "check:page-protection": "node scripts/page-protection-check.mjs",
     "check:confirm-dialogs": "node scripts/confirm-dialog-check.mjs",
     "lint": "eslint . --cache",
     "lint:fix": "eslint . --fix",
