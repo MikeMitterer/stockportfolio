@@ -8,6 +8,9 @@ api/node_modules
 api/dist
 dist
 .local-data
+# Andere Checkouts samt ihrer lokalen Datenbank; die Muster oben gelten nur im Hauptordner.
+.worktrees
+.venv
 coverage
 .vite
 .eslintcache
