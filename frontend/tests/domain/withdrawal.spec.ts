@@ -21,7 +21,6 @@ import {
   dynamicSpendingStrategy,
   evaluateStrategy,
   fixedPercentStrategy,
-  withdrawalRange,
 } from '@/domain/withdrawal'
 import type { HistoryPoint } from '@/domain/sparkline'
 
@@ -246,9 +245,24 @@ describe('Vanguard Dynamic Spending', () => {
     const outcome = evaluateStrategy([[-0.9, 0]], strategy, base, 0, 60)
     expect(outcome.successRate).toBe(0)
     // Erstes Jahr 30.000, im zweiten sind nur noch 7.000 da.
-    const range = withdrawalRange(outcome)
-    expect(range.low).toBeCloseTo(7000, 6)
-    expect(range.high).toBe(30_000)
+    expect(outcome.years.map((year) => Math.round(year.withdrawal?.p50 ?? 0))).toEqual([
+      30_000, 7000, 0,
+    ])
+  })
+})
+
+describe('Durchschnittliche Jahresentnahme (T-215)', () => {
+  it('rechnet in heutiger Kaufkraft und zählt aufgebrauchte Jahre mit null', () => {
+    const strategy = fixedPercentStrategy(30, true)
+    const outcome = evaluateStrategy([[-0.9, 0, 0]], strategy, 100_000, 0.1, 60)
+    // 30.000, dann der Rest von 7.000 zu 1,1-fachen Preisen, dann nichts mehr.
+    expect(outcome.averageWithdrawal.p50).toBeCloseTo((30_000 + 7000 / 1.1 + 0) / 3, 6)
+  })
+
+  it('ist die erste Entnahme, wenn eine inflationsangepasste bis zum Ende reicht', () => {
+    const strategy = fixedPercentStrategy(4, true)
+    const outcome = evaluateStrategy([[0.05, 0.05, 0.05]], strategy, 100_000, 0.02, 60)
+    expect(outcome.averageWithdrawal.p50).toBeCloseTo(4000, 6)
   })
 })
 
