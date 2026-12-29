@@ -960,6 +960,8 @@ export const en: MessageSchema = {
     tipShort: 'The portfolio does not cover the planned {planned}: you withdraw all that is left.',
     tipDepleted: 'Portfolio used up: there is nothing left to withdraw.',
     spreadHeading: 'Volatility of the return basis',
+    spreadSource:
+      'This is how much the twelve-month returns of {name} fluctuate. Your portfolio is not part of this.',
     deviation: 'Volatility',
     deviationHint: 'standard deviation of the twelve-month returns',
     worstYear: 'Worst twelve months',
@@ -1068,8 +1070,9 @@ export const en: MessageSchema = {
     lastsFlexible: 'The withdrawal can fall in weak years.',
     kpiFirst: 'Withdrawal in the first year',
     kpiFirstHint: 'about {amount} per month',
-    kpiRange: 'Range of yearly withdrawals',
-    kpiRangeHint: 'lowest 10th to highest 90th percentile of all years',
+    kpiAverage: 'Average withdrawal per year',
+    kpiAverageHint:
+      'median in today’s purchasing power; {amount} in poor courses (10th percentile)',
     kpiEnd: 'Portfolio value at {age}',
     kpiEndHint: 'median; below {amount} in 10 % of runs',
     kpiEndHintDepleted: 'median; used up in at least 10 % of runs',
@@ -1082,12 +1085,11 @@ export const en: MessageSchema = {
     tipMedian: 'Median {amount}',
     tipBand: '10–90 %: {low} to {high}',
     caption:
-      'All amounts are in money of the respective year, so inflation has not been taken out.',
+      'Amounts are in money of the respective year, so inflation is included. Only the average withdrawal is in today’s purchasing power.',
     explainValue:
-      'This is what your portfolio is worth at the start of each year, before the withdrawal; the last point is what remains at the end.',
-    explainWithdrawal: 'This is how much you withdraw at the start of each year.',
-    explainBand:
-      'The line is the middle: in half of the runs it is at least this much, in the other half at most. Eight out of ten runs lie within the area; one in ten does better and one in ten worse.',
+      'The line shows the median portfolio value at the start of each year, before the withdrawal. The area shows how far it deviates in good and poor courses.',
+    explainWithdrawal:
+      'The line shows how much you can withdraw per year in the median. The area shows the withdrawal in good and poor courses.',
     method:
       'How the simulation works: for every year it draws a real twelve-month period from the price history, at most {block} years in a row, then from a new random month. The withdrawal happens at the start of the year, then the return applies to the rest. This produces {runs} runs; here you see one of them.',
   },

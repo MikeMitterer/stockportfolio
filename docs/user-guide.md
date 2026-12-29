@@ -392,8 +392,10 @@ und der einzelne Verlauf wird passend zu deinen Angaben neu gewählt.
   kann die Entnahme dabei in schwachen Jahren sinken.
 - _Entnahme im ersten Jahr_ samt Monatsbetrag und _Depotwert_ am Ende als
   Median.
-- _Spanne der Jahresentnahme_: vom niedrigsten 10. bis zum höchsten 90.
-  Perzentil aller Jahre.
+- _Entnahme im Schnitt pro Jahr_: was du bis zum Endalter durchschnittlich
+  pro Jahr entnimmst, in heutiger Kaufkraft. Groß steht der Median, darunter
+  der Wert für schlechte Verläufe (10. Perzentil). Jahre, in denen das Geld
+  aufgebraucht ist, zählen mit null.
 - _Ein einzelner Verlauf_: die Börsenrendite jedes Jahres, darunter je
   Strategie der Depotwert am Jahresanfang als Fläche (linke Achse) und die
   Entnahme als Linie darüber (rechte Achse). Die Fläche von Dynamic Spending
@@ -413,10 +415,13 @@ und der einzelne Verlauf wird passend zu deinen Angaben neu gewählt.
   der Entnahme auf den Depotwert. Mit der
   Tastatur wählst du das Jahr über die Pfeiltasten.
 - _Schwankung der Renditebasis_: Volatilität, beste und schlechteste zwölf
-  Monate und der Anteil der Zeiträume mit Verlust.
+  Monate und der Anteil der Zeiträume mit Verlust. Die Zahlen gehören zum
+  gewählten Index oder Wertpapier, nicht zu deinem Depot; Umrechnung und
+  Dividendenzuschlag sind enthalten, wenn du sie verwendest.
 - _Depotwert im Lauf der Jahre_ und _Entnahme pro Jahr_: zwei Diagramme über
-  alle Verläufe, mit einer Erklärung unter der Legende. Die Fläche zeigt, wo
-  80 % der Verläufe liegen (10. bis 90. Perzentil), die Linie den Median.
+  alle Verläufe, mit einer Erklärung unter der Legende. Die Linie zeigt den
+  Median, die Fläche gute und schlechte Verläufe (10. bis 90. Perzentil).
+  Die Beträge gelten in Geld des jeweiligen Jahres.
   Im Vergleich liegen beide Strategien im selben Diagramm, Dynamic Spending
   mit gestrichelter Linie, und jede hat ihre eigene Zeile Kennzahlen.
 

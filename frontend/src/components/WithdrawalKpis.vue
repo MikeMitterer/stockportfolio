@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Kennzahlen einer Entnahmestrategie (T-177, T-178): Wahrscheinlichkeit, dass
- * das Depot reicht, erste Entnahme, Spanne der Jahresentnahme und Endstand.
+ * das Depot reicht, erste Entnahme, durchschnittliche Jahresentnahme und Endstand.
  *
  * Die Wahrscheinlichkeit ist die Hauptaussage und steht als Satz über den
  * anderen Zahlen, nicht als Karte zwischen Beschriftung und Erklärung (T-211).
@@ -13,7 +13,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import KpiCard from '@/components/KpiCard.vue'
 import { integer, percentInt } from '@/domain/formatters'
-import { withdrawalRange, type WithdrawalOutcome } from '@/domain/withdrawal'
+import type { WithdrawalOutcome } from '@/domain/withdrawal'
 
 const props = defineProps<{
   outcome: WithdrawalOutcome
@@ -27,7 +27,6 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const endYear = computed(() => props.outcome.years[props.outcome.years.length - 1]!)
-const range = computed(() => withdrawalRange(props.outcome))
 
 /** Durchläufe, in denen das Geld nicht bis zum Endalter gereicht hat. */
 const depleted = computed(() => Math.round((1 - props.outcome.successRate) * props.outcome.runs))
@@ -67,9 +66,11 @@ const successTone = computed(() => {
       />
       <KpiCard
         plain
-        :label="t('withdrawal.kpiRange')"
-        :value="`${formatMoney(range.low)} – ${formatMoney(range.high)}`"
-        :hint="t('withdrawal.kpiRangeHint')"
+        :label="t('withdrawal.kpiAverage')"
+        :value="formatMoney(outcome.averageWithdrawal.p50)"
+        :hint="
+          t('withdrawal.kpiAverageHint', { amount: formatMoney(outcome.averageWithdrawal.p10) })
+        "
       />
       <KpiCard
         plain

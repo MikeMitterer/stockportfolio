@@ -987,6 +987,8 @@ export const de = {
     tipShort: 'Das Depot reicht nicht für die geplanten {planned}: Du entnimmst den ganzen Rest.',
     tipDepleted: 'Depot aufgebraucht: Es ist nichts mehr zum Entnehmen da.',
     spreadHeading: 'Schwankung der Renditebasis',
+    spreadSource:
+      'So stark schwanken die Zwölf-Monats-Renditen von {name}. Dein Depot fließt hier nicht ein.',
     deviation: 'Volatilität',
     deviationHint: 'Standardabweichung der Zwölf-Monats-Renditen',
     worstYear: 'Schlechteste zwölf Monate',
@@ -1097,8 +1099,9 @@ export const de = {
     lastsFlexible: 'Die Entnahme kann dabei in schwachen Jahren sinken.',
     kpiFirst: 'Entnahme im ersten Jahr',
     kpiFirstHint: 'rund {amount} im Monat',
-    kpiRange: 'Spanne der Jahresentnahme',
-    kpiRangeHint: 'niedrigstes 10. bis höchstes 90. Perzentil aller Jahre',
+    kpiAverage: 'Entnahme im Schnitt pro Jahr',
+    kpiAverageHint:
+      'Median in heutiger Kaufkraft; in schlechten Verläufen {amount} (10. Perzentil)',
     kpiEnd: 'Depotwert mit {age}',
     kpiEndHint: 'Median; in 10 % der Durchläufe unter {amount}',
     kpiEndHintDepleted: 'Median; in mindestens 10 % der Durchläufe aufgebraucht',
@@ -1111,12 +1114,11 @@ export const de = {
     tipMedian: 'Median {amount}',
     tipBand: '10–90 %: {low} bis {high}',
     caption:
-      'Alle Beträge sind in Geld des jeweiligen Jahres gerechnet, die Inflation ist also nicht herausgerechnet.',
+      'Beträge gelten in Geld des jeweiligen Jahres, die Inflation ist also enthalten. Nur die Entnahme im Schnitt steht in heutiger Kaufkraft.',
     explainValue:
-      'Gezeigt ist, was dein Depot am Anfang jedes Jahres wert ist, bevor die Entnahme abgeht; der letzte Punkt ist der Rest am Ende.',
-    explainWithdrawal: 'Gezeigt ist, wie viel du am Anfang jedes Jahres entnimmst.',
-    explainBand:
-      'Die Linie ist die Mitte: In der Hälfte der Durchläufe ist es mindestens so viel, in der anderen höchstens. In der Fläche liegen acht von zehn Durchläufen; je einer von zehn läuft besser oder schlechter.',
+      'Die Linie zeigt den Depotwert im Median, jeweils am Jahresanfang vor der Entnahme. Die Fläche zeigt, wie weit er in guten und schlechten Verläufen davon abweicht.',
+    explainWithdrawal:
+      'Die Linie zeigt, wie viel du im Median pro Jahr entnehmen kannst. Die Fläche zeigt die Entnahme in guten und schlechten Verläufen.',
     method:
       'So rechnet die Simulation: Für jedes Jahr zieht sie einen echten Zwölf-Monats-Zeitraum aus der Kurshistorie, höchstens {block} Jahre am Stück, dann ab einem neuen zufälligen Monat. Entnommen wird am Jahresanfang, danach wirkt die Rendite auf den Rest. So entstehen {runs} Durchläufe; hier siehst du einen davon.',
   },
