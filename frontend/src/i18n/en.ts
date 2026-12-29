@@ -977,11 +977,17 @@ export const en: MessageSchema = {
     lifeReached:
       'According to your personal data you are {age} and have reached the life expectancy of {expectancy}. Adjust it in the settings.',
     parametersHeading: 'Parameters',
-    groupBase: 'Amount and period',
+    groupBase: 'Goal, amount and period',
     groupReturns: 'Returns',
     groupStrategy: 'Strategy and inflation',
     showParameters: 'Show parameters',
     hideParameters: 'Hide parameters',
+    goal: 'Goal',
+    goalDeplete: 'Use up the portfolio',
+    goalDepleteHint: 'The money should last until the final age. After that it may be used up.',
+    goalPreserve: 'Preserve the portfolio',
+    goalPreserveHint:
+      'At the end, the portfolio should buy you at least as much as the base amount does today.',
     baseAmount: 'Starting amount',
     baseAmountSuggested: 'Suggested: current portfolio value.',
     baseAmountPartial: 'Suggestion: current portfolio value, but incomplete.',
@@ -1081,6 +1087,9 @@ export const en: MessageSchema = {
     lasts: 'of the runs last until {age}.',
     depletedBefore:
       'In none of the {runs} runs was the money used up earlier. | In {count} of {runs} runs the money was used up earlier. | In {count} of {runs} runs the money was used up earlier.',
+    preserves: 'of the runs preserve the portfolio until {age}.',
+    notPreserved:
+      'In none of the {runs} runs does it have less purchasing power at the end than today. | In {count} of {runs} runs it has less purchasing power at the end than today. | In {count} of {runs} runs it has less purchasing power at the end than today.',
     lastsFlexible: 'The withdrawal can fall in weak years.',
     kpiFirst: 'Withdrawal in the first year',
     kpiFirstHint: 'about {amount} per month',
@@ -1090,10 +1099,12 @@ export const en: MessageSchema = {
     kpiEnd: 'Portfolio value at {age}',
     kpiEndHint: 'median; below {amount} in 10 % of runs',
     kpiEndHintDepleted: 'median; used up in at least 10 % of runs',
+    kpiEndHintPreserve: 'median; the portfolio is preserved from {amount}',
     chartValue: 'Portfolio value over the years',
     chartWithdrawal: 'Withdrawal per year',
     legendMedian: 'Median',
     legendBand: '80 % of runs (10th to 90th percentile)',
+    legendPreserve: 'Value to be preserved',
     ageAxis: '{age} y',
     tipAge: 'At {age}',
     tipMedian: 'Median {amount}',
@@ -1102,6 +1113,8 @@ export const en: MessageSchema = {
       'Amounts are in money of the respective year, so inflation is included. Only the average withdrawal is in today’s purchasing power.',
     explainValue:
       'The line shows the median portfolio value at the start of each year, before the withdrawal. The area shows how far it deviates in good and poor courses.',
+    explainValuePreserve:
+      'The line shows the median portfolio value at the start of each year, before the withdrawal. The area shows how far it deviates in good and poor courses. The dotted line is the base amount plus inflation: the portfolio is preserved if it does not end up below it.',
     explainWithdrawal:
       'The line shows how much you can withdraw per year in the median. The area shows the withdrawal in good and poor courses.',
     method:

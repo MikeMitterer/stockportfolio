@@ -24,6 +24,7 @@ import WithdrawalBasisField from '@/components/WithdrawalBasisField.vue'
 import WithdrawalBasisNotes from '@/components/WithdrawalBasisNotes.vue'
 import WithdrawalCourse from '@/components/WithdrawalCourse.vue'
 import type { CourseSeries } from '@/components/WithdrawalCourseChart.vue'
+import WithdrawalGoalField from '@/components/WithdrawalGoalField.vue'
 import WithdrawalKpis from '@/components/WithdrawalKpis.vue'
 import WithdrawalPlanPanel from '@/components/WithdrawalPlanPanel.vue'
 import WithdrawalSpread from '@/components/WithdrawalSpread.vue'
@@ -162,6 +163,11 @@ const valueSeries = computed<BandSeries[]>(() =>
   })),
 )
 
+const preserveTarget = computed(() => {
+  const points = simulation.preserveLine.value
+  return points && { label: t('withdrawal.legendPreserve'), points }
+})
+
 const withdrawalSeries = computed<BandSeries[]>(() =>
   outcomes.value.map(({ strategy, outcome }) => ({
     key: strategy,
@@ -257,6 +263,7 @@ const courseSeries = computed<CourseSeries[]>(() =>
               :class="`withdrawal__kpis--${strategy}`"
               :outcome="outcome"
               :flexible="strategy === 'dynamic'"
+              :preserve-amount="preserveTarget?.points.at(-1)?.value ?? null"
               :format-money="formatMoney"
               :heading="outcomes.length > 1 ? markedName(strategy) : undefined"
             />
@@ -307,8 +314,11 @@ const courseSeries = computed<CourseSeries[]>(() =>
             <WithdrawalBandChart
               class="withdrawal__chart withdrawal__chart--value"
               :title="t('withdrawal.chartValue')"
-              :explanation="t('withdrawal.explainValue')"
+              :explanation="
+                t(preserveTarget ? 'withdrawal.explainValuePreserve' : 'withdrawal.explainValue')
+              "
               :series="valueSeries"
+              :target="preserveTarget"
               :currency="baseCurrency"
             />
           </CollapsibleSection>
@@ -342,6 +352,8 @@ const courseSeries = computed<CourseSeries[]>(() =>
             :title="t('withdrawal.groupBase')"
             :level="3"
           >
+            <WithdrawalGoalField :goal="withdrawal.goal" @change="adjust({ goal: $event })" />
+
             <div class="settings__field withdrawal__base">
               <div class="withdrawal__base-head">
                 <span class="settings__label">{{ t('withdrawal.baseAmount') }}</span>

@@ -122,6 +122,7 @@ export function defaultWithdrawal(): WithdrawalSettings {
     preferredStrategy: null,
     infoLinks: { fixed: null, dynamic: null },
     strategy: 'compare',
+    goal: 'deplete',
     ratePercent: 4,
     inflationAdjusted: true,
     inflationPercent: 2,
@@ -299,6 +300,7 @@ export function readWithdrawal(value: unknown): WithdrawalSettings {
       dynamic: readWebAddress(infoLinks.dynamic),
     },
     strategy: SELECTIONS.find((key) => key === entry.strategy) ?? base.strategy,
+    goal: entry.goal === 'preserve' ? 'preserve' : base.goal,
     endAge: numberWithin(entry.endAge, 1, 130),
     plan: readPlan(entry.plan),
   }

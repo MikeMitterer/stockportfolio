@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -25,6 +25,9 @@
 //      Inflationsanpassung; gleiche Kennzahlen belegen dieselben Durchläufe.
 //      Die Vorgaben lassen sich wiederherstellen, einzeln gewählt zeigt die
 //      Seite nur diese Strategie, und die Wahl übersteht das Neuladen.
+//      Mit dem Ziel Depoterhalt nennt die Hauptaussage den Anteil dafür, das
+//      Diagramm zeigt den Wert, der erhalten bleiben soll, auch am Telefon; die
+//      Wahl übersteht das Neuladen, zurück beim Verzehr gelten dieselben Zahlen.
 //   8. Simulation: Das Endalter wirkt, ohne die Lebensdaten zu ändern; der
 //      Schieberegler ändert die Quote. Der einzelne Verlauf zeigt Verlustjahre
 //      und verschiedene Entnahmen, kennzeichnet die Jahre an der Untergrenze
@@ -556,6 +559,89 @@ try {
     fail(compareLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
   }
 
+  // 7 · Ziel: Depoterhalt statt Depotverzehr (T-217).
+  const goalLabel = 'Ziel'
+  try {
+    const choose = (name) => page.locator('.goal .n-radio', { hasText: name }).click()
+    const text = async (locator) => (await locator.innerText()).replace(/\s+/g, ' ')
+    const result = page.locator('.withdrawal__outcome')
+    const leads = page.locator('.withdrawal-kpis__lead')
+    const chart = page.locator('.withdrawal__chart--value')
+    const target = chart.locator('.band-chart__target')
+    if (!(await page.locator('.goal .n-radio--checked').innerText()).includes('Depotverzehr'))
+      fail(goalLabel, 'Vorgabe ist nicht Depotverzehr')
+    if (await target.count()) fail(goalLabel, 'Linie zum Erhalt schon beim Depotverzehr')
+    const before = await text(result)
+    const lasting = await leads.allInnerTexts()
+
+    await choose('Depoterhalt')
+    await target.waitFor({ timeout: 10000 })
+    await page.waitForTimeout(800)
+    await page.reload()
+    await target.waitFor({ timeout: 30000 })
+    const kept = await leads.allInnerTexts()
+    if (kept.length !== 2) fail(goalLabel, `${kept.length} statt 2 Hauptaussagen`)
+    for (const [index, lead] of kept.entries()) {
+      if (!/^\d+ % der Durchläufe erhalten das Depot bis 95\./.test(lead.replace(/\s+/g, ' ')))
+        fail(goalLabel, `Hauptaussage „${lead}“`)
+      if (parseInt(lead) > parseInt(lasting[index]))
+        fail(goalLabel, 'Erhalt gelingt öfter als Verzehr')
+    }
+    if (
+      !(await text(chart.locator('.band-chart__legend'))).includes(
+        'Wert, der erhalten bleiben soll',
+      )
+    )
+      fail(goalLabel, 'Legende ohne den Wert, der erhalten bleiben soll')
+    // Der Betrag steht an der Kennzahl und im Tooltip des letzten Jahres.
+    const needed = /erhalten ist das Depot ab (€ [\d.]+)/.exec(await text(result))?.[1]
+    const svg = chart.locator('.band-chart__svg')
+    await svg.scrollIntoViewIfNeeded()
+    const { width } = await svg.boundingBox()
+    await svg.hover({ position: { x: width - 17, y: 100 } })
+    const tip = await text(chart.locator('.band-chart__tip'))
+    if (!needed || !tip.includes(`Wert, der erhalten bleiben soll ${needed}`))
+      fail(goalLabel, `Tooltip „${tip}“ ohne ${needed}`)
+    if (imageDir) {
+      await chart.screenshot({ path: resolve(imageDir, 'withdrawal-goal-chart.png') })
+      await page
+        .locator('.withdrawal')
+        .screenshot({ path: resolve(imageDir, 'withdrawal-goal.png') })
+    }
+    await page.mouse.move(0, 0)
+
+    const wide = page.viewportSize()
+    await page.setViewportSize(mobileViewport)
+    await page.reload()
+    await target.waitFor({ timeout: 30000 })
+    const overflow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+    if ((await overflow()) > 0) fail(goalLabel, 'Telefon: waagrechtes Scrollen im Ergebnis')
+    if (imageDir)
+      await chart.screenshot({ path: resolve(imageDir, 'withdrawal-goal-chart-mobile.png') })
+    await page.getByRole('button', { name: 'Parameter anzeigen' }).click()
+    await page.locator('.goal').waitFor({ timeout: 10000 })
+    if ((await overflow()) > 0) fail(goalLabel, 'Telefon: waagrechtes Scrollen im Fenster')
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-goal-mobile.png') })
+    await page.setViewportSize(wide)
+    await page.reload()
+    await target.waitFor({ timeout: 30000 })
+
+    await choose('Depotverzehr')
+    await target.waitFor({ state: 'detached', timeout: 10000 })
+    await page.waitForTimeout(800)
+    if ((await text(result)) !== before)
+      fail(goalLabel, 'zurück beim Depotverzehr stehen andere Zahlen')
+    if (passed(goalLabel))
+      console.log(
+        `OK  ${goalLabel}: ${kept.map((lead) => parseInt(lead)).join(' / ')} % erhalten ab ${needed}`,
+      )
+  } catch (error) {
+    fail(goalLabel, `Ablauf abgebrochen: ${String(error.message).split('\n')[0]}`)
+  }
+
   // 8 · Zeitraum, Schieberegler, einzelner Verlauf und Schwankung.
   const courseLabel = 'Simulation'
   try {
@@ -927,7 +1013,7 @@ try {
       'Entnahme pro Jahr',
     ]
     const groups = [
-      'Betrag und Zeitraum',
+      'Ziel, Betrag und Zeitraum',
       'Renditen',
       'Strategie und Inflation',
       'x%-Strategie',

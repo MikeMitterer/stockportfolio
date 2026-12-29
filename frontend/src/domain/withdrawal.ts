@@ -218,11 +218,18 @@ export interface WithdrawalOutcome {
   years: WithdrawalYear[]
   /** Anteil der Pfade, in denen jeder geplante Betrag voll ausgezahlt wurde (0 bis 1). */
   successRate: number
+  /** Anteil der Pfade, die zusätzlich die Kaufkraft des Basisbetrags erhalten (0 bis 1). */
+  preservedRate: number
   /** Geplanter Betrag im ersten Jahr. */
   firstWithdrawal: number
   /** Durchschnittliche Jahresentnahme eines Pfads bis zum Ende, in heutiger Kaufkraft. */
   averageWithdrawal: Band
   runs: number
+}
+
+/** Betrag, der nach `years` Jahren die Kaufkraft hat, die `amount` heute hat. */
+export function sameValueLater(amount: number, inflation: number, years: number): number {
+  return amount * (1 + inflation) ** years
 }
 
 /**
@@ -262,10 +269,14 @@ export function evaluateStrategy(
         year < horizon ? band(outcomes.map((outcome) => outcome.withdrawals[year]!)) : null,
     })
   }
-  const covered = outcomes.filter((outcome) => outcome.covered).length
+  const covered = outcomes.filter((outcome) => outcome.covered)
+  // Ein Cent Spielraum wie bei der Deckung eines Betrags.
+  const needed = sameValueLater(base, inflation, horizon) - 0.005
+  const preserved = covered.filter((outcome) => outcome.values[horizon]! >= needed)
   return {
     years,
-    successRate: outcomes.length ? covered / outcomes.length : 0,
+    successRate: outcomes.length ? covered.length / outcomes.length : 0,
+    preservedRate: outcomes.length ? preserved.length / outcomes.length : 0,
     firstWithdrawal: Math.max(
       0,
       strategy({ year: 0, value: base, previous: null, base, inflation }).amount,

@@ -266,6 +266,33 @@ describe('Durchschnittliche Jahresentnahme (T-215)', () => {
   })
 })
 
+describe('Depoterhalt (T-217)', () => {
+  const preserved = (path: number[], ratePercent = 4) =>
+    evaluateStrategy([path], fixedPercentStrategy(ratePercent, false), 100_000, 0.02, 60)
+      .preservedRate
+
+  it('verlangt am Ende die Kaufkraft des Basisbetrags', () => {
+    // 96.000 bleiben nach der Entnahme, nötig sind 102.000: genau 6,25 % Rendite.
+    expect(preserved([0.0625])).toBe(1)
+    expect(preserved([0.0626])).toBe(1)
+    expect(preserved([0.0624])).toBe(0)
+    // Zwei Jahre: (96.000 · 1,1 − 4.000) · r, nötig 104.040.
+    expect(preserved([0.1, 0.0241])).toBe(1)
+    expect(preserved([0.1, 0.0239])).toBe(0)
+  })
+
+  it('zählt nur Durchläufe, in denen jeder Betrag ausgezahlt wurde', () => {
+    const paths = [
+      [0.5, 0.5],
+      [0.02, 0.02],
+      [-0.95, 0.5],
+    ]
+    const outcome = evaluateStrategy(paths, fixedPercentStrategy(10, false), 100_000, 0.02, 60)
+    expect(outcome.successRate).toBeCloseTo(2 / 3, 10)
+    expect(outcome.preservedRate).toBeCloseTo(1 / 3, 10)
+  })
+})
+
 describe('band', () => {
   it('liest 10., 50. und 90. Perzentil linear zwischen den Nachbarn', () => {
     const values = Array.from({ length: 11 }, (_, index) => index * 10)

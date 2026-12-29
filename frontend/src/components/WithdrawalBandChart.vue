@@ -40,6 +40,8 @@ const props = defineProps<{
   explanation: string
   series: BandSeries[]
   currency: string
+  /** Vergleichslinie je Alter, etwa der Wert, der erhalten bleiben soll (T-217). */
+  target?: { label: string; points: { age: number; value: number }[] } | null
 }>()
 
 const { t } = useI18n()
@@ -71,6 +73,7 @@ const ticks = computed(() => {
   const values = props.series.flatMap((entry) =>
     entry.points.flatMap((point) => [point.band.p10, point.band.p90]),
   )
+  values.push(...(props.target?.points.map((point) => point.value) ?? []))
   if (values.length === 0) return []
   return niceTicks(Math.min(0, ...values), Math.max(...values), 4)
 })
@@ -91,11 +94,11 @@ function x(age: number): number {
   return MARGIN.left + ((age - first) / (last - first || 1)) * plotWidth.value
 }
 
-function line(points: BandPoint[], pick: (band: Band) => number): string {
+function line(points: { age: number; value: number }[]): string {
   return points
     .map(
-      (point, index) =>
-        `${index === 0 ? 'M' : 'L'}${x(point.age).toFixed(1)} ${y(pick(point.band)).toFixed(1)}`,
+      ({ age, value }, index) =>
+        `${index === 0 ? 'M' : 'L'}${x(age).toFixed(1)} ${y(value).toFixed(1)}`,
     )
     .join(' ')
 }
@@ -117,7 +120,7 @@ const drawn = computed(() =>
     label: entry.label,
     tone: entry.tone,
     area: area(entry.points),
-    median: line(entry.points, (band) => band.p50),
+    median: line(entry.points.map(({ age, band }) => ({ age, value: band.p50 }))),
   })),
 )
 
@@ -151,6 +154,10 @@ const hoveredRows = computed(() => {
     }))
     .filter((row): row is { label: string; band: Band } => !!row.band)
 })
+
+const hoveredTarget = computed(
+  () => props.target?.points.find((point) => point.age === hoveredAge.value)?.value ?? null,
+)
 
 function onMove(event: MouseEvent): void {
   const box = (event.currentTarget as SVGElement).getBoundingClientRect()
@@ -219,6 +226,8 @@ const tooltipStyle = computed(() => {
           />
         </g>
 
+        <path v-if="target" :d="line(target.points)" class="band-chart__target" />
+
         <line
           v-if="hoveredAge !== null"
           :x1="x(hoveredAge)"
@@ -245,6 +254,10 @@ const tooltipStyle = computed(() => {
             }}
           </span>
         </div>
+        <div v-if="target && hoveredTarget !== null" class="band-chart__tip-row tabular-nums">
+          <span class="band-chart__tip-label">{{ target.label }}</span>
+          <span>{{ formatMoney(hoveredTarget) }}</span>
+        </div>
       </div>
     </div>
 
@@ -259,6 +272,10 @@ const tooltipStyle = computed(() => {
           {{ legendText(entry.label, t('withdrawal.legendBand')) }}
         </li>
       </template>
+      <li v-if="target" class="band-chart__legend-item">
+        <span class="band-chart__swatch band-chart__swatch--target" />
+        {{ target.label }}
+      </li>
     </ul>
     <p class="band-chart__explanation">{{ explanation }}</p>
   </figure>
@@ -308,6 +325,15 @@ const tooltipStyle = computed(() => {
     }
   }
 
+  // Gepunktet: durchgezogen und gestrichelt gehören den Strategien.
+  &__target {
+    fill: none;
+    stroke: token(--text-primary);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 0.1 5;
+  }
+
   &__swatch {
     flex-shrink: 0;
     width: 1.25rem;
@@ -317,6 +343,11 @@ const tooltipStyle = computed(() => {
     &--secondary {
       border-top-color: token(--text-secondary);
       border-top-style: dashed;
+    }
+
+    &--target {
+      border-top-color: token(--text-primary);
+      border-top-style: dotted;
     }
   }
 
