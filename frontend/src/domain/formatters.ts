@@ -160,6 +160,11 @@ export function percent(value: number, maximumFractionDigits = 1): string {
   return `${percentNumber(maximumFractionDigits).format(value)} %`
 }
 
+/** Prozentangabe im Fließtext: Zahl und Zeichen brechen nicht auseinander. */
+export function percentInline(value: number): string {
+  return percent(value).replace(' ', '\u00a0')
+}
+
 /** Zifferngruppen zu je drei Stellen, etwa `1.234` oder `1,234,567.89`; das Dezimalzeichen ist das andere. */
 const GROUPED = /^-?[1-9]\d{0,2}(?:(?:\.\d{3})+(?:,\d*)?|(?:,\d{3})+(?:\.\d*)?)$/
 

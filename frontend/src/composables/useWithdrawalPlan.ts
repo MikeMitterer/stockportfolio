@@ -10,7 +10,7 @@
  * Beides nur aus dem Depot, mit dem der Plan angelegt wurde.
  */
 import { consola } from 'consola'
-import { computed, ref, watch, type ComputedRef } from 'vue'
+import { computed, ref, watch, type ComputedRef, type ShallowUnwrapRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
 import { usePortfolioBacktest } from '@/composables/usePortfolioBacktest'
 import { buildBacktest } from '@/domain/portfolioHistory'
@@ -225,3 +225,6 @@ export function useWithdrawalPlan(
     setYear,
   }
 }
+
+/** Stand und Befehle des Plans, wie `proxyRefs` sie den Karten weitergibt. */
+export type WithdrawalPlanState = ShallowUnwrapRef<ReturnType<typeof useWithdrawalPlan>>
