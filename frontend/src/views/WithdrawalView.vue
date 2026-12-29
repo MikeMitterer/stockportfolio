@@ -13,6 +13,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NCard, NIcon, NInputNumber, NTab, NTabs } from 'naive-ui'
+import InfoHint from '@/components/InfoHint.vue'
 import SidePanel from '@/components/SidePanel.vue'
 import SliderField from '@/components/SliderField.vue'
 import WithdrawalBandChart from '@/components/WithdrawalBandChart.vue'
@@ -347,6 +348,7 @@ function adoptRate(strategy: WithdrawalStrategyKey, rate: number): void {
             <div class="settings__field withdrawal__base">
               <div class="withdrawal__base-head">
                 <span class="settings__label">{{ t('withdrawal.baseAmount') }}</span>
+                <InfoHint :text="t('withdrawal.roundedValue')" />
                 <NButton
                   v-if="simulation.baseOverridden.value"
                   size="small"

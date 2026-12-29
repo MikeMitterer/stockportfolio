@@ -1,4 +1,4 @@
-// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219, T-225).
+// Prüft die Seite „Entnahme“ sichtbar im Browser (T-177, T-178, T-188, T-189, T-193, T-195, T-200, T-201, T-202, T-203, T-205, T-207, T-208, T-209, T-210, T-211, T-212, T-213, T-214, T-215, T-216, T-217, T-219, T-220, T-225).
 //
 // Erwartet wird der Teststack mit synthetischen Konten, ohne --demo-details —
 // der Lauf braucht das Papier „T177 Langreihe Welt“ mit 25 Jahren
@@ -13,7 +13,8 @@
 //      noch da.
 //   4. Der Basisbetrag schlägt den Depotwert vor; ein überschriebener Betrag
 //      gilt (erste Entnahme 4 % davon), das Symbol „Depotwert übernehmen“ stellt den
-//      Vorschlag wieder her.
+//      Vorschlag wieder her. Ein Fragezeichen erklärt dort und unter „Dieses
+//      Jahr“, dass der aktuelle Depotwert auf Tausender gerundet ist.
 //   5. Ohne Renditebasis bittet die Seite um eine Wahl; mit der Langreihe
 //      erscheinen Kennzahlen, Datenbasis und beide Banddiagramme, ohne Warnung
 //      zu kurzer Geschichte. Der eine fehlende Monat der Langreihe wird
@@ -377,6 +378,16 @@ try {
       fail(baseLabel, 'kein Vorschlag aus dem Depotwert')
     const suggested = await base.locator('input').inputValue()
     if (!suggested || suggested === '0') fail(baseLabel, `Vorschlag „${suggested}“`)
+    // Das Fragezeichen erklärt die Rundung (T-220).
+    if (Number(suggested.replace(/\D/g, '')) % 1000) fail(baseLabel, `${suggested} nicht gerundet`)
+    await base.locator('.ux-hint__trigger').hover()
+    await page
+      .getByText('auf volle Tausender gerundet')
+      .last()
+      .waitFor({ timeout: 5000 })
+      .catch(() => fail(baseLabel, 'Fragezeichen erklärt die Rundung nicht'))
+    if (imageDir) await page.screenshot({ path: resolve(imageDir, 'withdrawal-rounded-base.png') })
+    await page.mouse.move(0, 0)
 
     // Ohne Basis bittet die Seite um eine Wahl.
     // Erst der geladene Katalog sagt, ob stattdessen ein Index gilt.
@@ -1238,6 +1249,16 @@ try {
     await openCurrent()
     if (!(await plan.innerText()).includes('Noch kein Plan'))
       fail(planLabel, 'Hinweis ohne Plan fehlt')
+    const rounded = page.locator('.plan__value .ux-hint__trigger')
+    await rounded.hover()
+    await page
+      .getByText('auf volle Tausender gerundet')
+      .last()
+      .waitFor({ timeout: 5000 })
+      .catch(() => fail(planLabel, 'Fragezeichen erklärt die Rundung nicht'))
+    if (imageDir)
+      await page.screenshot({ path: resolve(imageDir, 'withdrawal-rounded-current.png') })
+    await page.mouse.move(0, 0)
     if ((await amount('fixed')) !== (await amount('dynamic')))
       fail(planLabel, 'ohne Plan sind die ersten Beträge verschieden')
     await plan.getByRole('button', { name: 'Plan mit heutigem Depotwert beginnen' }).click()
@@ -1341,6 +1362,7 @@ try {
 
     await fillNumber(cell(year, 'value'), '400.000')
     await expectAmounts('Einbruch', '20.400', '19.890')
+    if (await rounded.count()) fail(planLabel, 'eingetippter Depotwert gilt als gerundet')
     if (!(await page.locator('.plan__limit').innerText()).includes('Untergrenze'))
       fail(planLabel, 'greifende Untergrenze wird nicht genannt')
     await fillNumber(cell(year, 'value'), '700000')

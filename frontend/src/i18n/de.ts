@@ -1052,6 +1052,8 @@ export const de = {
     certaintyHint:
       'So viel Prozent der Durchläufe sollen das Ziel erreichen. Daraus ergibt sich im Ergebnis die mögliche Entnahmequote.',
     baseAmount: 'Basisbetrag',
+    roundedValue:
+      'Der aktuelle Depotwert ist auf volle Tausender gerundet, wie beim Rebalancing. Ein selbst eingetragener Betrag gilt unverändert.',
     baseAmountSuggested: 'Vorschlag: aktueller Depotwert.',
     baseAmountPartial: 'Vorschlag: aktueller Depotwert, aber unvollständig.',
     partialTitle: 'Depotwert unvollständig',

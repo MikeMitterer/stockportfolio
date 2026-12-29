@@ -10,6 +10,7 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NCard } from 'naive-ui'
+import InfoHint from '@/components/InfoHint.vue'
 import WithdrawalBandChart from '@/components/WithdrawalBandChart.vue'
 import WithdrawalLifeNotice from '@/components/WithdrawalLifeNotice.vue'
 import { useStrategyNames } from '@/composables/useStrategyNames'
@@ -92,7 +93,10 @@ const startNote = computed(() =>
         {{ t('withdrawal.forecastLasts', { year: futureYears.at(-1), age: endAge }) }}
         {{ near }}
       </p>
-      <p class="forecast__note forecast__start">{{ startNote }}</p>
+      <p class="forecast__note forecast__start">
+        {{ startNote }}
+        <InfoHint :text="t('withdrawal.roundedValue')" />
+      </p>
       <slot name="basis" />
 
       <h3 class="forecast__heading">{{ t('withdrawal.chartValue') }}</h3>

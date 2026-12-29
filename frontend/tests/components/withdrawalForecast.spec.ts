@@ -13,7 +13,9 @@ import { useSettingsStore } from '@/stores/settings'
 import type { WithdrawalPlanEntry } from '@/types/portfolio'
 
 vi.mock('@/data/repository', () => import('../helpers/localRepositories'))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: vi.fn(), resolve: () => ({ href: '#/method' }) }),
+}))
 
 vi.stubGlobal(
   'ResizeObserver',
