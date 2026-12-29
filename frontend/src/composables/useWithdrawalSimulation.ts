@@ -17,11 +17,11 @@
  */
 import { computed, ref, watch, type ComputedRef } from 'vue'
 import type { StockInfoClient } from '@/api/stockinfo/client'
+import { useLifeSpan } from '@/composables/useLifeSpan'
 import { usePossibleRates } from '@/composables/usePossibleRates'
 import { useWithdrawalBasis } from '@/composables/useWithdrawalBasis'
 import { returnSpread, sampleReturnPaths, seededRandom } from '@/domain/montecarlo'
 import {
-  ageOn,
   evaluateStrategy,
   rankPaths,
   sameValueLater,
@@ -31,19 +31,13 @@ import {
   type WithdrawalOutcome,
   type WithdrawalStrategy,
 } from '@/domain/withdrawal'
-import { useSettingsStore } from '@/stores/settings'
 import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 /** Zahl der Durchläufe: genug für ruhige Perzentile, schnell genug für jede Eingabe. */
 export const RUNS = 2000
 
 /** Startwert der Ausgangsauslosung: Nach jedem Öffnen der Seite gilt dasselbe Bild. */
-const SEED = 177
-
-/** Was am Zeitraum fehlt oder nicht passt. */
-export type LifeIssue =
-  | { kind: 'missing'; birthDate: boolean; lifeExpectancy: boolean }
-  | { kind: 'reached'; age: number; expectancy: number }
+export const SEED = 177
 
 /** Ergebnis einer Strategie; im Vergleich gibt es zwei über dieselben Pfade. */
 export interface StrategyOutcome {
@@ -80,44 +74,7 @@ export function useWithdrawalSimulation(
   total: ComputedRef<number>,
   baseCurrency: ComputedRef<string>,
 ) {
-  const settingsStore = useSettingsStore()
-
-  const life = computed(() => settingsStore.settings.life)
-
-  const startAge = computed(() =>
-    life.value.birthDate ? ageOn(life.value.birthDate, new Date()) : null,
-  )
-
-  /**
-   * Durchgespieltes Endalter, sonst die Lebenserwartung; ein schon erreichtes
-   * zählt nicht. Ohne Lebenserwartung bleibt es offen: Ein altes Endalter
-   * verdeckte sonst, dass die Angabe fehlt.
-   */
-  const endAge = computed(() => {
-    const chosen = withdrawal.value.endAge
-    if (life.value.lifeExpectancy === null) return null
-    return chosen !== null && chosen > (startAge.value ?? 0) ? chosen : life.value.lifeExpectancy
-  })
-
-  const lifeIssue = computed<LifeIssue | null>(() => {
-    const expectancy = endAge.value
-    if (startAge.value === null || expectancy === null) {
-      return {
-        kind: 'missing',
-        birthDate: startAge.value === null,
-        lifeExpectancy: expectancy === null,
-      }
-    }
-    if (expectancy <= startAge.value) {
-      return { kind: 'reached', age: startAge.value, expectancy }
-    }
-    return null
-  })
-
-  /** Jahre vom heutigen Alter bis zum Endalter; 0, solange etwas fehlt. */
-  const horizon = computed(() =>
-    lifeIssue.value || startAge.value === null ? 0 : endAge.value! - startAge.value,
-  )
+  const { startAge, endAge, lifeIssue, horizon } = useLifeSpan(() => withdrawal.value.endAge)
 
   const baseOverridden = computed(() => withdrawal.value.baseAmount !== null)
   const baseAmount = computed(() => withdrawal.value.baseAmount ?? total.value)

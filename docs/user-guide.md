@@ -313,6 +313,27 @@ Mit dem **Entnahmeplan** rechnet die Seite Jahr für Jahr weiter:
   Werte in die Simulation. Dort kannst du sie ändern, ohne dass sich der Plan
   ändert. Sonst berühren sich Plan und Simulation nicht.
 
+Unter dem Plan zeigt die **Prognose**, wie es nach dem laufenden Jahr bis zur
+Lebenserwartung weitergeht, als schlechter, mittlerer und guter Verlauf:
+
+- **Aussage:** Oben steht, wie viele Durchläufe bis zur Lebenserwartung
+  reichen und welche Entnahme in fünf Jahren zu erwarten ist.
+- **Diagramme und Tabelle:** Die Punkte sind die Depotwerte und Entnahmen
+  deines Plans, danach folgt die Spanne. Die Tabelle zeigt zuerst fünf
+  künftige Jahre, der Knopf darunter alle. Diese Werte sind berechnet und
+  lassen sich nicht ändern.
+- **Woraus gerechnet wird:** Die Schwankungen stammen aus derselben
+  Renditebasis wie in der _Simulation_, die Regeln aus dem Plan. Bei einer
+  kurzen Kurshistorie steht derselbe Vorbehalt da. Ein in der Simulation
+  gewähltes Endalter gilt hier nicht.
+- **Ausgangspunkt:** Es gilt der heutige Depotwert. Ist für das laufende Jahr
+  keine Entnahme eingetragen, zieht die Prognose den möglichen Betrag noch ab.
+  Hast du schon entnommen, trage es ein, sonst zählt die Entnahme doppelt.
+  Daran misst Dynamic Spending dann auch das nächste Jahr.
+
+Fehlen Lebensdaten, Renditebasis, ein Depotwert oder Kurse, steht statt der
+Prognose da, was fehlt. Gehört der Plan zu einem anderen Depot, wähle dieses.
+
 Der Plan gehört zu deinem Konto und ist im Backup enthalten. Es gibt einen
 Plan je Konto, und er gehört fest zu dem Depot, mit dem du ihn begonnen hast.
 Ist ein anderes gewählt, sagt die Seite das und ergänzt keine Januarwerte;

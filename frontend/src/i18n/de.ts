@@ -938,6 +938,37 @@ export const de = {
     planRemove: 'Plan löschen',
     planRemoveTitle: 'Entnahmeplan löschen?',
     planRemoveText: 'Startjahr, Startbetrag und alle eingetragenen Jahre gehen verloren.',
+    forecastHeading: 'Prognose',
+    forecastLasts: 'der Durchläufe reichen bis {year}, bis zur Lebenserwartung von {age} Jahren.',
+    forecastNear:
+      'Für {year} liegt die Entnahme in 80 % der Durchläufe zwischen {low} und {high}, im Median bei {median}.',
+    forecastNearSame: 'Für {year} beträgt die Entnahme in mindestens 80 % der Durchläufe {median}.',
+    forecastStartOpen:
+      'Ausgangspunkt ist der heutige Depotwert von {amount}. Für {year} ist noch keine Entnahme eingetragen, deshalb ist der mögliche Betrag davon abgezogen. Hast du schon entnommen, trage es oben ein.',
+    forecastStartWithdrawn:
+      'Ausgangspunkt ist der heutige Depotwert von {amount}. Die Entnahme {year} ist eingetragen und darin schon berücksichtigt.',
+    forecastExplainValue:
+      'Die Punkte sind deine Depotwerte vom Jahresanfang. Danach zeigt die Linie den Median und die Fläche, wie weit gute und schlechte Verläufe davon abweichen.',
+    forecastExplainWithdrawal:
+      'Die Punkte sind deine Entnahmen; ohne Eintrag steht der mögliche Betrag da. Danach zeigt die Linie den Median und die Fläche die Entnahme in guten und schlechten Verläufen.',
+    forecastPastValue: 'Depotwerte des Plans',
+    forecastPastWithdrawal: 'Bisherige Entnahmen',
+    forecastTable: 'Künftige Jahre',
+    forecastTableHint:
+      'Je Jahr der mittlere Verlauf (Median), darunter schlechter bis guter Verlauf (10. bis 90. Perzentil), sofern sie sich unterscheiden. Diese Werte sind berechnet und lassen sich nicht ändern.',
+    forecastValueOf: '{strategy}: Depotwert',
+    forecastWithdrawalOf: '{strategy}: Entnahme',
+    forecastRange: '{low} bis {high}',
+    forecastShowAll: 'Alle Jahre bis {year} anzeigen',
+    forecastShowLess: 'Weniger Jahre anzeigen',
+    forecastCaption:
+      'Beträge gelten in Geld des jeweiligen Jahres, die Inflation ist also enthalten.',
+    forecastForeign:
+      'Die Prognose beginnt beim heutigen Depotwert. Wähle dafür das Depot, zu dem der Plan gehört.',
+    forecastNeedsYear: 'Für die Prognose fehlt der Depotwert {year}. Trage ihn oben im Plan ein.',
+    forecastPartial:
+      'Der heutige Depotwert ist unvollständig, weil Kurse oder Wechselkurse fehlen. Die Prognose erscheint, sobald sie da sind.',
+    forecastNeedsValue: 'Für die Prognose braucht es einen heutigen Depotwert über null.',
     endAge: 'Rechnen bis Alter',
     endAgeHint:
       '{count} Jahr. Lebenserwartung laut Einstellungen: {expectancy}. | {count} Jahre. Lebenserwartung laut Einstellungen: {expectancy}.',

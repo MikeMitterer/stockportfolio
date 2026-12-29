@@ -910,6 +910,37 @@ export const en: MessageSchema = {
     planRemove: 'Delete plan',
     planRemoveTitle: 'Delete the withdrawal plan?',
     planRemoveText: 'Start year, starting amount and all entered years will be lost.',
+    forecastHeading: 'Forecast',
+    forecastLasts: 'of the runs last until {year}, up to the life expectancy of {age} years.',
+    forecastNear:
+      'For {year}, the withdrawal lies between {low} and {high} in 80% of the runs, with a median of {median}.',
+    forecastNearSame: 'For {year}, the withdrawal is {median} in at least 80% of the runs.',
+    forecastStartOpen:
+      "The starting point is today's portfolio value of {amount}. No withdrawal has been entered for {year} yet, so the possible amount has been deducted. If you have already withdrawn money, enter it above.",
+    forecastStartWithdrawn:
+      "The starting point is today's portfolio value of {amount}. The withdrawal for {year} has been entered and is already reflected in it.",
+    forecastExplainValue:
+      'The dots are your portfolio values at the start of each year. After that, the line shows the median and the area shows how far good and bad courses deviate from it.',
+    forecastExplainWithdrawal:
+      'The dots are your withdrawals; without an entry, the possible amount is shown. After that, the line shows the median and the area shows the withdrawal in good and bad courses.',
+    forecastPastValue: 'Portfolio values of the plan',
+    forecastPastWithdrawal: 'Withdrawals so far',
+    forecastTable: 'Future years',
+    forecastTableHint:
+      'For each year the middle course (median), with the bad to good course below it (10th to 90th percentile) where they differ. These values are calculated and cannot be changed.',
+    forecastValueOf: '{strategy}: portfolio value',
+    forecastWithdrawalOf: '{strategy}: withdrawal',
+    forecastRange: '{low} to {high}',
+    forecastShowAll: 'Show all years until {year}',
+    forecastShowLess: 'Show fewer years',
+    forecastCaption: 'Amounts are in the money of the respective year, so inflation is included.',
+    forecastForeign:
+      "The forecast starts from today's portfolio value. Select the portfolio this plan belongs to.",
+    forecastNeedsYear:
+      'The forecast needs the portfolio value for {year}. Enter it in the plan above.',
+    forecastPartial:
+      "Today's portfolio value is incomplete because prices or exchange rates are missing. The forecast appears as soon as they are available.",
+    forecastNeedsValue: 'The forecast needs a portfolio value above zero today.',
     endAge: 'Calculate until age',
     endAgeHint:
       '{count} year. Life expectancy in the settings: {expectancy}. | {count} years. Life expectancy in the settings: {expectancy}.',

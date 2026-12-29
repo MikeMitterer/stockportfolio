@@ -24,8 +24,8 @@ import { STRATEGIES, useStrategyNames } from '@/composables/useStrategyNames'
 import { useWithdrawalPlan } from '@/composables/useWithdrawalPlan'
 import { decimalInput, parseDecimalInput, percent, percentSigned } from '@/domain/formatters'
 import type { PositionResult, RebalancingResult } from '@/domain/rebalancing'
-import { INFLATION_RANGE, numberRanges } from '@/domain/withdrawalPlan'
-import type { WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
+import { INFLATION_RANGE, numberRanges, type PlanYear } from '@/domain/withdrawalPlan'
+import type { WithdrawalRules, WithdrawalSettings, WithdrawalStrategyKey } from '@/types/portfolio'
 
 const props = defineProps<{
   withdrawal: WithdrawalSettings
@@ -39,6 +39,16 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ (event: 'change', changes: Partial<WithdrawalSettings>): void }>()
+
+/** Unter dem Plan: die Prognose (T-222). Sie kennt Renditebasis und Simulation, der Plan nicht. */
+defineSlots<{
+  forecast?: (state: {
+    years: PlanYear[]
+    rules: WithdrawalRules
+    strategies: WithdrawalStrategyKey[]
+    foreign: boolean
+  }) => unknown
+}>()
 
 const { t } = useI18n()
 
@@ -503,6 +513,16 @@ function changeStartYear(value: number | null): void {
       </template>
     </NCard>
 
+    <div v-if="plan" class="plan__forecast">
+      <slot
+        name="forecast"
+        :years="years"
+        :rules="rules"
+        :strategies="strategies"
+        :foreign="foreign"
+      />
+    </div>
+
     <UxConfirmDialog
       v-model:show="removing"
       :title="t('withdrawal.planRemoveTitle')"
@@ -527,7 +547,7 @@ function changeStartYear(value: number | null): void {
   &--ruled {
     @include up(xl) {
       display: grid;
-      grid-template-rows: auto 1fr;
+      grid-template-rows: auto auto 1fr;
       grid-template-columns: minmax(0, 1fr) 21rem;
       align-items: start;
     }
@@ -535,7 +555,7 @@ function changeStartYear(value: number | null): void {
 
   &__own-rules {
     @include up(xl) {
-      grid-row: 1 / span 2;
+      grid-row: 1 / span 3;
       grid-column: 2;
     }
   }
