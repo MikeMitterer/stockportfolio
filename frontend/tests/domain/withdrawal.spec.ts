@@ -313,17 +313,20 @@ describe('Mögliche Entnahmequote (T-219)', () => {
     ['fixed', 'preserve', 75],
     ['dynamic', 'deplete', 100],
     ['dynamic', 'preserve', 90],
-  ] as const)('%s, %s, Sicherheit %d: erreicht das Ziel, 0,1 mehr verfehlt es', (key, goal, certainty) => {
-    const share = (rate: number) => {
-      const outcome = evaluateStrategy(paths, strategyFrom(key, rules, rate), 500_000, 0.02, 60)
-      return (goal === 'preserve' ? outcome.preservedRate : outcome.successRate) * 100
-    }
-    const strategyAt = (rate: number) => strategyFrom(key, rules, rate)
-    const rate = highestRate(paths, strategyAt, goal, certainty, 500_000, 0.02)!
-    expect(rate).toBeGreaterThan(0.1)
-    expect(share(rate)).toBeGreaterThanOrEqual(certainty)
-    expect(share((Math.round(rate * 10) + 1) / 10)).toBeLessThan(certainty)
-  })
+  ] as const)(
+    '%s, %s, Sicherheit %d: erreicht das Ziel, 0,1 mehr verfehlt es',
+    (key, goal, certainty) => {
+      const share = (rate: number) => {
+        const outcome = evaluateStrategy(paths, strategyFrom(key, rules, rate), 500_000, 0.02, 60)
+        return (goal === 'preserve' ? outcome.preservedRate : outcome.successRate) * 100
+      }
+      const strategyAt = (rate: number) => strategyFrom(key, rules, rate)
+      const rate = highestRate(paths, strategyAt, goal, certainty, 500_000, 0.02)!
+      expect(rate).toBeGreaterThan(0.1)
+      expect(share(rate)).toBeGreaterThanOrEqual(certainty)
+      expect(share((Math.round(rate * 10) + 1) / 10)).toBeLessThan(certainty)
+    },
+  )
 
   it('findet keine, wenn schon die kleinste Quote das Ziel verfehlt', () => {
     const flat = [Array.from({ length: 25 }, () => 0)]
