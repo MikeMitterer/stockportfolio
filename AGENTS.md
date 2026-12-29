@@ -416,7 +416,9 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   [Entwicklerdoku](docs/development.md#anleitungsbilder).
 - **Container:** `docker/browser-check.sh` startet zwei Wegwerf-Container
   gegen den laufenden Teststack (erreichbar über `host.docker.internal` und
-  nicht auflösbar) und ruft dafür `stockinfo-proxy-check.mjs` auf.
+  nicht auflösbar) und ruft dafür `stockinfo-proxy-check.mjs` und
+  `page-protection-check.mjs` (T-232: Hauptseiten ohne gesperrte Inhalte,
+  fremdes Skript und Einbetten gesperrt) auf.
 - **Neuer sichtbarer Ablauf:** Er wird als wiederverwendbarer Schritt in
   einem Skript unter `frontend/scripts/` ergänzt, mit geprüften Inhalten
   statt nur einem Screenshot. Eine Gesamtprüfung aller Hauptwege wie in

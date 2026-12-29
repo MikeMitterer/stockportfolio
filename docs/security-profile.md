@@ -85,6 +85,17 @@ Routen unter `api/src/routers/`: Sitzungscookie und Token-Tausch in
 
 ## Zugriffe von außen
 
+- **Regeln für den Browser (T-232):** Jede Antwort des Servers trägt
+  `Content-Security-Policy`, `X-Frame-Options: DENY` und
+  `X-Content-Type-Options: nosniff`, gesetzt in `api/src/app.ts`. Skripte und
+  Verbindungen sind nur zum eigenen Server erlaubt, einbetten darf die Seite
+  niemand, auch kein eigenes Dashboard. Eingebettete Stile bleiben erlaubt,
+  weil Naive UI sie zur Laufzeit setzt.
+- **Reverse Proxy:** Er muss diese Kopfzeilen unverändert durchreichen. Setzt
+  er eine eigene `Content-Security-Policy` dazu, gelten beide; sie kann die
+  Regeln der App nur verschärfen. Skripte, die er in die Seite einfügt,
+  sperrt der Browser.
+
 ## Ausführung
 
 Angelegt mit T-154; beschreibt das Makefile und die Skripte unter

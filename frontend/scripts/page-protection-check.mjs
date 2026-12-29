@@ -39,13 +39,13 @@ const settingsTabs = [
 /** Adressen der Hauptseiten und je ein Element, das nur dort steht. */
 const pages = [
   ['/#/', '.dashboard__kpis'],
-  ['/#/rebalancing', 'main'],
-  ['/#/withdrawal', 'main'],
-  ['/#/assets', 'main'],
-  ['/#/status', 'main'],
-  ['/#/admin/users', 'main'],
-  ['/#/method', 'main'],
-  ...settingsTabs.map((tab) => [`/#/settings?tab=${tab}`, 'main']),
+  ['/#/rebalancing', '.reb'],
+  ['/#/withdrawal', '[class*="withdrawal"]'],
+  ['/#/assets', '.instruments'],
+  ['/#/status', '.status-page'],
+  ['/#/admin/users', '.user-admin'],
+  ['/#/method', '.method'],
+  ...settingsTabs.map((tab) => [`/#/settings?tab=${tab}`, '.settings']),
   ['/legal.html', 'main'],
 ]
 
