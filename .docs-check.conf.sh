@@ -79,9 +79,9 @@ FORBIDDEN=(
     "/\bP(U|G)ID\b/i|T-90: Variablen nicht in nutzersichtbarer Doku"
     # Unraids Standardnutzer, als Zahl und als Name
     "/\b99:100\b|\bnobody:users\b/i|T-90: Standard-IDs nicht in nutzersichtbarer Doku"
-    # EUPL-Pflichten gelten erst bei Weitergabe oder Netzwerkdienst, nicht
+    # Lizenzpflichten gelten erst bei Weitergabe oder Netzwerkdienst, nicht
     # schon bei einer Änderung; Wortlaut aus dem Baustein in docs-conventions
-    "/if you change or redistribute|wer \S+ ändert oder weitergibt|preserve the required notices/i|EUPL-Pflichten ohne Bedingung: Satz aus dem Lizenz-Baustein verwenden"
+    "/if you change or redistribute|wer \S+ ändert oder weitergibt|preserve the required notices/i|Lizenzpflichten ohne Bedingung: Satz aus dem Lizenz-Baustein verwenden"
 )
 
 # Höchstens zwei farbige Hinweisboxen je Dokument; mehr nehmen jeder
@@ -132,12 +132,11 @@ REQUIRED=(
     "docs/README.template.md|Vorlage für den Skill docs-conventions"
 
     # Lizenz und Quelltext: liegen jedem Build bei (frontend/scripts/licenseAssets.ts)
-    "./LICENSE|EUPL 1.2, englischer Lizenztext"
-    "./LICENSE.de.txt|EUPL 1.2, amtlicher deutscher Lizenztext"
+    "./LICENSE|Lizenztext der AGPL 3.0"
     "./LICENSING.md|Anbieter- und Verbrauchererklärung"
     "./THIRD_PARTY_NOTICES.md|Lizenzen der Fremdkomponenten"
     "./SOURCE.md|Bauanleitung für den mitgelieferten Quelltext"
-    "frontend/public/legal.html|handgeschrieben (nicht generiert), entstand bei der EUPL-Umstellung"
+    "frontend/public/legal.html|handgeschrieben (nicht generiert), verlinkt Lizenz und Quellcode im Build"
 
     # Projektregeln für Agenten
     "./AGENTS.md|Projektregeln"

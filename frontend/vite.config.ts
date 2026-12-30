@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { createLegalAssets } from './scripts/licenseAssets'
+import { createBundledLicenses, createLegalAssets } from './scripts/licenseAssets'
 
 /**
  * Version aus der package.json — eine Quelle, kein zweiter Ort zum Pflegen.
@@ -59,10 +59,18 @@ export default defineConfig({
   plugins: [vue(), requireApiTarget(), {
     name: 'stockportfolio-license-assets',
     apply: 'build',
-    generateBundle() {
+    generateBundle(_options, bundle) {
       for (const asset of createLegalAssets(fileURLToPath(new URL('..', import.meta.url)))) {
         this.emitFile({ type: 'asset', ...asset })
       }
+      // Schriften kommen über CSS herein und stehen nur als ausgegebene Datei im Bündel.
+      const files = Object.values(bundle)
+        .flatMap((output) => (output.type === 'asset' ? output.originalFileNames : []))
+        .map((file) => fileURLToPath(new URL(file, import.meta.url)))
+      this.emitFile({
+        type: 'asset',
+        ...createBundledLicenses([...this.getModuleIds(), ...files]),
+      })
     },
   }],
 

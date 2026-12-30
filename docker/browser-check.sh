@@ -13,7 +13,8 @@
 #
 # In beiden Fällen prüft frontend/scripts/page-protection-check.mjs danach die
 # Schutzregeln des Servers: alle Hauptseiten ohne CSP-Meldung, Einbetten
-# gesperrt (T-232).
+# gesperrt (T-232). frontend/scripts/license-source-check.mjs prüft den Weg zu
+# Lizenztexten und Quellcode der laufenden Version (T-233).
 #
 # Voraussetzung: laufender Teststack (StockInfo-Testdienst, Port aus
 # scripts/teststack/ports.json) und ein
@@ -86,6 +87,10 @@ runCase() {
     fi
     if ! STOCKPORTFOLIO_ORIGIN="${ORIGIN}" \
         npm --prefix "${ROOT}/frontend" run -s check:page-protection -- "${WORK}/accounts.json"; then
+        FAILURES=$((FAILURES + 1))
+    fi
+    if ! STOCKPORTFOLIO_ORIGIN="${ORIGIN}" \
+        npm --prefix "${ROOT}/frontend" run -s check:license-source -- "${WORK}/accounts.json"; then
         FAILURES=$((FAILURES + 1))
     fi
     docker rm -fv "${CONTAINER}" >/dev/null 2>&1

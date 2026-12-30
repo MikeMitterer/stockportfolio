@@ -138,11 +138,11 @@ For `docker run`, pull the new image and recreate the container with the same en
 
 Copyright © 2026 Michael Mitterer. **MangoLila GmbH** is the provider and licensor.
 
-StockPortfolio is licensed under the **[EUPL 1.2](https://github.com/MikeMitterer/stockportfolio/blob/master/LICENSE)**, version 1.2 only. What it permits and requires, the consumer declaration and the contact are in the [License section of the README](https://github.com/MikeMitterer/stockportfolio/blob/master/README.md#license).
+StockPortfolio is licensed under the **[GNU AGPL 3.0](https://github.com/MikeMitterer/stockportfolio/blob/master/LICENSE)**, version 3 only. What it permits and requires, the consumer declaration and the contact are in the [License section of the README](https://github.com/MikeMitterer/stockportfolio/blob/master/README.md#license).
 
-In the app, **Settings → About** links to the license in the selected UI language, the consumer declaration and the license page `/legal.html` on your instance. The **About StockPortfolio** link in the status bar opens it; on phones the link is hidden to keep the bar on one line.
+In the app, **Settings → About** links to the license text, the consumer declaration and the page `/legal.html` with the source code of the running version. That page also opens without signing in. The **About StockPortfolio** link in the status bar opens it; on phones the link is hidden to keep the bar on one line.
 
-Production images include the license documents and `/stockportfolio-source.tgz` under `/app/public`. The archive is made from the same working files as the app and includes build instructions in [SOURCE.md](https://github.com/MikeMitterer/stockportfolio/blob/master/SOURCE.md).
+Production images include the license documents, the license texts of the bundled packages and `/stockportfolio-source.tgz` under `/app/public`. The archive is made from the same working files as the app and includes build instructions in [SOURCE.md](https://github.com/MikeMitterer/stockportfolio/blob/master/SOURCE.md).
 
 ## Unraid and support
 

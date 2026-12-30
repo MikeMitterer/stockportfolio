@@ -10,7 +10,7 @@ English · [Deutsch](README.de.md)
 
 [![Version](https://img.shields.io/github/package-json/v/MikeMitterer/stockportfolio?filename=frontend%2Fpackage.json)](CHANGELOG.md)
 [![Docker Hub](https://img.shields.io/docker/v/mangolila/stockportfolio?label=docker&sort=semver)](https://hub.docker.com/r/mangolila/stockportfolio)
-[![License: EUPL 1.2](https://img.shields.io/badge/license-EUPL%201.2-blue.svg)](LICENSE)
+[![License: AGPL 3.0](https://img.shields.io/badge/license-AGPL%203.0-blue.svg)](LICENSE)
 
 [Features](#features) · [StockInfo](#sister-app-stockinfo) · [Quick start](#quick-start) · [Configuration](#configuration) · [User guide](docs/user-guide.md) · [Docker guide](docker/README.md)
 
@@ -216,27 +216,36 @@ StockPortfolio is built for its author's own use and shared free of charge.
 
 [Issues](https://github.com/MikeMitterer/stockportfolio/issues) and pull
 requests are read, but there is no promise of a reply, a fix or a new feature.
+Code from others needs a [written agreement](LICENSING.md#contributions) first.
 
 ## License
 
 Copyright © 2026 Michael Mitterer. **MangoLila GmbH** is the provider and
 licensor.
 
-StockPortfolio is licensed under the **[EUPL 1.2](LICENSE)**, version 1.2 only.
+StockPortfolio is licensed under the **[GNU AGPL 3.0](LICENSE)**, version 3 only.
 It permits personal and commercial use, changes, redistribution, sale and
-hosting without a paid license.
+hosting without a paid license. Running StockPortfolio unchanged on your own
+server creates no obligations.
 
-If you redistribute StockPortfolio or a changed version, or offer it as a
-network service, keep the copyright and license notices, mark your changes and
-provide the corresponding source under the license's copyleft rules.
+If you redistribute StockPortfolio or a changed version, keep the copyright and
+license notices, mark your changes and provide the corresponding source under
+the same license. If others use your changed version over a network, offer
+them its source as well.
 
-The warranty and liability exclusions in EUPL Articles 7 and 8 also apply to
-consumers, as far as the law permits. Mandatory rights remain unaffected,
-including liability for intent, gross negligence, personal injury and product
-liability. No additional guarantee is given.
+A commercial license without these obligations is available on request.
+
+The warranty and liability exclusions in Sections 15 and 16 of the license
+also apply to consumers, as far as the law permits. Mandatory rights remain
+unaffected, including liability for intent, gross negligence, personal injury
+and product liability. No additional guarantee is given.
+
+Versions 0.4.0 to 0.13.0 remain under the
+[EUPL 1.2](LICENSING.md#earlier-versions). Third-party components retain their
+own licenses.
 
 Contact: **office@MangoLila.at**.
 
-Details: [LICENSE](LICENSE) · [German license text](LICENSE.de.txt) · [Provider
-and consumer declaration](LICENSING.md) · [Third-party
+Details: [LICENSE](LICENSE) · [Provider and consumer
+declaration](LICENSING.md) · [Third-party
 notices](THIRD_PARTY_NOTICES.md) · [Source code](SOURCE.md)

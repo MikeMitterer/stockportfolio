@@ -1337,10 +1337,10 @@ export const en: MessageSchema = {
     data: 'Data may be missing, outdated or incorrect. Displayed prices are not binding trading prices.',
     use: 'The status symbols ↓ and ↑ show deviations from the targets and limits you set yourself. Buy and sell amounts and unit counts show which changes would be needed, by calculation, to reach these targets. The app does not check whether a trade or a financial instrument suits you, and it does not place orders. Check data, prices, costs and risks before you trade.',
     legal:
-      'The software is licensed under EUPL 1.2. MangoLila’s consumer declaration explains the applicable warranty and liability rules.',
-    licenseLink: 'EUPL 1.2 (English)',
+      'The software is licensed under the GNU AGPL 3.0. MangoLila’s consumer declaration explains the applicable warranty and liability rules.',
+    licenseLink: 'License text of the AGPL 3.0',
     licensingLink: 'Licensing and consumer declaration',
-    sourceLink: 'License page and source archive',
+    sourceLink: 'License and source code of this version',
     financialContentLink: 'MangoLila: Financial content disclaimer (German)',
   },
 }

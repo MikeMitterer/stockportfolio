@@ -56,8 +56,8 @@ gelesen“; die Bestätigung gilt nur für diese Anmeldung.
 _Über StockPortfolio_ in der Statusleiste öffnet _Einstellungen → About_;
 in der Mobilansicht fehlt der Link, dort führt _Einstellungen → About_ hin.
 Dort stehen die Anbieterin MangoLila GmbH mit Adresse und Website, die Grenzen
-der Daten und Links auf die EUPL 1.2 in der gewählten Sprache, die Lizenz- und
-Verbrauchererklärung, die Lizenzseite mit Quellarchiv und MangoLilas Hinweise
+der Daten und Links auf den Lizenztext der AGPL 3.0, die Lizenz- und
+Verbrauchererklärung, die Seite mit dem Quellcode der laufenden Version und MangoLilas Hinweise
 zu Finanzinhalten.
 
 Fragezeichen-Tooltips erklären die Methode und verlinken auf die passende

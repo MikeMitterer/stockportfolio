@@ -56,7 +56,7 @@ describe('Hinweise zu Daten und Nutzung', () => {
     expect(wrapper.find('a[href="./legal.html"]').exists()).toBe(false)
   })
 
-  it('zeigt im deutschen About-Reiter den Hinweis und die deutsche Lizenz', async () => {
+  it('zeigt im deutschen About-Reiter den Hinweis und führt zu Lizenz und Quellcode', async () => {
     const router = testRouter()
     await router.push('/settings?tab=about')
     const wrapper = mount(SettingsView, {
@@ -68,9 +68,9 @@ describe('Hinweise zu Daten und Nutzung', () => {
     expect(wrapper.find('.n-tabs-nav').text()).toContain('About')
     expect(wrapper.find('.n-tabs-nav').text()).not.toContain('Über')
     expect(wrapper.text()).toContain('Daten können fehlen, veraltet oder fehlerhaft sein')
-    expect(wrapper.find('a[href="./LICENSE.de.txt"]').exists()).toBe(true)
+    expect(wrapper.get('a[href="./LICENSE.txt"]').text()).toContain('AGPL 3.0')
     expect(wrapper.find('a[href="./LICENSING.md"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="./legal.html"]').exists()).toBe(true)
+    expect(wrapper.get('a[href="./legal.html"]').text()).toBe('Lizenz und Quellcode dieser Version')
     expect(
       wrapper
         .find(
@@ -80,7 +80,7 @@ describe('Hinweise zu Daten und Nutzung', () => {
     ).toBe(true)
   })
 
-  it('öffnet auf Englisch den englischen Lizenztext', async () => {
+  it('nennt Lizenz und Quellcode auch auf Englisch', async () => {
     useLocaleStore().setLocale('en')
     const router = testRouter()
     await router.push('/settings?tab=about')
@@ -91,8 +91,10 @@ describe('Hinweise zu Daten und Nutzung', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Data may be missing, outdated or incorrect')
-    expect(wrapper.find('a[href="./LICENSE.txt"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="./LICENSE.de.txt"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('licensed under the GNU AGPL 3.0')
+    expect(wrapper.get('a[href="./legal.html"]').text()).toBe(
+      'License and source code of this version',
+    )
   })
 
   it('zeigt Anbieteranschrift und das zum Theme passende Original-Logo', async () => {

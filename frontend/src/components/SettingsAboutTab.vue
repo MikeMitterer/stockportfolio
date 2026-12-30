@@ -4,10 +4,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NCard } from 'naive-ui'
 import { UxAboutPanel, type AboutLink, type AboutProvider } from '@mmit/ux-foundation'
-import { useLocaleStore } from '@/stores/locale'
 
 const { t } = useI18n()
-const localeStore = useLocaleStore()
 
 const paragraphs = computed(() => [
   t('about.intro'),
@@ -17,10 +15,7 @@ const paragraphs = computed(() => [
 ])
 
 const links = computed<AboutLink[]>(() => [
-  {
-    label: t('about.licenseLink'),
-    href: localeStore.current === 'de' ? './LICENSE.de.txt' : './LICENSE.txt',
-  },
+  { label: t('about.licenseLink'), href: './LICENSE.txt' },
   { label: t('about.licensingLink'), href: './LICENSING.md' },
   { label: t('about.sourceLink'), href: './legal.html' },
   {

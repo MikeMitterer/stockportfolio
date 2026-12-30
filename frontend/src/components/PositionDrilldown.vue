@@ -176,6 +176,7 @@ function updateTargetPercent(value: number | null): void {
             >
               <template #icon>
                 <NIcon>
+                  <!-- Feather „edit-3“, leicht verändert; Lizenz in THIRD_PARTY_NOTICES.md. -->
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
