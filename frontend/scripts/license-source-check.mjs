@@ -8,6 +8,7 @@
 // Lizenztexte und Archiv entstehen erst im Produktionsbuild. Das Skript läuft
 // deshalb gegen den Container; `docker/browser-check.sh` ruft es auf und setzt
 // STOCKPORTFOLIO_ORIGIN. Bei jeder Abweichung endet es mit Exit-Code 1.
+import { Buffer } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
 import { prepareCheck } from './teststack/check.mjs'
 
