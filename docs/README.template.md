@@ -130,6 +130,6 @@ Issues. Quelle: Abschnitt „Support“ im bisherigen README.
 
 ## 13. Lizenz
 
-Baustein `templates/license-eupl.md` aus dem Skill `docs-conventions`,
+Baustein `templates/license-agpl.md` aus dem Skill `docs-conventions`,
 Wortlaut unverändert. Alle Werte und Links aus `LICENSING.md` und den dort
 genannten Lizenzdateien; das bisherige README ist keine Quelle.

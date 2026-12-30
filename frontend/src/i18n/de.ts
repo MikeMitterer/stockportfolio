@@ -1365,10 +1365,10 @@ export const de = {
     data: 'Daten können fehlen, veraltet oder fehlerhaft sein. Angezeigte Kurse sind keine verbindlichen Handelskurse.',
     use: 'Die Statussymbole ↓ und ↑ zeigen Abweichungen von deinen selbst gesetzten Zielen und Grenzwerten. Kauf- und Verkaufsbeträge und Stückzahlen zeigen, welche Änderungen rechnerisch nötig wären, um diese Ziele zu erreichen. Die App prüft nicht, ob ein Geschäft oder ein Finanzinstrument für dich geeignet ist, und führt keine Orders aus. Prüfe Daten, Kurse, Kosten und Risiken, bevor du handelst.',
     legal:
-      'Die Software steht unter der EUPL 1.2. MangoLilas Erklärung für Verbraucher erläutert die geltenden Regeln zu Gewährleistung und Haftung.',
-    licenseLink: 'EUPL 1.2 (Deutsch)',
+      'Die Software steht unter der GNU AGPL 3.0. MangoLilas Erklärung für Verbraucher erläutert die geltenden Regeln zu Gewährleistung und Haftung.',
+    licenseLink: 'Lizenztext der AGPL 3.0 (Englisch)',
     licensingLink: 'Lizenz- und Verbrauchererklärung',
-    sourceLink: 'Lizenzseite und Quellarchiv',
+    sourceLink: 'Lizenz und Quellcode dieser Version',
     financialContentLink: 'MangoLila: Hinweise zu Finanzinhalten',
   },
 } as const

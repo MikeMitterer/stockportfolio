@@ -14,7 +14,7 @@ on [Docker Hub](https://hub.docker.com/r/mangolila/stockportfolio).
 
 Copyright © 2026 Michael Mitterer. **MangoLila GmbH** is the provider and licensor.
 
-StockPortfolio is licensed under the **[EUPL 1.2](../LICENSE)**, version 1.2
+StockPortfolio is licensed under the **[GNU AGPL 3.0](../LICENSE)**, version 3
 only. What it permits and requires, the consumer declaration and the contact
 are in the [License section of the README](../README.md#license).
 

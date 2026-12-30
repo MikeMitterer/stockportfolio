@@ -1,8 +1,9 @@
 # Building the supplied source
 
 Copyright © 2026 Michael Mitterer. Provider and licensor: MangoLila GmbH.
-StockPortfolio's own application code is licensed under EUPL 1.2 only;
-see LICENSE and LICENSING.md. Third-party components retain their own licenses.
+StockPortfolio is licensed under the AGPL 3.0 only; see LICENSE and
+LICENSING.md. Third-party components retain their own licenses; see
+THIRD_PARTY_NOTICES.md.
 
 Every production build includes `stockportfolio-source.tgz`, created from the
 same working files as the browser bundle. The archive contains the application,
@@ -40,7 +41,5 @@ contain the separate StockInfo service. License files and the source archive
 are available next to `legal.html` in the built site and at `/app/public` in
 the container. The source archive is generated only for production builds.
 
-The EUPL permits commercial use, modifications, redistribution and hosting
-without an additional paid license. When distributing or communicating the
-software, comply with its source-code, notice and copyleft requirements,
-including the rules for covered network services. See LICENSE for the terms.
+A build from the extracted archive contains such an archive again, with your
+changes. LICENSING.md explains when you have to offer it to others.

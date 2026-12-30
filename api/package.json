@@ -1,7 +1,7 @@
 {
   "name": "stockportfolio-api",
   "private": true,
-  "license": "EUPL-1.2",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
     "node": ">=26.0.0",

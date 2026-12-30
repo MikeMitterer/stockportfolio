@@ -10,7 +10,7 @@
 
 [![Version](https://img.shields.io/github/package-json/v/MikeMitterer/stockportfolio?filename=frontend%2Fpackage.json)](CHANGELOG.md)
 [![Docker Hub](https://img.shields.io/docker/v/mangolila/stockportfolio?label=docker&sort=semver)](https://hub.docker.com/r/mangolila/stockportfolio)
-[![License: EUPL 1.2](https://img.shields.io/badge/license-EUPL%201.2-blue.svg)](LICENSE)
+[![License: AGPL 3.0](https://img.shields.io/badge/license-AGPL%203.0-blue.svg)](LICENSE)
 
 [Funktionen](#funktionen) · [StockInfo](#schwester-app-stockinfo) · [Schnellstart](#schnellstart) · [Konfiguration](#konfiguration) · [Benutzerhandbuch](docs/user-guide.md) · [Docker-Anleitung](docker/README.md)
 
@@ -215,31 +215,38 @@ kostenlos geteilt.
 
 [Issues](https://github.com/MikeMitterer/stockportfolio/issues) und Pull
 Requests werden gelesen, ohne Zusage auf Antwort, Fehlerbehebung oder neue
-Funktion.
+Funktion. Code von anderen braucht vorher eine
+[schriftliche Vereinbarung](LICENSING.md#contributions).
 
 ## Lizenz
 
 Copyright © 2026 Michael Mitterer. **MangoLila GmbH** ist Anbieterin und
 Lizenzgeberin.
 
-StockPortfolio steht unter der **[EUPL 1.2](LICENSE)**, nur Version 1.2. Sie
+StockPortfolio steht unter der **[GNU AGPL 3.0](LICENSE)**, nur Version 3. Sie
 erlaubt private und gewerbliche Nutzung, Änderungen, Weitergabe, Verkauf und
-Hosting ohne kostenpflichtige Lizenz.
+Hosting ohne kostenpflichtige Lizenz. Wer StockPortfolio unverändert auf dem
+eigenen Server betreibt, hat keine Pflichten.
 
-Wer StockPortfolio oder eine geänderte Fassung weitergibt oder als
-Netzwerkdienst anbietet, muss die Urheber- und Lizenzhinweise erhalten,
-Änderungen kennzeichnen und den zugehörigen Quelltext nach den
-Copyleft-Regeln der Lizenz bereitstellen.
+Wer StockPortfolio oder eine geänderte Fassung weitergibt, muss die Urheber- und
+Lizenzhinweise erhalten, Änderungen kennzeichnen und den zugehörigen
+Quellcode unter derselben Lizenz bereitstellen. Nutzen andere eine geänderte
+Fassung über ein Netz, muss ihnen auch deren Quellcode angeboten werden.
 
-Die Gewährleistungs- und Haftungsausschlüsse der EUPL-Artikel 7 und 8 gelten
-auch gegenüber Verbrauchern, soweit das Gesetz es zulässt. Zwingende Rechte
-bleiben unberührt, darunter die Haftung für Vorsatz, grobe Fahrlässigkeit,
-Personenschäden und nach dem Produkthaftungsgesetz. Eine zusätzliche Garantie
-wird nicht übernommen.
+Eine kommerzielle Lizenz ohne diese Pflichten gibt es auf Anfrage.
+
+Die Gewährleistungs- und Haftungsausschlüsse der Abschnitte 15 und 16 der
+Lizenz gelten auch gegenüber Verbrauchern, soweit das Gesetz es zulässt.
+Zwingende Rechte bleiben unberührt, darunter die Haftung für Vorsatz, grobe
+Fahrlässigkeit, Personenschäden und nach dem Produkthaftungsgesetz. Eine
+zusätzliche Garantie wird nicht übernommen.
+
+Versionen bis einschließlich 0.13.0 stehen weiter unter der
+[EUPL 1.2](LICENSING.md#earlier-versions). Komponenten Dritter behalten ihre
+eigenen Lizenzen.
 
 Kontakt: **office@MangoLila.at**.
 
-Details: [LICENSE](LICENSE) · [Deutscher Lizenztext](LICENSE.de.txt) ·
-[Anbieter- und Verbrauchererklärung](LICENSING.md) ·
-[Hinweise zu Fremdkomponenten](THIRD_PARTY_NOTICES.md) ·
-[Quelltext](SOURCE.md)
+Details: [LICENSE](LICENSE) · [Anbieter- und
+Verbrauchererklärung](LICENSING.md) · [Hinweise zu
+Fremdkomponenten](THIRD_PARTY_NOTICES.md) · [Quelltext](SOURCE.md)

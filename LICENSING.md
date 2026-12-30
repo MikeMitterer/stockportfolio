@@ -1,60 +1,105 @@
 # StockPortfolio licensing and provider
 
 Copyright © 2026 Michael Mitterer.
-Licensed under the **European Union Public Licence, version 1.2 only**
-(SPDX: `EUPL-1.2`).
+Licensed under the **GNU Affero General Public License, version 3 only**
+(SPDX: `AGPL-3.0-only`).
 
 Author and copyright holder: **Michael Mitterer**.
 Provider and licensor: **MangoLila GmbH**, Dorfstraße 112, 6363 Westendorf, Austria.
 Contact: **office@MangoLila.at**.
 
-MangoLila GmbH licenses StockPortfolio's own application code and accompanying
-materials under the EUPL 1.2. Michael Mitterer retains authorship and copyright.
-Components identified as third-party materials retain their separate licenses;
-see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and dependency notices.
+MangoLila GmbH licenses StockPortfolio under the AGPL 3.0.
+Michael Mitterer retains authorship and copyright.
 StockInfo is a separate product with its own license.
 
-## License texts and source
+## Contents
 
-- [LICENSE](LICENSE): unmodified official English EUPL 1.2 text.
-- [LICENSE.de.txt](LICENSE.de.txt): unmodified official German EUPL 1.2 text.
-- [SOURCE.md](SOURCE.md): instructions for rebuilding the supplied source.
+- [License text and source](#license-text-and-source)
+- [Earlier versions](#earlier-versions)
+- [Use, changes and redistribution](#use-changes-and-redistribution)
+- [Commercial license](#commercial-license)
+- [Contributions](#contributions)
+- [Third-party components](#third-party-components)
+- [Provider's declaration for consumers](#providers-declaration-for-consumers)
 
-The official language versions have equal legal value under Article 13.
-Original texts: [European Commission EUPL collection](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12).
+## License text and source
 
-Every production build includes `stockportfolio-source.tgz`, generated from the
-same working files as the application. Download it through **License & source**
-in the app or from `/stockportfolio-source.tgz` on that instance. The project
-repository is <https://github.com/MikeMitterer/stockportfolio>.
+- [LICENSE](LICENSE): unmodified official text of the AGPL 3.0. It exists in
+  English only.
+- Original text: [GNU project](https://www.gnu.org/licenses/agpl-3.0.html).
+- [SOURCE.md](SOURCE.md): instructions for building the supplied source.
+
+Every production build contains `stockportfolio-source.tgz`, made from the same
+files as the running version. Download it in the app under **Settings → About →
+License and source code of this version**, or without signing in from
+`/legal.html` on that instance. The project repository is
+<https://github.com/MikeMitterer/stockportfolio>.
+
+[↑ Contents](#contents)
+
+## Earlier versions
+
+Versions up to and including 0.13.0 were released under the
+[EUPL 1.2](https://github.com/MikeMitterer/stockportfolio/blob/v0.13.0%2B261226.1829.156fd/LICENSE)
+and remain under it. The AGPL 3.0 applies to every version released after that.
+
+[↑ Contents](#contents)
 
 ## Use, changes and redistribution
 
 Personal and commercial use, modifications, redistribution, sale and hosting
-are permitted under the EUPL without an additional paid license. This includes
-offering a modified version under another product name, subject to the license
-conditions. The EUPL does not grant general rights to the licensor's trademarks.
+are permitted without an additional paid license. This includes offering a
+modified version under another product name, subject to the license conditions.
+Running an unchanged StockPortfolio on your own server creates no obligations.
 
-Keep the required copyright, attribution and license notices, identify changes
-and their dates, and meet the source-code and copyleft requirements when
-distributing or communicating the software, including covered network services.
-Article 5 includes a compatibility provision for certain combined derivative
-works. The full EUPL text governs these requirements.
+Two cases create obligations:
 
-## MangoLila's declaration for consumers
+- **You redistribute StockPortfolio**, changed or unchanged, also as a container
+  image: keep the copyright and license notices, mark your changes and provide
+  the corresponding source under the same license (Sections 4 to 6).
+- **Others use your changed version over a network:** offer them its source
+  (Section 13).
+
+The license grants no rights to the names and logos of StockPortfolio and
+MangoLila as trademarks. The full license text governs.
+
+[↑ Contents](#contents)
+
+## Commercial license
+
+A commercial license without the obligations of the AGPL is available on
+request: office@MangoLila.at.
+
+[↑ Contents](#contents)
+
+## Contributions
+
+Contributions from others are accepted only after a written agreement with
+MangoLila GmbH. The agreement allows publishing the contribution under the
+AGPL 3.0 and under a commercial license. Contributors keep their copyright.
+
+[↑ Contents](#contents)
+
+## Third-party components
+
+StockPortfolio is delivered with third-party components. They retain their own
+licenses; the notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+[↑ Contents](#contents)
+
+## Provider's declaration for consumers
 
 StockPortfolio is provided free of charge. MangoLila GmbH asks for neither payment
 nor personal data in return.
 
-The warranty and liability exclusions in Articles 7 and 8 of the EUPL 1.2 also
+The warranty and liability exclusions in Sections 15 and 16 of the license also
 apply in dealings with consumers, to the extent permitted by law. Mandatory
 statutory rights remain unaffected. In particular:
 
 - Liability for intent and gross negligence and for personal injury is not
   excluded or limited (§ 6 (1) no. 9 of the Austrian Consumer Protection Act,
   KSchG).
-- Liability under the Austrian Product Liability Act (PHG) remains unaffected;
-  Article 8 of the EUPL also preserves it.
+- Liability under the Austrian Product Liability Act (PHG) remains unaffected.
 - Statutory warranty rights that cannot be excluded in advance remain
   unaffected (§ 9 KSchG).
 
@@ -72,20 +117,19 @@ prices, costs and risks before you trade.
 
 This declaration is made by MangoLila GmbH on its own behalf and responsibility.
 It imposes no additional obligations on the author, other contributors or
-redistributors and does not restrict any rights granted by the EUPL.
+redistributors and does not restrict any rights granted by the license.
 
 **Deutsche Fassung der Erklärung:** StockPortfolio wird unentgeltlich
 bereitgestellt. MangoLila GmbH verlangt dafür weder eine Zahlung noch
 personenbezogene Daten.
 
-Die Gewährleistungs- und Haftungsausschlüsse der Artikel 7 und 8 der EUPL 1.2
-gelten auch gegenüber Verbrauchern, soweit das Gesetz es zulässt. Zwingende
-gesetzliche Rechte bleiben unberührt. Insbesondere gilt:
+Die Gewährleistungs- und Haftungsausschlüsse der Abschnitte 15 und 16 der
+Lizenz gelten auch gegenüber Verbrauchern, soweit das Gesetz es zulässt.
+Zwingende gesetzliche Rechte bleiben unberührt. Insbesondere gilt:
 
 - Die Haftung für Vorsatz und grobe Fahrlässigkeit sowie für Personenschäden
   wird weder ausgeschlossen noch eingeschränkt (§ 6 Abs. 1 Z 9 KSchG).
-- Die Haftung nach dem Produkthaftungsgesetz (PHG) bleibt unberührt; auch
-  Artikel 8 der EUPL nimmt sie aus.
+- Die Haftung nach dem Produkthaftungsgesetz (PHG) bleibt unberührt.
 - Gesetzliche Gewährleistungsrechte, die vor Kenntnis des Mangels nicht
   ausgeschlossen werden können, bleiben unberührt (§ 9 KSchG).
 
@@ -104,9 +148,7 @@ Daten, Kurse, Kosten und Risiken, bevor du handelst.
 
 Diese Erklärung gibt MangoLila GmbH im eigenen Namen und auf eigene
 Verantwortung ab. Sie begründet keine zusätzlichen Pflichten des Urhebers,
-anderer Mitwirkender oder Weiterverbreiter und schränkt die durch die EUPL
+anderer Mitwirkender oder Weiterverbreiter und schränkt die durch die Lizenz
 eingeräumten Rechte nicht ein.
 
-Article 15 of the EUPL points to Austrian law for MangoLila GmbH as an Austrian
-licensor. Mandatory consumer protections and statutory jurisdiction rules
-remain unaffected; no exclusive consumer jurisdiction is imposed here.
+[↑ Contents](#contents)

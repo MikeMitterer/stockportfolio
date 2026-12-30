@@ -17,6 +17,7 @@ beschreibt der [Docker-Guide](../docker/README.md).
 - [Anleitungsbilder](#anleitungsbilder)
 - [Sprache und Texte](#sprache-und-texte)
 - [Docker-Image bauen und veröffentlichen](#docker-image-bauen-und-veröffentlichen)
+- [Lizenz und Quellcode im Build](#lizenz-und-quellcode-im-build)
 - [Release und Changelog](#release-und-changelog)
 
 ## Voraussetzungen
@@ -396,6 +397,7 @@ liegen je Datei unter `frontend/scripts/withdrawal/`.
 | `check:withdrawal` | Seite „Entnahme“: fehlende Lebensdaten, Lebensdaten speichern (auch in einem zweiten Browser), Basisbetrag überschreiben und wiederherstellen, Renditebasis mit Datenbasis und Banddiagrammen, Inflationsanpassung über den Text, Vergleich mit Dynamic Spending samt geänderten und wiederhergestellten Grenzen, Ziel Depoterhalt mit Linie im Diagramm, mögliche Entnahmequote samt Übernahme, Endalter und Schieberegler, einzelner Verlauf mit gekennzeichneter Untergrenze, nachgerechnetem Tooltip je Jahr und Schwankung, Flächen, Achsen und Erklärungen der Diagramme, Durchläufe neu auslosen, gleiche Börsenjahre bei geändertem Zuschlag und geänderter Inflation, Hauptaussage im Ergebnis, Eingabe während des Nachladens und Änderung aus einem zweiten Reiter, Karten und Fenstergruppen ein- und ausklappen, Betrag des laufenden Jahres mit Entnahmeplan (Startbetrag je Startjahr, Jahre ohne Depotwert, Schätzung erst nach Übernahme, Inflation je Jahr, eigene Werte und Übernahme in die Simulation), Prognose des Plans bis zur Lebenserwartung mit Diagrammen und Tabelle, Anpassung an die Schwankung des Depots samt Schalter, bevorzugte Strategie, Info-Link je Strategie samt Abweisung, zu kurze Kurshistorie samt Toast, Index als Renditebasis mit Dividendenzuschlag, Umrechnung mit früheren Wechselkursen, auch abgeschaltet, und Rückfall auf das Wertpapier, Hinweis bei fehlendem Kurs oder Wechselkurs samt Plan ohne Startbetrag, Mobilansicht ohne waagrechtes Scrollen (braucht `--demo-accounts`, ohne `--demo-details`) |
 | `check:own-password` | eigener Kennwortwechsel des Admins: falsches bisheriges Passwort, abweichende Wiederholung (DE und EN), Wechsel; normale Konten ohne eigenen Wechsel (braucht `--demo-accounts`; ändert beide Passwörter in der Zugangsdatei) |
 | `check:page-protection` | Schutzregeln des Servers: Hauptseiten, Einstellungs-Reiter und Lizenzseite ohne gesperrte Inhalte, eingefügtes Skript und Einbetten von einem anderen Port gesperrt (T-232; nur gegen den Container, Aufruf über `docker/browser-check.sh`, weil Vite die Regeln nicht setzt) |
+| `check:license-source` | „About“ nennt in DE und EN die AGPL 3.0 und führt zur Lizenzseite; alles dort Verlinkte ohne Anmeldung abrufbar, Quellarchiv in der laufenden Version (T-233; nur gegen den Container, Aufruf über `docker/browser-check.sh`, weil erst der Build diese Dateien erzeugt) |
 | `check:confirm-dialogs` | Rückfragen vor dem Löschen und Überschreiben: Titel, Verb am Knopf, Rot nur bei Verlust, Fokus auf „Abbrechen“, Abbruch mit Escape und Enter, Wirkung nach dem Bestätigen, Löschen eines Depots mit eigener Freigabeliste ohne Fehler (T-226); einzelner Link ohne Rückfrage, Hinweis bei einer Linkadresse ohne http oder https (T-197; braucht `--demo-accounts`) |
 | `check:mobile-details` | Statusleiste bei 390 und 320 px einzeilig mit gekürztem Depotnamen, im Ausfall alle Angaben ganz; Hinweise am Fragezeichen ganz im Bild, Antippen zeigt die Erklärung statt die verlinkte Seite zu öffnen; Einstellungs-Reiter bei 1440, 900 und 800 px: jeder Druck auf Pfeiltasten, Pos1 und Ende wechselt Reiter und Fokus, Tastaturrahmen ganz im Bild (braucht `--demo-accounts`) |
 | `check:performance-import` | Import der Depotentwicklung aus Portfolio Performance: fremde und unlesbare Datei abgewiesen, Vorschau mit Zeitraum, Tagen, Währung und Warnung bei Abweichung, eigener Tag bleibt, zweiter Import ohne doppelte Tage, Wirkung in Wertverlauf, Entnahmeplan und Backup, Englisch am Telefon (braucht `--demo-accounts`, ohne `--demo-details`) |
@@ -503,7 +505,8 @@ verlangt den getaggten Commit.
 - `./docker/browser-check.sh` startet zwei Wegwerf-Container gegen den
   laufenden Teststack (ohne `--demo-details`): einer erreicht StockInfo über
   `host.docker.internal`, der andere bekommt eine nicht auflösbare Adresse.
-  Beide führen `check:stockinfo-proxy` und `check:page-protection` aus.
+  Beide führen `check:stockinfo-proxy`, `check:page-protection` und
+  `check:license-source` aus.
 
 **Docker-Hub-Beschreibung:** Nach erfolgreichem Push überträgt der
 ProjectTools-Befehl `dockerhub-readme` aus `.tools/` `docker/README.md` nach
@@ -525,6 +528,28 @@ neuen Build wiederholen:
 .tools/bin/dockerhub-readme \
   --readme docker/README.md --publish --ref master --repository mangolila/stockportfolio
 ```
+
+## Lizenz und Quellcode im Build
+
+**Jeder Produktionsbuild legt den Quellcode genau dieser Version bei.** Er
+packt `stockportfolio-source.tgz` aus denselben Dateien, aus denen er baut, und
+legt die Lizenztexte daneben (`frontend/scripts/licenseAssets.ts`). Die Seite
+`legal.html` verlinkt alles und ist ohne Anmeldung erreichbar. Der Dev-Server
+zeigt die Seite, die Dateien dahinter gibt es erst nach einem Build.
+
+- **Neue Quelldatei außerhalb der Ordner im Archiv:** in `sourceFiles` in
+  `frontend/package.json` eintragen. Lass danach das entpackte Archiv nach
+  [SOURCE.md](../SOURCE.md) bauen.
+- **Neue Abhängigkeit, Schrift oder Grafik:** prüfen, ob ihre Lizenz zur AGPL
+  3.0 passt, und sie in
+  [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) nennen.
+  `frontend/tests/licenseAssets.spec.ts` verlangt das für jedes Paket, das App
+  oder Konto-API zur Laufzeit brauchen.
+- **Lizenztexte der gebündelten Pakete** schreibt der Build in
+  `BUNDLED_LICENSES.md`.
+
+Die Lizenz selbst beschreibt der
+[Lizenzabschnitt des README](../README.de.md#lizenz).
 
 ## Release und Changelog
 

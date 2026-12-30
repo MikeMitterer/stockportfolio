@@ -6,7 +6,15 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { gunzipSync } from 'node:zlib'
-import { createLegalAssets } from '../scripts/licenseAssets'
+import {
+  BUNDLED_LICENSES,
+  createBundledLicenses,
+  createLegalAssets,
+  SOURCE_ARCHIVE,
+} from '../scripts/licenseAssets'
+
+const projectRoot = fileURLToPath(new URL('../..', import.meta.url))
+const documents = ['LICENSE', 'LICENSING.md', 'SOURCE.md', 'THIRD_PARTY_NOTICES.md']
 
 const temporaryDirectories: string[] = []
 
@@ -18,9 +26,8 @@ afterEach(() => {
 
 describe('Lizenzartefakte', () => {
   it('liefert die eigene Konto-API samt Lockfile und Migrationen im Projektarchiv mit', () => {
-    const root = fileURLToPath(new URL('../..', import.meta.url))
-    const archive = createLegalAssets(root).find(
-      (asset) => asset.fileName === 'stockportfolio-source.tgz',
+    const archive = createLegalAssets(projectRoot).find(
+      (asset) => asset.fileName === SOURCE_ARCHIVE,
     )!.source
     const directory = mkdtempSync(join(tmpdir(), 'stockportfolio-license-api-'))
     temporaryDirectories.push(directory)
@@ -58,21 +65,18 @@ describe('Lizenzartefakte', () => {
     writeFileSync(join(root, 'private.txt'), 'must-not-be-published')
     mkdirSync(join(root, 'dist'))
     writeFileSync(join(root, 'dist', 'stale.js'), 'old build')
-    for (const file of ['LICENSE', 'LICENSE.de.txt', 'LICENSING.md', 'THIRD_PARTY_NOTICES.md']) {
+    for (const file of documents) {
       writeFileSync(join(root, file), `Original ${file}\n`)
     }
     const assets = createLegalAssets(root)
-    for (const file of ['LICENSE', 'LICENSE.de.txt', 'LICENSING.md', 'THIRD_PARTY_NOTICES.md']) {
+    for (const file of documents) {
       const outputName = file === 'LICENSE' ? 'LICENSE.txt' : file
       expect(assets.find((asset) => asset.fileName === outputName)?.source).toEqual(
         readFileSync(join(root, file)),
       )
     }
     const archive = join(root, 'source.tgz')
-    writeFileSync(
-      archive,
-      assets.find((asset) => asset.fileName === 'stockportfolio-source.tgz')!.source,
-    )
+    writeFileSync(archive, assets.find((asset) => asset.fileName === SOURCE_ARCHIVE)!.source)
     const listing = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' })
     expect(listing).toContain('src/main.ts')
     expect(listing).not.toContain('private.txt')
@@ -87,5 +91,53 @@ describe('Lizenzartefakte', () => {
     const root = mkdtempSync(join(tmpdir(), 'stockportfolio-license-missing-'))
     temporaryDirectories.push(root)
     expect(() => createLegalAssets(root)).toThrow()
+  })
+})
+
+describe('Lizenzangaben', () => {
+  const read = (path: string) => readFileSync(join(projectRoot, path), 'utf8')
+  const lockfile = (part: string) =>
+    JSON.parse(read(`${part}/package-lock.json`)) as {
+      packages: Record<string, { license?: string; dependencies?: Record<string, string> }>
+    }
+
+  it('nennen überall dieselbe Lizenz', () => {
+    expect(read('LICENSE')).toContain('GNU AFFERO GENERAL PUBLIC LICENSE')
+    expect(read('LICENSING.md')).toContain('`AGPL-3.0-only`')
+    expect(read('docker/Dockerfile')).toContain('image.licenses="AGPL-3.0-only"')
+    for (const part of ['frontend', 'api']) {
+      expect(JSON.parse(read(`${part}/package.json`)).license).toBe('AGPL-3.0-only')
+      expect(lockfile(part).packages['']!.license).toBe('AGPL-3.0-only')
+    }
+  })
+
+  it('führen in den Fremdhinweisen jede Laufzeitabhängigkeit', () => {
+    const notices = read('THIRD_PARTY_NOTICES.md')
+    const names = ['frontend', 'api'].flatMap((part) =>
+      Object.keys(lockfile(part).packages['']!.dependencies!),
+    )
+    expect(names).toContain('hono')
+    expect(names.filter((name) => !notices.includes(`\`${name}\``))).toEqual([])
+  })
+
+  it('verlinken auf der Lizenzseite jede beigelegte Datei', () => {
+    const page = read('frontend/public/legal.html')
+    const names = [
+      ...createLegalAssets(projectRoot).map((asset) => asset.fileName),
+      BUNDLED_LICENSES,
+    ]
+    expect(names.filter((name) => !page.includes(`href="${name}"`))).toEqual([])
+  })
+
+  it('sammeln die Lizenztexte der gebündelten Pakete und Schriften', () => {
+    const modules = join(projectRoot, 'frontend/node_modules')
+    const text = createBundledLicenses([
+      join(modules, 'chart.js/dist/chart.js'),
+      `${join(modules, '@fontsource-variable/inter/files/inter.woff2')}?url`,
+      join(projectRoot, 'frontend/src/main.ts'),
+    ]).source.toString()
+    expect(text.match(/^## /gm)).toHaveLength(2)
+    expect(text).toMatch(/## chart\.js .+\n\nLicense: MIT/)
+    expect(text).toContain('SIL OPEN FONT LICENSE')
   })
 })

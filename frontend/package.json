@@ -27,6 +27,7 @@
     "check:topbar": "node scripts/topbar-check.mjs",
     "check:performance-import": "node scripts/performance-import-check.mjs",
     "check:page-protection": "node scripts/page-protection-check.mjs",
+    "check:license-source": "node scripts/license-source-check.mjs",
     "check:confirm-dialogs": "node scripts/confirm-dialog-check.mjs",
     "lint": "eslint . --cache",
     "lint:fix": "eslint . --fix",
@@ -70,7 +71,7 @@
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.5"
   },
-  "license": "EUPL-1.2",
+  "license": "AGPL-3.0-only",
   "sourceFiles": [
     "frontend/src",
     "frontend/public",
@@ -87,7 +88,6 @@
     "frontend/vite.config.ts",
     "frontend/tsconfig.json",
     "LICENSE",
-    "LICENSE.de.txt",
     "LICENSING.md",
     "THIRD_PARTY_NOTICES.md",
     "SOURCE.md",
