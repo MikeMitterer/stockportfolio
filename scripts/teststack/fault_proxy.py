@@ -156,6 +156,12 @@ def without_headers(headers: Mapping[str, str] | Message, skipped: set[str]) -> 
     return {key: value for key, value in headers.items() if key.lower() not in skipped}
 
 
+def headers_for_stockinfo(headers: Message, mode: str) -> dict[str, str]:
+    """Kopfzeilen der weitergeleiteten Anfrage; `unknown-host` nennt einen fremden Namen."""
+    kept = without_headers(headers, UNFORWARDED_HEADERS)
+    return {**kept, "Host": UNKNOWN_HOST} if mode == "unknown-host" else kept
+
+
 def make_handler(upstream: str, scenarios: Scenarios) -> type[BaseHTTPRequestHandler]:
     """Handler-Klasse, die an `upstream` weiterleitet und Szenarien anwendet."""
 
@@ -175,9 +181,7 @@ def make_handler(upstream: str, scenarios: Scenarios) -> type[BaseHTTPRequestHan
             if fault is not None:
                 self.send(*fault)
                 return
-            headers = without_headers(self.headers, UNFORWARDED_HEADERS)
-            if state["mode"] == "unknown-host":
-                headers["Host"] = UNKNOWN_HOST
+            headers = headers_for_stockinfo(self.headers, state["mode"])
             status, upstream_headers, payload = forward(upstream, self.command, self.path, headers, body)
             changed = rewrite(path, status, payload, state)
             if changed is not None:
