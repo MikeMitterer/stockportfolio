@@ -35,7 +35,7 @@ name their license only in `package.json`.
 
 | License | Packages |
 |---|---|
-| MIT | `hono`, `@hono/node-server`, `better-sqlite3`, `argon2`, `@epic-web/invariant`, `@phc/format`, `cross-env`, `cross-spawn`, `node-addon-api`, `node-gyp-build`, `path-key`, `shebang-command`, `shebang-regex` |
+| MIT | `hono`, `@hono/node-server`, `better-sqlite3`, `argon2`, `@epic-web/invariant`, `@phc/format`, `@types/better-sqlite3`, `@types/node`, `cross-env`, `cross-spawn`, `node-addon-api`, `node-gyp-build`, `path-key`, `shebang-command`, `shebang-regex`, `undici-types` |
 | Apache 2.0 | `drizzle-orm` |
 | ISC | `isexe`, `which` |
 

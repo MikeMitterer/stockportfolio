@@ -39,9 +39,12 @@ License and source code of this version**, or without signing in from
 
 ## Earlier versions
 
-Versions up to and including 0.13.0 were released under the
+Versions 0.4.0 to 0.13.0 were released under the
 [EUPL 1.2](https://github.com/MikeMitterer/stockportfolio/blob/v0.13.0%2B261226.1829.156fd/LICENSE)
 and remain under it. The AGPL 3.0 applies to every version released after that.
+
+Versions 0.1.0 to 0.3.0 were published without a license. Neither the EUPL nor
+the AGPL applies to them.
 
 [↑ Contents](#contents)
 

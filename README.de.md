@@ -241,7 +241,7 @@ Zwingende Rechte bleiben unberührt, darunter die Haftung für Vorsatz, grobe
 Fahrlässigkeit, Personenschäden und nach dem Produkthaftungsgesetz. Eine
 zusätzliche Garantie wird nicht übernommen.
 
-Versionen bis einschließlich 0.13.0 stehen weiter unter der
+Die Versionen 0.4.0 bis 0.13.0 stehen weiter unter der
 [EUPL 1.2](LICENSING.md#earlier-versions). Komponenten Dritter behalten ihre
 eigenen Lizenzen.
 

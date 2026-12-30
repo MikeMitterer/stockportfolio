@@ -235,7 +235,7 @@ also apply to consumers, as far as the law permits. Mandatory rights remain
 unaffected, including liability for intent, gross negligence, personal injury
 and product liability. No additional guarantee is given.
 
-Versions up to and including 0.13.0 remain under the
+Versions 0.4.0 to 0.13.0 remain under the
 [EUPL 1.2](LICENSING.md#earlier-versions). Third-party components retain their
 own licenses.
 
