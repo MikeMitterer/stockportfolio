@@ -35,6 +35,7 @@ const CODES: Record<string, Record<string, string>> = {
   startup_running: {},
   startup_failed: {},
   contract_unavailable: {},
+  host_not_allowed: { host: 'stockinfo.example.com' },
   // Kennungen von Wegen, die StockPortfolio heute nicht aufruft (T-138).
   invalid_timestamp: { name: 'from', value: 'gestern' },
   time_range_reversed: { from: '2026-11-02T00:00:00Z', to: '2026-11-01T00:00:00Z' },

@@ -369,7 +369,8 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Statusseite, jedes Muster der Freigabeliste aus
   `api/src/stockinfo/proxy.ts` mit 200, 401 ohne Sitzung, 404 außerhalb der
   Liste; mit `--unreachable` der Ausfall als 502; dazu die
-  stehende Ausfallmeldung, T-175) und
+  stehende Ausfallmeldung, T-175, und der Hinweis auf `ALLOWED_HOSTS` bei
+  einem unbekannten Hostnamen, T-228) und
   `setup-dialog-check.mjs` (T-91: Info-Fenster am Einrichtungscode in DE
   und EN; braucht einen frischen Stack ohne `--demo-accounts`) und
   `reference-index-check.mjs` (T-143, T-204: Referenzindex im Gesamtwert-Diagramm;

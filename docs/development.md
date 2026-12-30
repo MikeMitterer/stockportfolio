@@ -349,7 +349,9 @@ importiert nichts von StockInfo:
 
 Die Testinstanz selbst hört auf einem freien Port; erreichbar ist sie nur über
 den Proxy. `POST /__test/scenario` mit `{"mode": "…"}` wählt dort ein
-Szenario, `{"mode": "normal"}` stellt den Ausgangszustand her.
+Szenario, `{"mode": "normal"}` stellt den Ausgangszustand her. Mit
+`unknown-host` spricht der Proxy StockInfo unter einem fremden Namen an, und
+StockInfo lehnt selbst mit `host_not_allowed` ab.
 
 Stop entfernt Testkonten und temporäre Datenbanken. `.env`, `.local-data`,
 Makefiles und StockInfo-Dateien bleiben unverändert. Ein Portkonflikt bricht
@@ -390,7 +392,7 @@ liegen je Datei unter `frontend/scripts/withdrawal/`.
 | `smoke:live-sync` | Live-Abgleich zwischen zwei Browsern desselben Kontos (braucht `--demo-accounts`) |
 | `check:notice-texts` | Hinweistexte auf Methodenseite und Rebalancing, Handelstabelle mit Bandkursen, Name des ✕ an Meldungen, DE und EN |
 | `check:demo-data` | lesbare Demodaten aus `--demo-details`, dazu das Kursdiagramm einer Position: vier Zeiträume und Tooltip |
-| `check:stockinfo-proxy` | Weiterleitung an StockInfo: jede freigegebene Route, 401 ohne Sitzung, 404 außerhalb der Liste; bei einem Ausfall die stehende Meldung, die mit der Rückkehr verschwindet |
+| `check:stockinfo-proxy` | Weiterleitung an StockInfo: jede freigegebene Route, 401 ohne Sitzung, 404 außerhalb der Liste; bei einem Ausfall die stehende Meldung, die mit der Rückkehr verschwindet; bei einem Hostnamen, den StockInfo nicht kennt, der Hinweis auf `ALLOWED_HOSTS` in DE und EN (T-228) |
 | `check:setup-dialog` | Info-Fenster am Einrichtungscode (braucht einen frischen Stack ohne `--demo-accounts`) |
 | `check:reference-index` | Referenzindex: Abweisung, Umrechnung aus USD mit Hinweis bei fehlenden Wechselkursen, Speichern, normierte Linie je Zeitraum, Entfernen; „Echt“ gesperrt und mit mehreren Tageswerten; Rückblick eines Depots mit USD-Papieren (braucht `--demo-accounts`, ohne `--demo-details`) |
 | `check:withdrawal` | Seite „Entnahme“: fehlende Lebensdaten, Lebensdaten speichern (auch in einem zweiten Browser), Basisbetrag überschreiben und wiederherstellen, Renditebasis mit Datenbasis und Banddiagrammen, Inflationsanpassung über den Text, Vergleich mit Dynamic Spending samt geänderten und wiederhergestellten Grenzen, Ziel Depoterhalt mit Linie im Diagramm, mögliche Entnahmequote samt Übernahme, Endalter und Schieberegler, einzelner Verlauf mit gekennzeichneter Untergrenze, nachgerechnetem Tooltip je Jahr und Schwankung, Flächen, Achsen und Erklärungen der Diagramme, Durchläufe neu auslosen, gleiche Börsenjahre bei geändertem Zuschlag und geänderter Inflation, Hauptaussage im Ergebnis, Eingabe während des Nachladens und Änderung aus einem zweiten Reiter, Karten und Fenstergruppen ein- und ausklappen, Betrag des laufenden Jahres mit Entnahmeplan (Startbetrag je Startjahr, Jahre ohne Depotwert, Schätzung erst nach Übernahme, Inflation je Jahr, eigene Werte und Übernahme in die Simulation), Prognose des Plans bis zur Lebenserwartung mit Diagrammen und Tabelle, Anpassung an die Schwankung des Depots samt Schalter, bevorzugte Strategie, Info-Link je Strategie samt Abweisung, zu kurze Kurshistorie samt Toast, Index als Renditebasis mit Dividendenzuschlag, Umrechnung mit früheren Wechselkursen, auch abgeschaltet, und Rückfall auf das Wertpapier, Hinweis bei fehlendem Kurs oder Wechselkurs samt Plan ohne Startbetrag, Mobilansicht ohne waagrechtes Scrollen (braucht `--demo-accounts`, ohne `--demo-details`) |

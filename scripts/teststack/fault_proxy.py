@@ -33,7 +33,11 @@ SCENARIO_MODES = {
     "types-incomplete",
     "types-future",
     "types-down",
+    "unknown-host",
 }
+# Name, unter dem StockInfo im Szenario `unknown-host` angesprochen wird; seine
+# Ablehnung kommt dann von StockInfo selbst.
+UNKNOWN_HOST = "stockinfo.example.com"
 TYPE_FIXTURES = {
     "types-empty": "instrument-types-200-empty.json",
     "types-incomplete": "instrument-types-200-incomplete.json",
@@ -171,9 +175,10 @@ def make_handler(upstream: str, scenarios: Scenarios) -> type[BaseHTTPRequestHan
             if fault is not None:
                 self.send(*fault)
                 return
-            status, upstream_headers, payload = forward(
-                upstream, self.command, self.path, without_headers(self.headers, UNFORWARDED_HEADERS), body
-            )
+            headers = without_headers(self.headers, UNFORWARDED_HEADERS)
+            if state["mode"] == "unknown-host":
+                headers["Host"] = UNKNOWN_HOST
+            status, upstream_headers, payload = forward(upstream, self.command, self.path, headers, body)
             changed = rewrite(path, status, payload, state)
             if changed is not None:
                 upstream_headers["Content-Type"] = "application/json"
