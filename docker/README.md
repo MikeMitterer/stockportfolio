@@ -93,7 +93,15 @@ to `STOCKINFO_API_URL` for signed-in users. The address must therefore be
 reachable from the container, for example a Docker-internal name such as
 `http://stockinfo:8000` on a shared Docker network or the server's LAN
 address. `localhost` means the container itself. StockInfo needs no CORS
-setting for StockPortfolio. If a reverse proxy in your home network serves the
+setting for StockPortfolio.
+
+**If the address uses a domain** such as `stockinfo.example.com`, add that name
+to `ALLOWED_HOSTS` in StockInfo. Otherwise StockInfo rejects every request with
+`403`, prices stay empty and the status page names the reason. IP addresses and
+names without a dot need no entry; the full rules are in StockInfo's Docker
+guide under [Hostnames](https://github.com/MikeMitterer/stockinfo/blob/master/docker/README.md#hostnames).
+
+If a reverse proxy in your home network serves the
 app over HTTPS, set `STOCKPORTFOLIO_PUBLIC_ORIGIN` to the exact browser origin
 and `STOCKPORTFOLIO_SECURE_COOKIES=true`. Use only scheme, host and port, for example `https://portfolio.example.com`.
 A trailing slash is ignored; a path, query or fragment stops the start
@@ -139,7 +147,7 @@ Start with `docker compose up -d`.
 | Setting | Meaning |
 |---|---|
 | Container port `8080/tcp` | Web interface; map it to your preferred host port. |
-| `STOCKINFO_API_URL` | Your StockInfo API URL, reachable from the container. Set it when starting the container. |
+| `STOCKINFO_API_URL` | Your StockInfo API URL, reachable from the container. Set it when starting the container. A domain must be listed in StockInfo's `ALLOWED_HOSTS`. |
 | `STOCKINFO_DASHBOARD_URL` | Optional. StockInfo dashboard address as the browser opens it, linked on the status page. Defaults to `STOCKINFO_API_URL`; set it when the container reaches StockInfo under an internal name. |
 | `/data` volume | Persistent SQLite accounts and sessions. Reuse it when recreating the container. |
 | `STOCKPORTFOLIO_PUBLIC_ORIGIN` | Exact browser origin, including scheme and port, without a path (for example `https://portfolio.example.com`). A trailing slash is ignored. Required behind a reverse proxy. |

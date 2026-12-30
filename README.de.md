@@ -176,6 +176,11 @@ docker run -d --name stockportfolio \
 `STOCKINFO_API_URL` muss **vom Container aus** erreichbar sein; `localhost`
 bezeichnet den Container selbst.
 
+Enthält die Adresse eine Domain wie im Beispiel, trag diesen Namen in StockInfo
+unter `ALLOWED_HOSTS` ein. Sonst lehnt StockInfo jede Anfrage ab, und die Kurse
+bleiben leer. IP-Adressen und Namen wie `tower` brauchen keinen Eintrag; siehe
+[Hostnames](https://github.com/MikeMitterer/stockinfo/blob/master/docker/README.md#hostnames) (englisch).
+
 Die [Docker-Anleitung](docker/README.md) (englisch) behandelt außerdem Docker
 Compose, Daten und Backups, Updates, Reverse Proxys und Fehlersuche.
 

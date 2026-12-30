@@ -27,6 +27,9 @@
 //      außerhalb der Freigabeliste mit 404.
 //   8. Fällt StockInfo aus, bleibt die Meldung dazu stehen, führt zur
 //      Statusseite und verschwindet, sobald deren Prüfung gelingt (T-175).
+//   9. Kennt StockInfo den Hostnamen nicht, nennen Meldung und Statusseite in
+//      DE und EN den Namen und ALLOWED_HOSTS (T-228). Der Fehler-Proxy des
+//      Teststacks gibt dafür einen fremden Namen an StockInfo weiter.
 // Fehlerfall (`--unreachable`, Server mit einer Adresse, die nicht auflöst):
 //   1. Die StockInfo-Anfragen enden mit 502 `stockinfo_unreachable`.
 //   2. Die Meldung „StockInfo nicht erreichbar“ nennt den Grund vom Server
@@ -95,6 +98,15 @@ function allowedRoutes() {
   }
   if (routes.length === 0) throw new Error(`keine Freigabeliste in ${proxySource}`)
   return routes
+}
+
+/** Wählt das Szenario am Fehler-Proxy des Teststacks, auch für einen Container davor. */
+async function setScenario(mode) {
+  const response = await fetch(`${testStackStockInfoUrl}/__test/scenario`, {
+    method: 'POST',
+    body: JSON.stringify({ mode }),
+  })
+  if (!response.ok) throw new Error(`Szenario ${mode}: Status ${response.status}`)
 }
 
 /** Antworten der Weiterleitung: Methode, Pfad ohne Präfix und Abfrage, Status. */
@@ -388,6 +400,34 @@ await run(success, async () => {
       await page.locator('.status-page__state-label').waitFor({ timeout: 10000 })
       await outageToast.waitFor({ state: 'detached', timeout: 10000 })
       return 'Meldung bleibt stehen, führt zur Statusseite und geht mit deren Prüfung weg'
+    })
+
+    // 9 · Unbekannter Hostname (T-228): StockInfo selbst lehnt mit 403 ab.
+    await check('Unbekannter Hostname', async () => {
+      const languages = [
+        ['English', 'StockInfo does not know the hostname stockinfo.example.com'],
+        ['Deutsch', 'StockInfo kennt den Hostnamen stockinfo.example.com nicht'],
+      ]
+      await setScenario('unknown-host')
+      try {
+        for (const [language, sentence] of languages) {
+          await page.goto(`${origin}/#/settings?tab=language`)
+          await page.getByRole('button', { name: language, exact: true }).click()
+          // Ohne Neuladen: Das Prüfskript startet jede Seite auf Deutsch. Die
+          // Statusseite fragt StockInfo beim Öffnen von selbst neu ab.
+          await page.goto(`${origin}/#/status`)
+          for (const place of ['.n-notification', '.status-page__error']) {
+            const reason = page.locator(place, { hasText: sentence }).first()
+            await reason.waitFor({ timeout: 20000 })
+            if (!(await reason.innerText()).includes('ALLOWED_HOSTS')) {
+              fail('Unbekannter Hostname', `${language}, ${place}: nennt ALLOWED_HOSTS nicht`)
+            }
+          }
+        }
+      } finally {
+        await setScenario('normal')
+      }
+      return 'Meldung und Statusseite nennen Namen und ALLOWED_HOSTS in DE und EN'
     })
   }
 })

@@ -416,6 +416,8 @@ export const de = {
         'StockInfo wartet auf eine Datenmigration und beantwortet bis dahin keine Abfragen.',
       startup_running: 'StockInfo startet noch. Bitte gleich noch einmal versuchen.',
       startup_failed: 'StockInfo konnte nicht starten und beantwortet keine Abfragen.',
+      host_not_allowed:
+        'StockInfo kennt den Hostnamen {host} nicht und lehnt Anfragen darüber ab. Trag ihn in StockInfo in die Einstellung ALLOWED_HOSTS ein und starte StockInfo neu.',
       contract_unavailable: 'StockInfo kann seine Feldbeschreibung gerade nicht lesen.',
       /*
        * Ab hier Kennungen von StockInfo-Wegen, die StockPortfolio heute nicht
