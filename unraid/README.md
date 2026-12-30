@@ -19,7 +19,9 @@ only. What it permits and requires, the consumer declaration and the contact
 are in the [License section of the README](../README.md#license).
 
 The separate [template repository](https://github.com/MikeMitterer/unraid-templates)
-is MIT-licensed; its license covers the templates.
+is licensed under the
+[Apache License 2.0](https://github.com/MikeMitterer/unraid-templates/blob/master/LICENSE).
+That license covers only the templates, not the app.
 
 ## Installing through Unraid Apps
 
