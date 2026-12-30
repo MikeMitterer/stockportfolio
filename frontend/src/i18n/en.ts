@@ -403,6 +403,8 @@ export const en: MessageSchema = {
         'StockInfo is waiting for a data migration and answers no requests until then.',
       startup_running: 'StockInfo is still starting. Please try again in a moment.',
       startup_failed: 'StockInfo could not start and answers no requests.',
+      host_not_allowed:
+        'StockInfo does not know the hostname {host} and rejects requests made with it. Add it to the setting ALLOWED_HOSTS in StockInfo and restart StockInfo.',
       contract_unavailable: 'StockInfo cannot read its field description right now.',
       // Kennungen von StockInfo-Wegen, die StockPortfolio heute nicht aufruft (siehe de.ts, T-138).
       invalid_timestamp: '“{name}” is not an ISO 8601 timestamp: {value}.',

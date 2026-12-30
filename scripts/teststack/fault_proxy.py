@@ -33,7 +33,11 @@ SCENARIO_MODES = {
     "types-incomplete",
     "types-future",
     "types-down",
+    "unknown-host",
 }
+# Name, unter dem StockInfo im Szenario `unknown-host` angesprochen wird; seine
+# Ablehnung kommt dann von StockInfo selbst.
+UNKNOWN_HOST = "stockinfo.example.com"
 TYPE_FIXTURES = {
     "types-empty": "instrument-types-200-empty.json",
     "types-incomplete": "instrument-types-200-incomplete.json",
@@ -152,6 +156,12 @@ def without_headers(headers: Mapping[str, str] | Message, skipped: set[str]) -> 
     return {key: value for key, value in headers.items() if key.lower() not in skipped}
 
 
+def headers_for_stockinfo(headers: Message, mode: str) -> dict[str, str]:
+    """Kopfzeilen der weitergeleiteten Anfrage; `unknown-host` nennt einen fremden Namen."""
+    kept = without_headers(headers, UNFORWARDED_HEADERS)
+    return {**kept, "Host": UNKNOWN_HOST} if mode == "unknown-host" else kept
+
+
 def make_handler(upstream: str, scenarios: Scenarios) -> type[BaseHTTPRequestHandler]:
     """Handler-Klasse, die an `upstream` weiterleitet und Szenarien anwendet."""
 
@@ -171,9 +181,8 @@ def make_handler(upstream: str, scenarios: Scenarios) -> type[BaseHTTPRequestHan
             if fault is not None:
                 self.send(*fault)
                 return
-            status, upstream_headers, payload = forward(
-                upstream, self.command, self.path, without_headers(self.headers, UNFORWARDED_HEADERS), body
-            )
+            headers = headers_for_stockinfo(self.headers, state["mode"])
+            status, upstream_headers, payload = forward(upstream, self.command, self.path, headers, body)
             changed = rewrite(path, status, payload, state)
             if changed is not None:
                 upstream_headers["Content-Type"] = "application/json"
