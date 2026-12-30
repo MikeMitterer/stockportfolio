@@ -413,8 +413,9 @@ await run(success, async () => {
         for (const [language, sentence] of languages) {
           await page.goto(`${origin}/#/settings?tab=language`)
           await page.getByRole('button', { name: language, exact: true }).click()
+          // Ohne Neuladen: Das Prüfskript startet jede Seite auf Deutsch. Die
+          // Statusseite fragt StockInfo beim Öffnen von selbst neu ab.
           await page.goto(`${origin}/#/status`)
-          await page.reload()
           for (const place of ['.n-notification', '.status-page__error']) {
             const reason = page.locator(place, { hasText: sentence }).first()
             await reason.waitFor({ timeout: 20000 })
