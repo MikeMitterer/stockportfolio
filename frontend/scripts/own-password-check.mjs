@@ -7,7 +7,9 @@
 // richtigen bisherigen Passwort wechseln. Danach gilt das neue Passwort, das
 // alte nicht mehr. Der synthetische Nutzer hat dagegen keinen Weg, sein
 // Passwort selbst zu ändern; nach seinem Pflichtwechsel weist die API beide
-// Wege ab. Das Skript schreibt beide neuen Passwörter in die Zugangsdatei
+// Wege ab. Dazwischen legt der Admin einen zweiten Admin an und setzt ihn
+// zurück; beides geht nur mit dem eigenen Passwort, ein falsches wird
+// abgewiesen (DE und EN), bei normalen Konten fragt niemand danach (T-236). Das Skript schreibt beide neuen Passwörter in die Zugangsdatei
 // zurück und endet bei jeder Abweichung mit Exit-Code 1.
 //
 // Voraussetzung ist der Teststack mit synthetischen Konten:
@@ -70,6 +72,73 @@ async function fillOwnPassword(page, current, next, repeat) {
   await form.evaluate((element) => element.requestSubmit())
 }
 
+const secondAdmin = { username: 'second-admin', password: freshPassword() }
+
+function accountRow(page, username) {
+  return page.locator('.user-admin__account').filter({ has: page.getByRole('heading', { name: username, exact: true }) })
+}
+
+/** Das Feld für das eigene Passwort, in einem Formular der Benutzerverwaltung. */
+const ownPasswordField = (form) => form.getByLabel(/Dein eigenes Passwort|Your own password/)
+
+/** Schickt ein Formular mit dem eigenen Passwort ab und wartet auf die Antwort des Servers. */
+async function submitConfirmed(page, form, ownPassword) {
+  await ownPasswordField(form).fill(ownPassword)
+  const answered = page.waitForResponse((response) => response.url().includes('/api/admin/users') && response.request().method() === 'POST')
+  await form.locator('button[type="submit"]').click()
+  await page.waitForTimeout(800)
+  return (await answered).status()
+}
+
+/** Zweiten Admin anlegen: Feld nur bei der Rolle Admin, falsches Passwort abgewiesen. */
+async function checkCreateAdmin(page) {
+  const form = page.locator('.user-admin__card form')
+  check('Neues Konto · Nutzer', (await ownPasswordField(form).count()) === 0, 'fragt bei einem Nutzer nach dem eigenen Passwort')
+  await form.getByLabel('Benutzername').fill(secondAdmin.username)
+  await form.getByLabel('Temporäres Passwort', { exact: true }).fill(secondAdmin.password)
+  await form.locator('.n-base-selection').click()
+  await page.locator('.n-base-select-option', { hasText: 'Admin' }).click()
+  await ownPasswordField(form).waitFor({ timeout: 5000 })
+  const wrong = await submitConfirmed(page, form, `${credentials.admin.password}x`)
+  check(
+    'Neuer Admin · falsches eigenes Passwort',
+    wrong === 403 && (await messageText(page, 'alert')).includes('Dein eigenes Passwort stimmt nicht') && (await accountRow(page, secondAdmin.username).count()) === 0,
+    `Status ${wrong}, Meldung fehlt oder Konto entstanden`,
+  )
+  const right = await submitConfirmed(page, form, credentials.admin.password)
+  await accountRow(page, secondAdmin.username).waitFor({ timeout: 10000 })
+  check('Neuer Admin · angelegt', right === 201, `Status ${right}`)
+}
+
+/** Zweiten Admin zurücksetzen (EN); das alte Passwort gilt bis zur richtigen Bestätigung. */
+async function checkResetAdmin(page) {
+  const normal = accountRow(page, credentials.user.username)
+  await normal.getByRole('button', { name: 'Reset password' }).click()
+  await normal.locator('form').waitFor()
+  check('Zurücksetzen · Nutzer', (await ownPasswordField(normal).count()) === 0, 'fragt bei einem Nutzer nach dem eigenen Passwort')
+
+  const row = accountRow(page, secondAdmin.username)
+  await row.getByRole('button', { name: 'Reset password' }).click()
+  const form = row.locator('form')
+  const next = freshPassword()
+  await form.getByLabel(`Temporary password: ${secondAdmin.username}`).fill(next)
+  const api = await request.newContext()
+  const wrong = await submitConfirmed(page, form, `${credentials.admin.password}x`)
+  const message = await messageText(page, 'alert')
+  check(
+    'Admin zurücksetzen · falsches eigenes Passwort (EN)',
+    wrong === 403 && message.includes('Your own password is incorrect') && (await apiLogin(api, secondAdmin, secondAdmin.password)) === 200,
+    `Status ${wrong}, Meldung „${message}“`,
+  )
+  const right = await submitConfirmed(page, form, credentials.admin.password)
+  check(
+    'Admin zurücksetzen · gelungen',
+    right === 200 && (await apiLogin(api, secondAdmin, next)) === 200 && (await apiLogin(api, secondAdmin, secondAdmin.password)) === 401,
+    `Status ${right} oder falsches Passwort gilt`,
+  )
+  await api.dispose()
+}
+
 await run('Eigener Kennwortwechsel geprüft.', async () => {
   const { context, page } = await openWindow()
 
@@ -125,6 +194,9 @@ await run('Eigener Kennwortwechsel geprüft.', async () => {
   check('Sitzung bleibt nach dem Wechsel', page.url().includes('/admin/users'), `Adresse: ${page.url()}`)
   await page.waitForTimeout(800)
 
+  // Zweiter Admin (T-236), hier auf Deutsch angelegt.
+  await checkCreateAdmin(page)
+
   // 5 · Englisch: dieselbe Abweisung bei abweichender Wiederholung.
   await page.evaluate(() => localStorage.setItem('stockportfolio.locale', 'en'))
   await context.addInitScript(() => localStorage.setItem('stockportfolio.locale', 'en'))
@@ -138,6 +210,7 @@ await run('Eigener Kennwortwechsel geprüft.', async () => {
     'englische Meldung fehlt',
   )
   await page.waitForTimeout(1500)
+  await checkResetAdmin(page)
 
   // 6 · Altes Passwort gilt nicht mehr, das neue schon.
   const api = await request.newContext()

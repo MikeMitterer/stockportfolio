@@ -102,6 +102,68 @@ describe('eigenes Passwort', () => {
   })
 })
 
+/**
+ * Sonst legte jemand an einer offenen Admin-Sitzung einen zweiten Admin an und
+ * übernähme darüber das Konto des ersten (T-236).
+ */
+describe('Admin-Konten nur mit dem eigenen Passwort', () => {
+  const second = { username: 'second', password: 'Second-password-123', role: 'admin' }
+  const resetTo = 'Reset-password-123'
+  let cookie: string
+
+  const reset = (username: string, body: object) =>
+    post(
+      `/api/admin/users/${repository.findUserByName(username)?.id}/reset-password`,
+      { password: resetTo, ...body },
+      cookie,
+    )
+  const create = (body: object) => post('/api/admin/users', { ...second, ...body }, cookie)
+
+  beforeEach(async () => {
+    cookie = (await login(password)).headers.get('set-cookie') ?? ''
+  })
+
+  it('legt einen Admin nur damit an', async () => {
+    for (const body of [{}, { currentPassword: 'Wrong-password-1' }]) {
+      const response = await create(body)
+      expect(response.status).toBe(403)
+      expect(await response.json()).toEqual({ error: 'invalid_own_password' })
+    }
+    expect(repository.findUserByName('second')).toBeNull()
+    expect((await create({ currentPassword: password })).status).toBe(201)
+  })
+
+  it('setzt einen anderen Admin nur damit zurück, auch einen deaktivierten', async () => {
+    await create({ currentPassword: password })
+    const session = (await login(second.password, 'second')).headers.get('set-cookie') ?? ''
+    const sessionStatus = async () =>
+      (await app.request(`${origin}/api/auth/session`, { headers: { Cookie: session } })).status
+    for (const body of [{}, { currentPassword: 'Wrong-password-1' }])
+      expect((await reset('second', body)).status).toBe(403)
+    expect(await sessionStatus()).toBe(200)
+    expect((await reset('second', { currentPassword: password })).status).toBe(200)
+    expect(await sessionStatus()).toBe(401)
+    expect((await login(resetTo, 'second')).status).toBe(200)
+
+    await post(`/api/admin/users/${repository.findUserByName('second')?.id}/deactivate`, {}, cookie)
+    expect((await reset('second', {})).status).toBe(403)
+  })
+
+  it('teilt sich die Sperre mit dem Wechsel des eigenen Passworts', async () => {
+    const guesses = Array.from({ length: 3 }, () => create({ currentPassword: 'Wrong-password-1' }))
+    await Promise.all(guesses)
+    for (let count = 0; count < 2; count += 1)
+      await post('/api/auth/password', { currentPassword: 'x', password: resetTo }, cookie)
+    expect((await create({ currentPassword: password })).status).toBe(429)
+    expect(repository.findUserByName('second')).toBeNull()
+  })
+
+  it('verlangt es bei normalen Konten nicht', async () => {
+    expect((await create({ role: 'user' })).status).toBe(201)
+    expect((await reset('second', {})).status).toBe(200)
+  })
+})
+
 describe('Größe einer Anfrage', () => {
   const kilobytes = (count: number) => 'x'.repeat(count * 1024)
 

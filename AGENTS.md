@@ -378,9 +378,10 @@ und kein Wegwerf-Skript, das nach dem Ticket verloren geht.
   Abweisung, Umrechnung aus USD für Index und Rückblick samt Hinweis ohne Wechselkurse, normierte Linie je Zeitraum, Entfernen; dazu
   „Echt“ gesperrt und mit mehreren Tageswerten, T-171; ein Index kommt weder
   über die Auswahl noch über ein Backup in den Bestand, T-191) und
-  `own-password-check.mjs` (T-94: eigener Kennwortwechsel des Admins in der
+  `own-password-check.mjs` (T-94, T-236: eigener Kennwortwechsel des Admins in der
   Benutzerverwaltung samt Abweisungen in DE und EN; normale Konten ohne
-  eigenen Wechsel) und `status-label-check.mjs` (T-161: eigene Wörter im
+  eigenen Wechsel; Admin-Konten nur mit dem eigenen Passwort anlegen und
+  zurücksetzen) und `status-label-check.mjs` (T-161: eigene Wörter im
   Statusbadge statt des Punkts, einzeilige Statusleiste in der Mobilansicht)
   und `rebalancing-switch-check.mjs` (T-163, T-164, T-221: Schalter „Rebalancing“ je
   Position; bei Cash ohne Zutun aus, im Dialog wie in der Anzeige; aus zeigt ↔

@@ -625,6 +625,12 @@ Kontos sind danach abgemeldet. Normale Konten ändern ihr Passwort nicht
 selbst; ein Admin setzt es mit **Passwort zurücksetzen** zurück, und die
 Person legt bei der nächsten Anmeldung ein neues fest.
 
+**Admin-Konten:** Legst du ein weiteres Admin-Konto an oder setzt du das
+Passwort eines anderen Admins zurück, fragt die Benutzerverwaltung zusätzlich
+nach deinem eigenen Passwort. So kann niemand an einem offen gelassenen Browser
+ein Admin-Konto übernehmen. Nach mehreren falschen Eingaben ist die Bestätigung
+vorübergehend gesperrt.
+
 Was daraus folgt:
 
 - Dasselbe Konto findet seine Depots nach der Anmeldung in jedem Browser
