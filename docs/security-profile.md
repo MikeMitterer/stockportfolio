@@ -24,7 +24,22 @@ Leere Abschnitte heißen „noch nicht entschieden“; „keine“ ist eine Ents
 
 ## Speicherorte
 
+Beschlossen von Mike am 2026-12-31 (T-237).
+
+- **Server:** Private Daten liegen nur in der SQLite-Datenbank unter `/data`.
+  Sie ist nicht verschlüsselt, und wer den Ordner auf dem Server lesen darf,
+  kann sie lesen (Dateirechte 644).
+- **Browser:** Dort liegen der Zwischenspeicher für Kurse, Einstellungen der
+  Anzeige und ein etwaiger Altbestand aus der Zeit vor den Konten.
+
 ## Geheimnisse
+
+Beschlossen von Mike am 2026-12-31 (T-237).
+
+- **Einrichtungscode:** Er steht im Startlog, bis es ein Admin-Konto gibt, und
+  ändert sich mit jedem Start.
+- **Umgebungsdateien:** Echte Umgebungsdateien sind nicht im Repository;
+  `make security` prüft die Git-History auf Geheimnisse.
 
 ## Anmeldung
 
@@ -37,7 +52,9 @@ Routen unter `api/src/routers/`: Sitzungscookie und Token-Tausch in
   SQLite-Datenbank der Konto-API. Das erste Admin-Konto entsteht über einen
   einmaligen Einrichtungscode aus dem Startlog.
 - **Fehlversuche:** Nach fünf Fehlversuchen je Konto und Adresse ist die
-  Anmeldung 15 Minuten gesperrt. Unbekannte und inaktive Konten durchlaufen
+  Anmeldung 15 Minuten gesperrt. Ein Versuch zählt schon vor der
+  Passwortprüfung, damit gleichzeitige Versuche die Sperre nicht umgehen
+  (T-227). Unbekannte und inaktive Konten durchlaufen
   dieselbe Argon2id-Prüfung.
 - **Passwortwechsel (Mike, 2026-10-06, T-94):** Zwei getrennte Wege.
   - **Pflichtwechsel** (`POST /api/auth/change-password`): nur für ein Konto
@@ -46,7 +63,8 @@ Routen unter `api/src/routers/`: Sitzungscookie und Token-Tausch in
   - **Freiwilliger Wechsel** (`POST /api/auth/password`): nur für Admins und
     nur mit dem bisherigen Passwort. Falsche bisherige Passwörter zählen als
     Fehlversuche je Konto und Adresse wie beim Login; nach fünf ist der
-    Wechsel 15 Minuten gesperrt, die Sitzung bleibt gültig.
+    Wechsel 15 Minuten gesperrt, die Sitzung bleibt gültig. Über das
+    Zurücksetzen lässt sich das eigene Konto nicht ändern (T-227).
   - Normale Konten ändern ihr Passwort nicht selbst; der Admin setzt sie
     zurück.
 - **Sitzung:** 32 zufällige Bytes als Token im Cookie
@@ -85,6 +103,13 @@ Routen unter `api/src/routers/`: Sitzungscookie und Token-Tausch in
 
 ## Zugriffe von außen
 
+- **Betrieb (Mike, 2026-12-31, T-237):** nur im Heimnetz, von unterwegs per VPN.
+- **StockInfo (Mike, 2026-12-31, T-237):** nur für Angemeldete und nur über
+  freigegebene Pfade (`api/src/stockinfo/proxy.ts`). StockInfo-Abfragen nimmt
+  der Server nur von der eigenen Oberfläche an; ein Link einer fremden Seite
+  wird abgewiesen.
+- **Größe einer Anfrage (T-227):** höchstens 64 KB, bei privaten Depotdaten
+  nach geprüfter Sitzung 32 MB.
 - **Regeln für den Browser (T-232):** Jede Antwort des Servers trägt
   `Content-Security-Policy`, `X-Frame-Options: DENY` und
   `X-Content-Type-Options: nosniff`, gesetzt in `api/src/app.ts`. Skripte und
@@ -94,7 +119,8 @@ Routen unter `api/src/routers/`: Sitzungscookie und Token-Tausch in
 - **Reverse Proxy:** Er muss diese Kopfzeilen unverändert durchreichen. Setzt
   er eine eigene `Content-Security-Policy` dazu, gelten beide; sie kann die
   Regeln der App nur verschärfen. Skripte, die er in die Seite einfügt,
-  sperrt der Browser.
+  sperrt der Browser. Die Anmeldesperre zählt hinter ihm für alle Geräte
+  gemeinsam, weil der Server nur die Adresse des Proxys sieht.
 
 ## Ausführung
 
