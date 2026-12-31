@@ -76,17 +76,21 @@ export class PortfolioAuthClient {
     return this.request('/api/admin/users')
   }
 
+  /** @param currentPassword Eigenes Passwort; der Server verlangt es für ein Admin-Konto (T-236). */
   createUser(
     username: string,
     password: string,
     role: 'admin' | 'user',
+    currentPassword?: string,
   ): Promise<{ user: PortfolioUser }> {
-    return this.request('/api/admin/users', 'POST', { username, password, role })
+    return this.request('/api/admin/users', 'POST', { username, password, role, currentPassword })
   }
 
-  resetPassword(id: string, password: string): Promise<{ ok: boolean }> {
+  /** @param currentPassword Eigenes Passwort; der Server verlangt es für ein Admin-Konto (T-236). */
+  resetPassword(id: string, password: string, currentPassword?: string): Promise<{ ok: boolean }> {
     return this.request(`/api/admin/users/${encodeURIComponent(id)}/reset-password`, 'POST', {
       password,
+      currentPassword,
     })
   }
 
