@@ -32,13 +32,15 @@ const ALLOWED: Record<'GET' | 'POST', RegExp[]> = {
 const PASSED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'retry-after']
 
 /**
- * Kopfzeilen jeder Anfrage an StockInfo; keine stammt aus dem Browser.
- *
- * `X-StockInfo-Client` weist den Aufruf als gewollt aus (T-235): StockInfo legt
- * unbekannte Assets künftig nur mit diesem Header an, weil eine fremde Webseite
- * ihn nicht mitschicken kann. Geprüft wird nur, dass er nicht leer ist.
+ * Weist einen Aufruf als gewollt aus (T-235): Eine fremde Webseite kann keinen
+ * eigenen Header mitschicken. StockInfo legt unbekannte Assets künftig nur mit
+ * ihm an; der eigene Server verlangt ihn von der Oberfläche, sonst liehe er
+ * einem fremden Link mit gültiger Sitzung seinen eigenen.
  */
-const REQUEST_HEADERS = { Accept: 'application/json', 'X-StockInfo-Client': 'StockPortfolio' }
+export const CLIENT_HEADER = 'X-StockInfo-Client'
+
+/** Kopfzeilen jeder Anfrage an StockInfo; keine stammt aus dem Browser. */
+const REQUEST_HEADERS = { Accept: 'application/json', [CLIENT_HEADER]: 'StockPortfolio' }
 
 /** Ein Kursabruf bei StockInfo kann die Quellen erst fragen; das dauert. */
 export const STOCKINFO_TIMEOUT_MS = 60_000

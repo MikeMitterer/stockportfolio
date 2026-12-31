@@ -24,7 +24,8 @@
 //      Liste wird aus der Datei gelesen; eine neue Route ohne sichtbare
 //      Prüfung fällt hier auf.
 //   7. Ohne Sitzung antworten Weiterleitung und Zieladresse mit 401, ein Pfad
-//      außerhalb der Freigabeliste mit 404.
+//      außerhalb der Freigabeliste mit 404. Der Link einer fremden Seite
+//      bekommt trotz Sitzung 403 (T-235).
 //   8. Fällt StockInfo aus, bleibt die Meldung dazu stehen, führt zur
 //      Statusseite und verschwindet, sobald deren Prüfung gelingt (T-175).
 //   9. Kennt StockInfo den Hostnamen nicht, nennen Meldung und Statusseite in
@@ -348,7 +349,8 @@ await run(success, async () => {
       return `${covered.length} Routen mit 200:\n      ${covered.join('\n      ')}`
     })
 
-    // 7 · Abweisungen: ohne Sitzung 401, außerhalb der Freigabeliste 404.
+    // 7 · Abweisungen: ohne Sitzung 401, außerhalb der Freigabeliste 404, als
+    // Link geöffnet 403, auch von einer fremden Seite mit gültiger Sitzung.
     await check('Abweisungen', async () => {
       const outside = await page.evaluate(async () => {
         const result = {}
@@ -368,7 +370,23 @@ await run(success, async () => {
           fail('Abweisungen', `${path} ohne Sitzung → ${statuses[path]} statt 401`)
       }
       await anonymous.close()
+      const link = '/api/stockinfo/quote/IE00B4L5Y983'
+      const foreign = await page.context().newPage()
+      // Kein Zugriff aufs Netz: Die fremde Seite kommt aus diesem Skript.
+      await foreign.route('http://foreign.example/', (route) =>
+        route.fulfill({ contentType: 'text/html', body: `<a href="${origin}${link}">Link</a>` }),
+      )
+      await foreign.goto('http://foreign.example/')
+      const answered = foreign.waitForResponse(`${origin}${link}`)
+      await foreign.getByRole('link').click()
+      const opened = await answered
+      const cookieSent = ((await opened.request().allHeaders()).cookie ?? '').includes('session')
+      await foreign.close()
+      if (!cookieSent) fail('Abweisungen', 'fremder Link ohne Sitzungscookie, prüft nichts')
+      if (opened.status() !== 403)
+        fail('Abweisungen', `Link einer fremden Seite → ${opened.status()} statt 403`)
       return [
+        `Link einer fremden Seite mit Sitzung → ${opened.status()}`,
         ...Object.entries(outside).map(([path, status]) => `${path} → ${status}`),
         ...Object.entries(statuses).map(([path, status]) => `${path} ohne Sitzung → ${status}`),
       ].join(', ')

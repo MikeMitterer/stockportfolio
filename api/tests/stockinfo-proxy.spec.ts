@@ -14,6 +14,8 @@ import {
 const directories: string[] = []
 const origin = 'http://127.0.0.1:18080'
 const stockInfo = 'http://stockinfo:8000'
+/** Schickt die Oberfläche bei jeder StockInfo-Abfrage mit (T-235). */
+const clientHeader = { 'X-StockInfo-Client': 'Browser' }
 
 afterEach(() => {
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true })
@@ -127,7 +129,7 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
         headers: {
           Cookie: `${cookie}; other=1`,
           Authorization: 'Bearer x',
-          'X-StockInfo-Client': 'Browser',
+          ...clientHeader,
         },
       },
     )
@@ -163,7 +165,7 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
           }),
       )
       const response = await app.request(`${origin}/api/stockinfo/health`, {
-        headers: { Cookie: cookie },
+        headers: { Cookie: cookie, ...clientHeader },
       })
       expect(response.status, String(status)).toBe(status)
       expect(await response.text(), String(status)).toBe('')
@@ -176,7 +178,12 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
     const { app, seen, cookie } = await fixture()
     const refreshed = await app.request(`${origin}/api/stockinfo/refresh/IE00B4L5Y983`, {
       method: 'POST',
-      headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: cookie,
+        Origin: origin,
+        'Content-Type': 'application/json',
+        ...clientHeader,
+      },
     })
     expect(refreshed.status).toBe(200)
     expect(seen[0]?.init.method).toBe('POST')
@@ -210,12 +217,29 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
     expect(seen).toHaveLength(0)
   })
 
+  /**
+   * Ein Link einer fremden Seite bringt das Sitzungscookie mit (SameSite=Lax),
+   * aber keinen eigenen Header. Ohne diese Prüfung legte StockInfo das Asset an,
+   * weil der Server seinen Header selbst ergänzt.
+   */
+  it('weist Aufrufe einer fremden Seite trotz gültiger Sitzung ab (T-235)', async () => {
+    const { app, seen, cookie } = await fixture()
+    for (const headers of [{}, { 'X-StockInfo-Client': ' ' }]) {
+      const response = await app.request(`${origin}/api/stockinfo/quote/IE00B4L5Y983`, {
+        headers: { Cookie: cookie, ...headers },
+      })
+      expect(response.status).toBe(403)
+      expect(await response.json()).toEqual({ error: 'client_header_required' })
+    }
+    expect(seen).toHaveLength(0)
+  })
+
   it('meldet einen nicht erreichbaren, zu langsamen oder fehlenden StockInfo-Dienst', async () => {
     const unreachable = await fixture(async () => {
       throw new TypeError('fetch failed')
     })
     const down = await unreachable.app.request(`${origin}/api/stockinfo/health`, {
-      headers: { Cookie: unreachable.cookie },
+      headers: { Cookie: unreachable.cookie, ...clientHeader },
     })
     expect(down.status).toBe(502)
     expect(await down.json()).toEqual({ error: 'stockinfo_unreachable' })
@@ -227,14 +251,14 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
         }),
     )
     const late = await slow.app.request(`${origin}/api/stockinfo/health`, {
-      headers: { Cookie: slow.cookie },
+      headers: { Cookie: slow.cookie, ...clientHeader },
     })
     expect(late.status).toBe(504)
     expect(await late.json()).toEqual({ error: 'stockinfo_timeout' })
 
     const missing = await fixture(undefined, null)
     const none = await missing.app.request(`${origin}/api/stockinfo/health`, {
-      headers: { Cookie: missing.cookie },
+      headers: { Cookie: missing.cookie, ...clientHeader },
     })
     expect(none.status).toBe(503)
     expect(await none.json()).toEqual({ error: 'stockinfo_not_configured' })

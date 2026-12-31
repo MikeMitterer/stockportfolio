@@ -4,6 +4,7 @@ import type { AccountService } from '../auth/service.js'
 import { ServiceError } from '../auth/service.js'
 import type { AccountRepository } from '../persistence/repository.js'
 import {
+  CLIENT_HEADER,
   forwardToStockInfo,
   isAllowedStockInfoPath,
   STOCKINFO_TIMEOUT_MS,
@@ -118,13 +119,16 @@ export function createApiRouter(
   })
 
   // Weiterleitung der StockInfo-Abfragen (T-82): nur angemeldet, nur die
-  // genutzten Pfade, ohne Cookies und Sitzungsdaten.
+  // genutzten Pfade, ohne Cookies und Sitzungsdaten. Das Sitzungscookie kommt
+  // auch bei einem Link von einer fremden Seite mit, der eigene Header nicht.
   app.on(['GET', 'POST'], `${stockInfoPrefix}/*`, (context) => {
     currentUser(context, service, cookie)
     const method = context.req.method === 'POST' ? 'POST' : 'GET'
     const url = new URL(context.req.url)
     const path = url.pathname.slice(stockInfoPrefix.length)
     if (!isAllowedStockInfoPath(method, path)) throw new ServiceError(404, 'not_found')
+    if (!context.req.header(CLIENT_HEADER)?.trim())
+      throw new ServiceError(403, 'client_header_required')
     if (!options.stockInfoUrl) throw new ServiceError(503, 'stockinfo_not_configured')
     return forwardToStockInfo(
       options.stockInfoUrl,

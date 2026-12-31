@@ -144,9 +144,13 @@ describe('Weiterleitung über den eigenen Server (T-82)', () => {
     const client = new StockInfoClient(undefined, fetcher as unknown as FetchFn)
     await client.health()
     expect(client.url).toBe('/api/stockinfo')
+    // Ohne den eigenen Header lehnt der Server die Abfrage ab (T-235).
     expect(fetcher).toHaveBeenCalledWith(
       '/api/stockinfo/health',
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Accept: 'application/json', 'X-StockInfo-Client': 'StockPortfolio' },
+      }),
     )
   })
 
@@ -156,7 +160,11 @@ describe('Weiterleitung über den eigenen Server (T-82)', () => {
     await expect(client.refreshByIsin('IE00B4L5Y983')).rejects.toBeInstanceOf(ApiError)
     expect(fetcher).toHaveBeenCalledWith('/api/stockinfo/refresh/IE00B4L5Y983', {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        'X-StockInfo-Client': 'StockPortfolio',
+        'Content-Type': 'application/json',
+      },
     })
   })
 

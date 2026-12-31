@@ -39,6 +39,12 @@ export const STOCKINFO_PROXY_PATH = '/api/stockinfo'
 /** Nennt die vom Server genutzte StockInfo-Adresse. */
 const STOCKINFO_TARGET_PATH = '/api/stockinfo-target'
 
+/**
+ * Kopfzeilen jeder Abfrage. Ohne `X-StockInfo-Client` lehnt der eigene Server
+ * ab: Der Header unterscheidet die Oberfläche von einem fremden Link (T-235).
+ */
+const REQUEST_HEADERS = { Accept: 'application/json', 'X-StockInfo-Client': 'StockPortfolio' }
+
 /** Vom Server gemeldete StockInfo-Adressen, nur für die Anzeige. */
 export interface StockInfoTarget {
   url: string | null
@@ -198,8 +204,8 @@ export class StockInfoClient {
         // Der eigene Server verlangt bei POST JSON und prüft die Herkunft.
         headers:
           method === 'POST'
-            ? { Accept: 'application/json', 'Content-Type': 'application/json' }
-            : { Accept: 'application/json' },
+            ? { ...REQUEST_HEADERS, 'Content-Type': 'application/json' }
+            : REQUEST_HEADERS,
       })
     } catch (cause) {
       const detail = cause instanceof Error ? cause.message : translate('errors.network')

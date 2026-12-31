@@ -69,7 +69,11 @@ async function signedIn(sessionIdleMs?: number, extra: Partial<ApiOptions> = {})
     send,
     session: async () => remember(await send(jar)),
     proxy: async (path: string) =>
-      remember(await app.request(`${origin}/api/stockinfo${path}`, { headers: { Cookie: jar } })),
+      remember(
+        await app.request(`${origin}/api/stockinfo${path}`, {
+          headers: { Cookie: jar, 'X-StockInfo-Client': 'StockPortfolio' },
+        }),
+      ),
     advance: (milliseconds: number) => {
       currentTime += milliseconds
     },
