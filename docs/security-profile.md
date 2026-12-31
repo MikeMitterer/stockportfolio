@@ -67,6 +67,11 @@ Routen unter `api/src/routers/`: Sitzungscookie und Token-Tausch in
     Zurücksetzen lässt sich das eigene Konto nicht ändern (T-227).
   - Normale Konten ändern ihr Passwort nicht selbst; der Admin setzt sie
     zurück.
+- **Admin-Konten (Mike, 2026-12-31, T-236):** Ein weiteres Admin-Konto
+  anlegen oder einen anderen Admin zurücksetzen geht nur mit dem eigenen
+  Passwort. Eine offene Sitzung reicht nicht, um ein Admin-Konto zu
+  übernehmen. Fehlversuche zählen gemeinsam mit denen des freiwilligen
+  Wechsels.
 - **Sitzung:** 32 zufällige Bytes als Token im Cookie
   `stockportfolio_session` (`HttpOnly`, `SameSite=Lax`, `Secure` bei
   `STOCKPORTFOLIO_SECURE_COOKIES=true`). Die Datenbank speichert nur den
