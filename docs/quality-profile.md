@@ -36,7 +36,7 @@ bewirken. Was die Make-Ziele aufrufen, beschreibt die
 | Frontend-, API- und Python-Tests, Wächter-Tests | `frontend/tests/`, `api/tests/`, `scripts/tests/` | bricht `make test` und damit die Abnahme |
 | Nutzerdoku (Links, Befehle, Variablen, verbotene Begriffe) | `.docs-check.conf.sh` | bricht `make test` |
 | Geheimnisse in der Git-History, Python-Sicherheit | Makefile, Ziel `security` (gitleaks, bandit `-ll`) | bricht `make security` |
-| Komplexität, Verschachtelung, Dateigröße (TS/Vue) | `frontend/scripts/quality-report.mjs`, `rules` | nur Bericht (`make quality`) |
+| Komplexität, Verschachtelung, Dateigröße (TS/Vue und Prüfskripte) | `frontend/scripts/quality-report.mjs`, `rules` | nur Bericht (`make quality`) |
 | Komplexität und Vereinfachungen (Python) | Makefile, Ziel `quality` (ruff C90, SIM, PLR09, RET) | nur Bericht |
 | doppelter Code über alle Sprachen | Makefile, Ziel `quality` (jscpd, `--min-tokens`) | nur Bericht |
 | bekannte Lücken in Abhängigkeiten | Makefile, Ziel `audit` (npm audit, pip-audit) | bricht `make audit`; braucht Netz, nicht Teil der Abnahme |
