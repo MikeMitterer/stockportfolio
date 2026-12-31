@@ -2,6 +2,26 @@
 
 Generated from release tags and Conventional Commits.
 
+## v0.15.0+261231.1145.6a825 — 2026-12-31
+
+Admin-Konten anlegen und zurücksetzen nur mit dem eigenen Passwort; Anfragen an StockInfo tragen den Header X-StockInfo-Client, den StockInfo künftig für neue Assets verlangt; StockInfo-Abfragen nimmt der Server nur von der eigenen Oberfläche an, Links fremder Webseiten werden abgewiesen; Qualitäts- und Sicherheitsprofil ergänzt
+
+### Features
+
+- Anfragen an StockInfo tragen den Header X-StockInfo-Client (T-235) (`9814ad6`)
+- Admin-Konten nur mit dem eigenen Passwort anlegen und zurücksetzen (T-236) (`11f8ae3`)
+
+### Fixes
+
+- StockInfo-Abfragen nur von der eigenen Oberfläche annehmen (T-235) (`502178d`)
+- Vergleich der Börsenjahre verträgt Jahre nahe null (T-235) (`9696191`)
+
+### Documentation
+
+- Bilder nach T-236 geprüft, keines zeigt das neue Feld (T-236) (`2e10264`)
+- Qualitäts- und Sicherheitsprofil um die beschlossenen Punkte ergänzt (T-237) (`9c97128`)
+- Sicherheitsprofil nennt die Bestätigung bei Admin-Konten (T-237) (`296775d`)
+
 ## v0.14.0+261231.1055.c5fb7 — 2026-12-31
 
 Lizenzwechsel von EUPL 1.2 auf AGPL 3.0; Entnahmeplan mit eigenen Werten, getrennt von der Simulation, samt Prognose bis zur Lebenserwartung; Simulation mit Ziel Depotverzehr oder Depoterhalt und möglicher Entnahmequote; Import der Depotentwicklung aus Portfolio Performance; Zahlenfelder nehmen Komma und Tausenderpunkt an; Löschen eines Depots mit Freigabeliste scheitert nicht mehr; Anmeldesperre, Kennwortwechsel und Anfragegröße abgesichert, Schutz gegen Einbetten und fremde Skripte; unbekannter StockInfo-Hostname nennt ALLOWED\_HOSTS
