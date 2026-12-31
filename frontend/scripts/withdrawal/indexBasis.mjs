@@ -20,7 +20,8 @@ function sameYears(a, b) {
   const low = a.indexOf(Math.min(...a))
   const high = a.indexOf(Math.max(...a))
   const scale = (b[high] - b[low]) / (a[high] - a[low])
-  return a.every((value, year) => Math.abs(b[low] + (value - a[low]) * scale - b[year]) < 1.5)
+  // Balken sind mindestens 1 px hoch: Ein Jahr nahe null springt mit dem Vorzeichen um 2 px.
+  return a.every((value, year) => Math.abs(b[low] + (value - a[low]) * scale - b[year]) < 2.5)
 }
 
 /** Schiebt zwei Indizes unter; der Teststack hat keine. */
