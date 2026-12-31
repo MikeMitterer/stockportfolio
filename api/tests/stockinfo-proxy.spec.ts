@@ -124,7 +124,11 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
     const response = await app.request(
       `${origin}/api/stockinfo/quote/by-symbol/VGWL.DE/daily?period=3m`,
       {
-        headers: { Cookie: `${cookie}; other=1`, Authorization: 'Bearer x' },
+        headers: {
+          Cookie: `${cookie}; other=1`,
+          Authorization: 'Bearer x',
+          'X-StockInfo-Client': 'Browser',
+        },
       },
     )
     expect(response.status).toBe(404)
@@ -138,7 +142,11 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
     expect(seen).toHaveLength(1)
     expect(seen[0]?.url).toBe(`${stockInfo}/quote/by-symbol/VGWL.DE/daily?period=3m`)
     expect(seen[0]?.init.method).toBe('GET')
-    expect(seen[0]?.init.headers).toEqual({ Accept: 'application/json' })
+    // Genau diese Kopfzeilen: keine des Browsers, auch nicht sein eigener Client-Name (T-235).
+    expect(seen[0]?.init.headers).toEqual({
+      Accept: 'application/json',
+      'X-StockInfo-Client': 'StockPortfolio',
+    })
   })
 
   /**
@@ -172,6 +180,7 @@ describe('StockInfo-Weiterleitung über den eigenen Server (T-82)', () => {
     })
     expect(refreshed.status).toBe(200)
     expect(seen[0]?.init.method).toBe('POST')
+    expect(new Headers(seen[0]?.init.headers).get('X-StockInfo-Client')).toBe('StockPortfolio')
     expect(
       (
         await app.request(`${origin}/api/stockinfo/refresh/IE00B4L5Y983`, {

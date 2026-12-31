@@ -31,6 +31,15 @@ const ALLOWED: Record<'GET' | 'POST', RegExp[]> = {
 /** Kopfzeilen der StockInfo-Antwort, die der Browser zu sehen bekommt. */
 const PASSED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'retry-after']
 
+/**
+ * Kopfzeilen jeder Anfrage an StockInfo; keine stammt aus dem Browser.
+ *
+ * `X-StockInfo-Client` weist den Aufruf als gewollt aus (T-235): StockInfo legt
+ * unbekannte Assets künftig nur mit diesem Header an, weil eine fremde Webseite
+ * ihn nicht mitschicken kann. Geprüft wird nur, dass er nicht leer ist.
+ */
+const REQUEST_HEADERS = { Accept: 'application/json', 'X-StockInfo-Client': 'StockPortfolio' }
+
 /** Ein Kursabruf bei StockInfo kann die Quellen erst fragen; das dauert. */
 export const STOCKINFO_TIMEOUT_MS = 60_000
 
@@ -79,7 +88,7 @@ export async function forwardToStockInfo(
   try {
     upstream = await fetchFn(`${baseUrl}${pathAndQuery}`, {
       method,
-      headers: { Accept: 'application/json' },
+      headers: REQUEST_HEADERS,
       redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
     })

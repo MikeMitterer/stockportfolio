@@ -293,6 +293,11 @@ Freigabeliste weiter, nur für angemeldete Konten, ohne Cookies und mit
 3. einen sichtbaren Schritt in `frontend/scripts/stockinfo-proxy-check.mjs`,
    der die Route aufruft – sonst schlägt die Routenabdeckung fehl.
 
+Jede weitergeleitete Anfrage trägt den Header `X-StockInfo-Client:
+StockPortfolio`. Eine künftige StockInfo-Version legt unbekannte Assets nur noch
+an, wenn dieser Header da ist; die heutige beachtet ihn nicht. Er ist kein
+Geheimnis: Eine fremde Webseite kann ihn nur nicht mitschicken.
+
 ## Teststack für Browserprüfungen
 
 Der Teststack `scripts/test-stack.py` startet StockInfo mit temporären
