@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NFormItem, NInput, NSelect, NSpace } from 'naive-ui'
 import { UxConfirmDialog, UxInfoHint } from '@mmit/ux-foundation'
 import { AUTH_CLIENT, AUTH_USER } from '@/auth/context'
+import AdminConfirmationField from '@/components/AdminConfirmationField.vue'
+import OwnPasswordForm from '@/components/OwnPasswordForm.vue'
 import {
   PortfolioApiError,
   type PortfolioAuthClient,
@@ -26,6 +28,8 @@ const newPassword = ref('')
 const newRole = ref<'admin' | 'user'>('user')
 const resetPasswords = reactive<Record<string, string>>({})
 const resetAccountId = ref<string | null>(null)
+/** Eigenes Passwort zur Bestätigung bei Admin-Konten (T-236), je Formular eines. */
+const confirmation = reactive({ create: '', reset: '' })
 const pendingDeactivation = ref<PortfolioUser | null>(null)
 /*
  * Eigener Kennwortwechsel des Admins (T-94): bisheriges Kennwort, neues und
@@ -33,7 +37,6 @@ const pendingDeactivation = ref<PortfolioUser | null>(null)
  * lässt den Wechsel nur für Admins zu.
  */
 const ownPasswordOpen = ref(false)
-const ownPassword = reactive({ current: '', next: '', repeat: '' })
 const ownPasswordChanged = ref(false)
 const roleOptions = computed(() => [
   { label: t('auth.userRole'), value: 'user' },
@@ -44,6 +47,10 @@ const errorMessage = computed(() => {
   const key = `auth.errors.${errorCode.value}`
   return te(key) ? t(key) : t('auth.errors.request_failed')
 })
+
+// Ein eingetipptes Passwort gilt nur für das Konto, bei dem es stand.
+watch(newRole, () => (confirmation.create = ''))
+watch(resetAccountId, () => (confirmation.reset = ''))
 
 function reportError(error: unknown): void {
   errorCode.value = error instanceof PortfolioApiError ? error.code : 'request_failed'
@@ -65,9 +72,15 @@ async function createUser(): Promise<void> {
   busy.value = true
   errorCode.value = ''
   try {
-    await client.createUser(newUsername.value, newPassword.value, newRole.value)
+    await client.createUser(
+      newUsername.value,
+      newPassword.value,
+      newRole.value,
+      confirmation.create || undefined,
+    )
     newUsername.value = ''
     newPassword.value = ''
+    confirmation.create = ''
     await loadUsers()
   } catch (error) {
     reportError(error)
@@ -80,7 +93,11 @@ async function resetPassword(user: PortfolioUser): Promise<void> {
   busy.value = true
   errorCode.value = ''
   try {
-    await client.resetPassword(user.id, resetPasswords[user.id] ?? '')
+    await client.resetPassword(
+      user.id,
+      resetPasswords[user.id] ?? '',
+      confirmation.reset || undefined,
+    )
     resetPasswords[user.id] = ''
     resetAccountId.value = null
     await loadUsers()
@@ -96,28 +113,16 @@ function toggleOwnPassword(): void {
   ownPasswordChanged.value = false
 }
 
-function clearOwnPassword(): void {
-  ownPassword.current = ''
-  ownPassword.next = ''
-  ownPassword.repeat = ''
-}
-
-function cancelOwnPassword(): void {
-  clearOwnPassword()
-  ownPasswordOpen.value = false
-}
-
-async function changeOwnPassword(): Promise<void> {
+async function changeOwnPassword(current: string, next: string, repeat: string): Promise<void> {
   errorCode.value = ''
   ownPasswordChanged.value = false
-  if (ownPassword.next !== ownPassword.repeat) {
+  if (next !== repeat) {
     errorCode.value = 'password_mismatch'
     return
   }
   busy.value = true
   try {
-    await client.changeOwnPassword(ownPassword.current, ownPassword.next)
-    clearOwnPassword()
+    await client.changeOwnPassword(current, next)
     ownPasswordOpen.value = false
     ownPasswordChanged.value = true
   } catch (error) {
@@ -204,9 +209,19 @@ onMounted(() => {
               :options="roleOptions"
           /></NFormItem>
         </div>
-        <NButton type="primary" attr-type="submit" :loading="busy">{{
-          t('auth.createUser')
-        }}</NButton>
+        <AdminConfirmationField
+          v-if="newRole === 'admin'"
+          v-model="confirmation.create"
+          class="user-admin__confirmation"
+          hint-id="create-own-password-hint"
+        />
+        <NButton
+          type="primary"
+          attr-type="submit"
+          :loading="busy"
+          :disabled="newRole === 'admin' && !confirmation.create"
+          >{{ t('auth.createUser') }}</NButton
+        >
       </form>
     </section>
 
@@ -274,58 +289,14 @@ onMounted(() => {
               >{{ t('auth.reactivate') }}</NButton
             >
           </div>
-          <form
+          <OwnPasswordForm
             v-if="account.id === currentUserId && ownPasswordOpen"
             id="own-password-form"
             class="user-admin__reset-form"
-            @submit.prevent="changeOwnPassword"
-          >
-            <NFormItem :label="t('auth.currentPassword')" :show-feedback="false">
-              <NInput
-                v-model:value="ownPassword.current"
-                :input-props="{ 'aria-label': t('auth.currentPassword') }"
-                type="password"
-                show-password-on="click"
-                autocomplete="current-password"
-              />
-            </NFormItem>
-            <NFormItem :label="t('auth.newPassword')" :show-feedback="false">
-              <NInput
-                v-model:value="ownPassword.next"
-                :input-props="{
-                  'aria-label': t('auth.newPassword'),
-                  'aria-describedby': 'own-password-requirements',
-                }"
-                type="password"
-                show-password-on="click"
-                autocomplete="new-password"
-              />
-            </NFormItem>
-            <p id="own-password-requirements" class="user-admin__field-hint">
-              {{ t('auth.passwordRequirements') }}
-            </p>
-            <NFormItem :label="t('auth.repeatPassword')" :show-feedback="false">
-              <NInput
-                v-model:value="ownPassword.repeat"
-                :input-props="{ 'aria-label': t('auth.repeatPassword') }"
-                type="password"
-                show-password-on="click"
-                autocomplete="new-password"
-              />
-            </NFormItem>
-            <NSpace>
-              <NButton
-                type="primary"
-                attr-type="submit"
-                :loading="busy"
-                :disabled="busy || !ownPassword.current || !ownPassword.next || !ownPassword.repeat"
-                >{{ t('auth.saveOwnPassword') }}</NButton
-              >
-              <NButton :disabled="busy" @click="cancelOwnPassword">{{
-                t('actions.cancel')
-              }}</NButton>
-            </NSpace>
-          </form>
+            :busy="busy"
+            @submit="changeOwnPassword"
+            @cancel="ownPasswordOpen = false"
+          />
           <form
             v-if="resetAccountId === account.id"
             :id="`reset-account-${account.id}`"
@@ -352,11 +323,20 @@ onMounted(() => {
             <p :id="`reset-password-requirements-${account.id}`" class="user-admin__field-hint">
               {{ t('auth.passwordRequirements') }}
             </p>
+            <AdminConfirmationField
+              v-if="account.role === 'admin'"
+              v-model="confirmation.reset"
+              hint-id="reset-own-password-hint"
+            />
             <NSpace>
               <NButton
                 type="primary"
                 attr-type="submit"
-                :disabled="busy || !resetPasswords[account.id]"
+                :disabled="
+                  busy ||
+                  !resetPasswords[account.id] ||
+                  (account.role === 'admin' && !confirmation.reset)
+                "
                 >{{ t('auth.saveTemporaryPassword') }}</NButton
               >
               <NButton :disabled="busy" @click="resetAccountId = null">{{
@@ -469,6 +449,9 @@ onMounted(() => {
   }
   &__status--inactive {
     color: rgb(var(--text-muted));
+  }
+  &__confirmation {
+    max-width: 28rem;
   }
   &__reset-form {
     max-width: 28rem;

@@ -1,6 +1,6 @@
 /** Routen für Einrichtung, Anmeldung, Passwort und Benutzerverwaltung. */
 import { deleteCookie } from 'hono/cookie'
-import { ServiceError, type AccountService } from '../auth/service.js'
+import { ServiceError, type AccountService, type AdminConfirmation } from '../auth/service.js'
 import { body, readString, type ApiApp, type ServerContext } from './request.js'
 import {
   cookieName,
@@ -21,6 +21,18 @@ export function registerAccountRoutes(
   app: ApiApp,
   { service, cookie, remoteAddress }: AccountRouteOptions,
 ): void {
+  const confirmation = (
+    context: ServerContext,
+    adminId: string,
+    request: Record<string, unknown>,
+  ): AdminConfirmation => ({
+    adminId,
+    // Fehlt bei normalen Konten; bei Admin-Konten zählt es als falsches Passwort.
+    currentPassword:
+      request.currentPassword === undefined ? '' : readString(request.currentPassword),
+    address: remoteAddress(context),
+  })
+
   app.get('/api/setup/status', (context) => context.json({ required: service.setupRequired() }))
 
   app.post('/api/setup', async (context) => {
@@ -83,7 +95,7 @@ export function registerAccountRoutes(
   })
 
   app.post('/api/admin/users', async (context) => {
-    requireAdmin(context, service, cookie)
+    const admin = requireAdmin(context, service, cookie)
     const request = await body(context)
     if (request.role !== 'admin' && request.role !== 'user')
       throw new ServiceError(400, 'invalid_role')
@@ -91,6 +103,7 @@ export function registerAccountRoutes(
       readString(request.username),
       readString(request.password),
       request.role,
+      confirmation(context, admin.id, request),
     )
     return context.json({ user }, 201)
   })
@@ -98,7 +111,11 @@ export function registerAccountRoutes(
   app.post('/api/admin/users/:id/reset-password', async (context) => {
     const admin = requireAdmin(context, service, cookie)
     const request = await body(context)
-    await service.resetPassword(admin.id, context.req.param('id'), readString(request.password))
+    await service.resetPassword(
+      confirmation(context, admin.id, request),
+      context.req.param('id'),
+      readString(request.password),
+    )
     return context.json({ ok: true })
   })
 

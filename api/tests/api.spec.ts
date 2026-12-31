@@ -80,7 +80,11 @@ describe('eigene Konto-API', () => {
       })
       const guest = await service.createUser('guest', 'Guest-password-123', 'user')
       await expect(
-        service.resetPassword(admin.id, guest.id, 'NoDigitsHere!'),
+        service.resetPassword(
+          { adminId: admin.id, currentPassword: '', address: '10.0.0.1' },
+          guest.id,
+          'NoDigitsHere!',
+        ),
       ).rejects.toMatchObject({
         status: 400,
         code: 'invalid_password',

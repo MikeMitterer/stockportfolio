@@ -99,6 +99,8 @@ export const de = {
     yourAccount: 'Dein Konto',
     changeOwnPassword: 'Passwort ändern',
     currentPassword: 'Bisheriges Passwort',
+    ownPassword: 'Dein eigenes Passwort',
+    ownPasswordHint: 'Ein Admin-Konto braucht zur Bestätigung dein eigenes Passwort.',
     repeatPassword: 'Neues Passwort wiederholen',
     saveOwnPassword: 'Passwort ändern',
     ownPasswordChanged: 'Dein Passwort ist geändert. Andere Browser sind abgemeldet.',
@@ -123,6 +125,7 @@ export const de = {
       forbidden: 'Für diese Aktion fehlen Admin-Rechte.',
       unauthorized: 'Die Sitzung ist abgelaufen. Bitte melde dich erneut an.',
       invalid_current_password: 'Das bisherige Passwort stimmt nicht. Es wurde nichts geändert.',
+      invalid_own_password: 'Dein eigenes Passwort stimmt nicht. Es wurde nichts geändert.',
       password_mismatch:
         'Neues Passwort und Wiederholung stimmen nicht überein. Es wurde nichts geändert.',
     },

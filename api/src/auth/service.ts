@@ -82,6 +82,13 @@ function validatePassword(password: string): void {
   }
 }
 
+/** Belegt, dass der angemeldete Admin selbst handelt und nicht nur seine Sitzung offen steht. */
+export interface AdminConfirmation {
+  adminId: string
+  currentPassword: string
+  address: string
+}
+
 export class AccountService {
   constructor(
     private readonly repository: AccountRepository,
@@ -310,15 +317,41 @@ export class AccountService {
     password: string,
     address: string,
   ): Promise<string> {
-    const user = this.repository.findUserById(userId)
-    if (!user?.active) throw new ServiceError(404, 'user_not_found')
-    if (user.role !== 'admin') throw new ServiceError(403, 'forbidden')
-    const key = this.rateKey('password', user.id, address)
+    await this.verifyAdmin(
+      { adminId: userId, currentPassword, address },
+      'invalid_current_password',
+    )
+    return this.replaceOwnPassword(userId, password)
+  }
+
+  /**
+   * Prüft das Passwort des angemeldeten Admins. Alle Wege zählen Fehlversuche
+   * gemeinsam, sonst brächte jeder weitere fünf neue Versuche.
+   *
+   * @param failureCode Kennung für ein falsches Passwort vor der Sperre.
+   */
+  private async verifyAdmin(
+    { adminId, currentPassword, address }: AdminConfirmation,
+    failureCode: string,
+  ): Promise<void> {
+    const admin = this.repository.findUserById(adminId)
+    if (!admin?.active) throw new ServiceError(404, 'user_not_found')
+    if (admin.role !== 'admin') throw new ServiceError(403, 'forbidden')
+    const key = this.rateKey('password', admin.id, address)
     const attempt = this.beginAttempt(key)
-    if (!(await argon2.verify(user.passwordHash, currentPassword)))
-      this.rejectAttempt(attempt, new ServiceError(403, 'invalid_current_password'))
+    if (!(await argon2.verify(admin.passwordHash, currentPassword)))
+      this.rejectAttempt(attempt, new ServiceError(403, failureCode))
     this.repository.clearFailures(key)
-    return this.replaceOwnPassword(user.id, password)
+  }
+
+  /**
+   * Verlangt das eigene Passwort, bevor ein Admin-Konto entsteht oder ein neues
+   * Passwort bekommt (Mike, 2026-12-31, T-236). Sonst reichte eine offene
+   * Sitzung, um über einen zweiten Admin das eigene Konto zu übernehmen.
+   */
+  private async confirmAdminChange(confirmation: AdminConfirmation | undefined): Promise<void> {
+    if (!confirmation) throw new ServiceError(403, 'invalid_own_password')
+    await this.verifyAdmin(confirmation, 'invalid_own_password')
   }
 
   private async replaceOwnPassword(userId: string, password: string): Promise<string> {
@@ -333,11 +366,14 @@ export class AccountService {
     return this.repository.listUsers().map(publicUser)
   }
 
+  /** @param confirmation Nur für ein Admin-Konto nötig, dort Pflicht. */
   async createUser(
     username: string,
     password: string,
     role: 'admin' | 'user',
+    confirmation?: AdminConfirmation,
   ): Promise<PublicUser> {
+    if (role === 'admin') await this.confirmAdminChange(confirmation)
     const normalized = normalizeUsername(username)
     validatePassword(password)
     if (this.repository.findUserByName(normalized)) throw new ServiceError(409, 'username_taken')
@@ -353,10 +389,17 @@ export class AccountService {
   /**
    * Setzt das Kennwort eines anderen Kontos zurück. Das eigene ändert ein Admin
    * nur mit `changeOwnPassword`: Sonst reichte eine offene Sitzung, um es ohne
-   * das bisherige zu ersetzen (T-94, T-227).
+   * das bisherige zu ersetzen (T-94, T-227). Bei einem anderen Admin ist das
+   * eigene Passwort Pflicht (T-236).
    */
-  async resetPassword(adminId: string, userId: string, password: string): Promise<void> {
-    if (adminId === userId) throw new ServiceError(403, 'forbidden')
+  async resetPassword(
+    confirmation: AdminConfirmation,
+    userId: string,
+    password: string,
+  ): Promise<void> {
+    if (confirmation.adminId === userId) throw new ServiceError(403, 'forbidden')
+    if (this.repository.findUserById(userId)?.role === 'admin')
+      await this.confirmAdminChange(confirmation)
     validatePassword(password)
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
     if (!this.repository.replacePassword(userId, passwordHash, true))

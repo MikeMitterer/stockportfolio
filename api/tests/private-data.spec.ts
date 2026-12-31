@@ -23,8 +23,12 @@ async function fixture() {
     secureCookies: false,
     remoteAddress: () => '127.0.0.1',
   })
-  await service.setup('setup-code', 'setup', 'Setup-password-123', '127.0.0.1')
-  const secondUser = await service.createUser('second', 'Second-password-123', 'admin')
+  const setupUser = await service.setup('setup-code', 'setup', 'Setup-password-123', '127.0.0.1')
+  const secondUser = await service.createUser('second', 'Second-password-123', 'admin', {
+    adminId: setupUser.id,
+    currentPassword: 'Setup-password-123',
+    address: '127.0.0.1',
+  })
   await service.changePassword(secondUser.id, 'Second-password-123')
   const setup = await service.login('setup', 'Setup-password-123', '127.0.0.1')
   const second = await service.login('second', 'Second-password-123', '127.0.0.1')
