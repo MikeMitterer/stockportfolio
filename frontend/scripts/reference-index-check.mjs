@@ -113,7 +113,11 @@ await run('Referenzindex wie erwartet.', async () => {
 
   /** Liest eine StockInfo-Antwort über den eigenen Server. */
   async function readStockInfo(path) {
-    return page.evaluate(async (target) => (await fetch(target)).json(), `/api/stockinfo${path}`)
+    return page.evaluate(
+      async (target) =>
+        (await fetch(target, { headers: { 'X-StockInfo-Client': 'check' } })).json(),
+      `/api/stockinfo${path}`,
+    )
   }
 
   /** Tageskurse eines USD-Papiers in EUR, je Tag mit dem letzten Wechselkurs. */

@@ -214,7 +214,7 @@ if waitReady "${C}"; then
     expect "interne Adresse: Setup" "$(setupAdmin "${C}")" 201
     expect "interne Adresse: Login" "$(login)" 200
     expect "interne Adresse: Weiterleitung erreicht den Stub" \
-        "$(curl -s -b "${JAR}" "${ORIGIN}/api/stockinfo/health" | grep -c '"stub":"smoke"')" 1
+        "$(curl -s -b "${JAR}" -H 'X-StockInfo-Client: smoke' "${ORIGIN}/api/stockinfo/health" | grep -c '"stub":"smoke"')" 1
     expect "interne Adresse: ohne Sitzung gesperrt" \
         "$(curl -s -o /dev/null -w '%{http_code}' "${ORIGIN}/api/stockinfo/health")" 401
 else

@@ -127,7 +127,11 @@ async function openCalmPortfolio({ openWindow, signIn }) {
   await signIn(page)
   await page.waitForLoadState('networkidle')
   const closes = await page.evaluate(async () =>
-    (await fetch('/api/stockinfo/quote/by-symbol/LONG.DE/daily?period=max')).json(),
+    (
+      await fetch('/api/stockinfo/quote/by-symbol/LONG.DE/daily?period=max', {
+        headers: { 'X-StockInfo-Client': 'check' },
+      })
+    ).json(),
   )
   await page.route(/\/api\/data\/snapshots\//, async (route) => {
     // Nur lesen: Die erfundenen Werte dürfen nicht auf den Server.
